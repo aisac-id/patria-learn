@@ -91,6 +91,7 @@ import { SearchBox } from "#parts/search-box";
 import { SearchSelect } from "#parts/search-select";
 import { Section } from "#parts/section";
 import { Select } from "#parts/select";
+import { SessionRows } from "#parts/session-rows";
 import { SessionState } from "#parts/session-state";
 import { SidebarLayout } from "#parts/sidebar-layout";
 import { SignInDoor } from "#parts/sign-in-door";
@@ -1024,6 +1025,43 @@ export const previews: Record<string, ComponentType> = {
       <MentorState open={false} />
     </Row>
   ),
+
+  "session-rows": () => {
+    const named = useNamed();
+    return (
+      <Stack gap="xl">
+        <SessionRows
+          label={named("Sessions you booked")}
+          zone="Jakarta (UTC+7)"
+          rows={[
+            { id: 1, state: "confirmed", person: { name: "Rina Putri", href: HERE }, day: "Thursday, 14 January 2027", time: "19:00 to 19:30", purpose: "My query takes four seconds.\nCan we read its plan together?", notes: [{ label: "Note from Rina Putri", text: "Bring the plan as text, not as a picture." }], callHref: "https://meet.example/rina", calendarHref: "/session.ics", actions: <ConfirmDialog trigger={{ label: "Cancel", variant: "destructive", size: "sm" }} title="Cancel this session?" description="Rina Putri gets the time back. You can book another one." confirmLabel="Cancel session" busyLabel="Cancelling" cancelLabel="Keep it" tone="danger" onConfirm={wait} /> },
+            { id: 2, state: "cancelled", person: { name: "محمد الأمين" }, day: "Wednesday, 29 September 2027", time: "08:00 to 09:00", purpose: "أريد أن أفهم الفروع في Git.", notes: [{ label: "Why it was cancelled", text: "أنا مريض اليوم." }] },
+            { id: 3, state: "not-answered", person: { name: "Bayu" }, day: "Monday, 4 January 2027", time: "23:45 to 00:15" },
+          ]}
+        />
+        <SessionRows
+          label={named("Requests for a mentor")}
+          zone="Jakarta (UTC+7)"
+          rows={[
+            {
+              id: 1,
+              state: "pending",
+              person: { name: LONG },
+              day: "Thursday, 14 January 2027",
+              time: "19:00 to 19:30",
+              purpose: LONG,
+              actions: (
+                <>
+                  <Button size="sm">Confirm</Button>
+                  <Button size="sm" loading busyLabel="Declining">Decline</Button>
+                </>
+              ),
+            },
+          ]}
+        />
+      </Stack>
+    );
+  },
 
   "session-state": () => (
     <Row>

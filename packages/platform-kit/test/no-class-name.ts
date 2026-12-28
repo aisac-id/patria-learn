@@ -91,6 +91,7 @@ type Parts =
   & typeof import("../src/parts/search-select")
   & typeof import("../src/parts/section")
   & typeof import("../src/parts/select")
+  & typeof import("../src/parts/session-rows")
   & typeof import("../src/parts/session-state")
   & typeof import("../src/parts/share-picture")
   & typeof import("../src/parts/sidebar-layout")

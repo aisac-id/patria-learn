@@ -182,7 +182,7 @@ Every member is a student or a mentor, and an admin says who is a mentor. [Decis
 A student finds a mentor and books a session. [Decision 19](decisions/019-mentorship-booking.md) has the rules.
 
 - [ ] **B1** Kit parts for mentors, availability and booking (issue 30)
-  - Next: the first part is built: a mentor's card, the list of cards, the top of a mentor's page, and the state of a session. Run `bun run test:site` on it. Then the editor for a mentor's hours, the picker for a free time, and the list of sessions, each a change of its own.
+  - Next: the parts are built, each in a change of its own: a mentor's card and page, the editor for a mentor's hours, the picker for a free time, and the list of sessions. Run `bun run test:site` once all four are on `main`.
 - [x] **B2** A mentor's page, and the list of mentors (issue 31)
   - Proof: `bun run test:site` passes with 308 tests, 2 skipped. In it a new mentor writes their page, a visitor without an account reads it and finds it in the list by a word, a topic and "Only open", and the author's name on a course leads to it. An admin suspends it with the button: for everyone else the page answers 404 and leaves the list, the mentor reads why, and it comes back as it was. So it does without the role. The pages were looked at in light, in dark and at 320 and 390 pixels. `bun run test:migrations` keeps every row of 0.2.0 with sample data. Of five faults planted in the suspending, one at a time, the quick tests found all five. Among 5,000 mentors a search takes 0.3 seconds.
 - [x] **B3** Availability, and the free slots worked out from it (issue 32)

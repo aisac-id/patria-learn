@@ -29,6 +29,7 @@ import { PageHeader } from "../src/parts/page-header";
 import { Pagination } from "../src/parts/pagination";
 import { SearchBox } from "../src/parts/search-box";
 import { QuickFilter } from "../src/parts/quick-filter";
+import { SessionRows, type SessionRow } from "../src/parts/session-rows";
 import { SessionState } from "../src/parts/session-state";
 import { SidebarLayout } from "../src/parts/sidebar-layout";
 import { SiteHeader } from "../src/parts/site-header";
@@ -220,6 +221,29 @@ test("MentorHeader shows everything it is given, and no empty facts", () => {
   const bare = html(h(MentorHeader, { name: "Bayu", open: false }));
   expect(text(bare)).toBe("BayuClosed for new sessions");
   expect(bare).not.toContain("<dl");
+});
+
+describe("SessionRows", () => {
+  const row: SessionRow = { id: 1, state: "pending", person: { name: "Rina" }, day: "Thursday, 14 January 2027", time: "19:00 to 19:30" };
+  const draw = (...rows: SessionRow[]) => html(h(SessionRows, { label: "Sessions", zone: "Jakarta (UTC+7)", rows }));
+
+  test("says when, with whom and what became of it, in one time zone", () => {
+    expect(text(draw(row))).toBe("All times are in Jakarta (UTC+7).Thursday, 14 January 202719:00 to 19:30RinaPending");
+    expect(text(draw({ ...row, purpose: "A slow query.", notes: [{ label: "Note from Rina", text: "Bring the plan." }] }))).toMatch(/Pending(A slow query\.)Note from RinaBring the plan\.$/);
+  });
+
+  test("has the call and the calendar only when it is given them, and a name for each row's own", () => {
+    expect(draw(row)).not.toContain("<a ");
+    const markup = draw({ ...row, callHref: "https://meet.example/rina", calendarHref: "/s.ics" });
+    expect(markup).toMatch(/<a href="https:\/\/meet\.example\/rina" target="_blank" rel="noopener noreferrer"/);
+    expect(markup).toMatch(/<a href="\/s\.ics" download=""/);
+    expect(text(markup)).toContain("Open the call with Rina, Thursday, 14 January 2027, 19:00 to 19:30");
+    expect(draw({ ...row, actions: h("button", null, "Decline") })).toContain('role="group" aria-label="Rina, Thursday, 14 January 2027, 19:00 to 19:30"');
+  });
+
+  test("is nothing without a row", () => {
+    expect(draw()).toBe("");
+  });
 });
 
 test("every state of a session has a word of its own", () => {
