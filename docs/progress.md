@@ -175,7 +175,7 @@ Every member is a student or a mentor, and an admin says who is a mentor. [Decis
 - [ ] **A2** Student and mentor as roles, checked on the server (issue 27)
   - Next: it is built. Run `bun run test:site`, `bun run test:migrations` and `bun run test:server` on it. It can only go online together with A3, or no new member can write.
 - [ ] **A3** Asking to become a mentor, and the admin's answer (issue 28)
-  - Next: the student's half is built: the page, the form and the table. Build the admin's half: answer an application, and give or take the role.
+  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it, together with A2.
 
 ## M9. Mentorship
 

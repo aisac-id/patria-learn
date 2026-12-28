@@ -422,6 +422,11 @@ UPDATE courses SET author_id = members.id FROM sample_authors JOIN members ON me
 -- Only a mentor can have written a course.
 UPDATE members SET role = 'mentor' WHERE id IN (SELECT author_id FROM courses);
 
+-- Wulan asks to become a mentor, so an admin has something to answer.
+INSERT INTO mentor_applications (member_id, headline, bio, expertise, portfolio_url, created_at)
+  SELECT id, 'Frontend developer, 4 years', E'I build web shops, and I explain CSS to my colleagues every week.\n\nI want to write it down once, for everyone.', 'CSS, HTML, accessible forms', 'https://example.org/wulan', now() - interval '3 days'
+  FROM members WHERE name = 'Wulan' AND id LIKE 'sample-%';
+
 -- When its author last changed it, which orders "My courses".
 UPDATE courses SET created_at = now() - interval '5 days', updated_at = now() - interval '2 hours' WHERE title = 'Animation with CSS';
 UPDATE courses SET created_at = now() - interval '9 days', updated_at = now() - interval '3 days' WHERE title = 'Draft about Git';

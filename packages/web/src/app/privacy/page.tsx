@@ -42,7 +42,10 @@ export default async function PrivacyPage() {
             "the number Google uses for your account, so you get the same account next time",
           ]}
         />
-        <Text>We also keep whether you are a student or a mentor, because only a mentor can write.</Text>
+        <Text>
+          We also keep whether you are a student or a mentor, because only a mentor can write. Admins can look you up by name. They see which of the two you are,
+          when you first signed in and how many of your courses are published, but not your email address.
+        </Text>
         <Text>
           If you ask to become a mentor, we keep what you write there: who you are, what you can teach and a link to your work. Only you and the admins can read
           it. With it we keep the answer, the note an admin may write to you, and which admin answered. You see the note, but not who wrote it.

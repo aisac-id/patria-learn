@@ -24,6 +24,8 @@ export const limits = {
   bio: 2000,
   expertise: 500,
   link: 500,
+  /** What an admin writes with the answer. */
+  adminNote: 500,
   /** A member's pictures and files together. */
   imageBytesPerMember: 100_000_000,
 } as const;

@@ -130,3 +130,27 @@ export async function openAccountMenu(page: Page) {
     await expect(button).toHaveAttribute("aria-expanded", "true", { timeout: 1_000 });
   }).toPass({ timeout: 15_000 });
 }
+
+/** As on a slow phone: the page can be seen and typed in, and its script comes later. Gives what lets the script in. */
+export async function lateScript(page: Page, path: string, { slowReact = false } = {}) {
+  // React's own next steps come through a MessageChannel. Nothing may count on them being sooner than a timer.
+  if (slowReact)
+    await page.addInitScript(() => {
+      const real = MessagePort.prototype.postMessage;
+      MessagePort.prototype.postMessage = function (this: MessagePort, ...sent: unknown[]) {
+        setTimeout(() => (real as (...all: unknown[]) => void).apply(this, sent), 20);
+      } as typeof real;
+    });
+  let letIn = () => {};
+  const waiting = new Promise<void>((resolve) => (letIn = resolve));
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    await waiting;
+    await route.continue();
+  });
+  await page.goto(path, { waitUntil: "commit" });
+  return async () => {
+    letIn();
+    await page.waitForLoadState("networkidle");
+    await page.unroute(/\/_next\/static\/.*\.js/);
+  };
+}

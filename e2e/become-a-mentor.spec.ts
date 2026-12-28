@@ -102,6 +102,7 @@ test("a visitor signs in first, and a mentor and an admin have nothing to ask", 
   await expect(page.getByText("Then you can ask to become a mentor.")).toBeVisible();
   await signIn(page, "Admin Sari", "/become-a-mentor");
   await expect(title(page, "Admins don't ask")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Find yourself in the list" })).toHaveAttribute("href", "/admin/mentors?q=Admin+Sari");
   await isSound(page, errors);
   const mentor = await browser.newPage({ baseURL });
   await signIn(mentor, "Rina", "/become-a-mentor");

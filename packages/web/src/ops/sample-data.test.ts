@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
-import { adminCourses, allTopics } from "../server/admin";
+import { adminCourses, allTopics, waitingApplications } from "../server/admin";
 import { listPublished } from "../server/courses";
 import { useTestDatabase } from "../server/db/for-tests";
 import { accounts, lessons, members } from "../server/db/schema";
@@ -32,6 +32,10 @@ test("whoever wrote a course is a mentor. Wulan and the admin are students", asy
   const all = await database.select().from(members);
   expect(all.filter((member) => member.role === "student").map((member) => member.name).sort()).toEqual(["Admin Sari", "Wulan"]);
   expect(all.filter((member) => member.role === "mentor").length).toBeGreaterThan(10);
+});
+
+test("Wulan waits for an answer", async () => {
+  expect((await waitingApplications(sari)).applications.map((one) => one.name)).toEqual(["Wulan"]);
 });
 
 test("the catalog's numbers are what the page tests count on, without Intro to Git", async () => {

@@ -31,6 +31,7 @@ import { OutlineEditor, type OutlineChapter } from "#parts/outline-editor";
 import { SaveState } from "#parts/save-state";
 import type { CoverKind } from "#lib/covers";
 import { Dialog } from "#parts/dialog";
+import { ApplicationRows } from "#parts/application-rows";
 import { ApplicationText } from "#parts/application-text";
 import { MyCourseRows } from "#parts/my-course-rows";
 import { CourseSketch, CourseSketchRow } from "#parts/course-sketch";
@@ -566,6 +567,20 @@ export const previews: Record<string, ComponentType> = {
       </FormBar>
     </Stack>
   ),
+
+  "application-rows": () => {
+    const named = useNamed();
+    const actions = <><Button size="sm">Approve</Button><Button size="sm">Decline</Button></>;
+    return (
+      <ApplicationRows
+        label={named("Applications")}
+        rows={[
+          { id: 1, name: "Wulan", when: "Asked 3 days ago", headline: "Frontend developer, 4 years", bio: "I build web shops, and I explain CSS to my colleagues every week.", expertise: "CSS, HTML, accessible forms", link: { href: "https://example.org/wulan", label: "example.org/wulan" }, actions },
+          { id: 2, name: LONG, when: "Asked just now", headline: LONG, bio: LONG, expertise: "Git", actions },
+        ]}
+      />
+    );
+  },
 
   "application-text": () => (
     <Stack gap="xl">

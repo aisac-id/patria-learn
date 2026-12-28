@@ -11,6 +11,7 @@ import { myApplication, type MyApplication } from "@/server/applications";
 import { memberOrSignIn } from "@/server/member";
 import { isMentor, mayApply } from "@/server/permissions";
 import { shownAddress } from "@/web-address";
+import { mentorsPath } from "../admin/address";
 import { ApplicationForm } from "./application-form";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export default async function BecomeAMentorPage() {
   const sent = await myApplication(member);
   return (
     <Page name="become-a-mentor" width="narrow">
-      {isMentor(member) ? <Already sent={sent} /> : !mayApply(member) ? <Admins /> : sent?.status === "pending" ? <Waiting sent={sent} /> : <Asking memberId={member.id} sent={sent} />}
+      {isMentor(member) ? <Already sent={sent} /> : !mayApply(member) ? <Admins name={member.name} /> : sent?.status === "pending" ? <Waiting sent={sent} /> : <Asking memberId={member.id} sent={sent} />}
     </Page>
   );
 }
@@ -41,13 +42,13 @@ function Already({ sent }: { sent?: MyApplication }) {
   );
 }
 
-function Admins() {
+function Admins({ name }: { name: string }) {
   return (
     <>
-      <PageHeader title="Admins don't ask" description="An admin answers who asks to become a mentor, so there is nobody for you to ask." />
+      <PageHeader title="Admins don't ask" description="An admin says who is a mentor, so you can give yourself the role." />
       <Row>
-        <ButtonLink href="/admin" variant="primary">
-          Go to the admin page
+        <ButtonLink href={mentorsPath({ q: name })} variant="primary">
+          Find yourself in the list
         </ButtonLink>
       </Row>
     </>
