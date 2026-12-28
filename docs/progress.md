@@ -171,4 +171,4 @@ A lesson can give readers a file to keep.
 A student finds a mentor and books a session. The rules are asked for in issue 26, and the pages in issues 31 to 34.
 
 - [ ] **B1** Kit parts for mentors, availability and booking (issue 30)
-  - Next: the first part is built: a mentor's card, the list of cards, the top of a mentor's page, and the state of a session. Run `bun run test:site` on it. Then the editor for a mentor's hours, the picker for a free time, and the list of sessions, each a change of its own.
+  - Next: the parts are built, each in a change of its own: a mentor's card and page, the editor for a mentor's hours, the picker for a free time, and the list of sessions. Run `bun run test:site` once all four are on `main`.

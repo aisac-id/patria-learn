@@ -58,6 +58,7 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | An author's courses, one row each | `MyCourseRows`, with `CoverMark` as the small cover and `CourseState` for the word and its leaf |
 | Where a course is: draft, published, unpublished or taken off | `CourseState`, never the color alone |
 | Whether a mentor takes new sessions | `MentorState`, never the color alone. The card and the header already have it |
+| A list of booked sessions | `SessionRows`, for the student and for the mentor, with the time zone always on screen. Its buttons come from the page, and ask first: a `ConfirmDialog`, or a `Dialog` with a field for the reason. Without a row it is nothing, so show a `StateMessage` then |
 | What became of a booked session: pending, confirmed, declined, cancelled, completed or not answered | `SessionState`, never the color alone |
 | A page without anything yet, that asks for the first one | `Invitation` |
 | How a course's card will look while it is being made | `CourseSketch`. Not for a list of courses: that is `CourseCard` |
