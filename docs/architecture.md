@@ -189,13 +189,15 @@ Planned: A2 and A3 for courses, B2 to B5 for mentorship. Each takes over its row
 | Edit a mentor's page and availability | No | No | Yes | No | No |
 | Suspend a mentor's page | No | No | No | No | Yes |
 | Book a session | No | Yes | No | Yes | No |
-| Read a booking, get its calendar file | No | The one who booked it | Yes | No | No |
-| Confirm, decline or complete a booking | No | No | Yes | No | No |
+| Read a booking, and get its calendar file once it is confirmed | No | The one who booked it | Yes | No | No |
+| Confirm a booking | No | No | Yes, unless their page is suspended | No | No |
+| Decline or complete a booking | No | No | Yes | No | No |
 | Cancel a booking | No | The one who booked it | Yes | No | No |
 
-Two rules the tables can't show:
+Three rules the tables can't show:
 
-- **A booking goes by its two people, not by their roles.** Someone who is no longer a mentor can still finish or cancel the sessions they have.
+- **A booking goes by its two people, not by their roles.** Someone who is no longer a mentor can still decline, cancel and complete what they have. Only confirming also needs the role, and a page that isn't suspended. Without them a request can only be declined or cancelled, and the student reads that the mentor can't confirm it now, not why.
+- **An author keeps a say over their name.** Someone who is no longer a mentor can still unpublish and delete the courses they wrote, and nothing else.
 - **What someone may not know about gives 404**, such as a stranger's booking or a suspended page. What they may know about but not do gives 403.
 
 ## Page addresses
@@ -226,13 +228,13 @@ Two rules the tables can't show:
 | `/api/my-courses`, `…/12`, `…/12/34`, `…/12/cover`, `…/12/published` | Make, save, save the cover, delete, publish and unpublish. Only for the site's own pages | Built |
 | `/become-a-mentor` | A student asks to become a mentor, and sees the answer. Members only | Planned: A3 |
 | `/api/mentor-applications`, `/api/admin/mentors/…` | Sends an application. Answers one, and gives or takes the role: admins only | Planned: A3 |
-| `/mentors` | The mentors, to filter by topic, search, and keep only those who are open | Planned: B2 |
-| `/mentors/<id>` | A mentor's page: about them, their courses, and booking a session. The id is the member's, as in `?author=` | Planned: B2, booking in B4 |
+| `/mentors` | The mentors who saved their page, to filter by topic, search, and keep only those who are open | Planned: B2 |
+| `/mentors/<id>` | A mentor's page: about them, their courses, and booking a session. The id is the member's, as in `?author=`. 404 until they saved it, while it is suspended, and without the role | Planned: B2, booking in B4 |
 | `/my-mentorship/profile`, `/api/my-mentorship/profile` | A mentor edits their page. Mentors only | Planned: B2 |
 | `/my-mentorship/availability`, `/api/my-mentorship/availability` | A mentor's weekly hours and the days that differ. Mentors only | Planned: B3 |
 | `/api/mentors/<id>/slots?from=&to=` | A mentor's free slots, as moments in UTC. For everyone | Planned: B3 |
 | `/api/mentorship/bookings` | Books a session. Members only, and only from the site's own pages | Planned: B4 |
-| `/api/mentorship/bookings/<id>/calendar.ics` | A session for a calendar. Only for its two people | Planned: B4 |
+| `/api/mentorship/bookings/<id>/calendar.ics` | A confirmed session for a calendar, and 404 for any other. Only for its two people | Planned: B4 |
 | `/my-sessions` | The sessions a member booked, ahead and past | Planned: B5 |
 | `/my-mentorship` | The requests and sessions a mentor has. Also for someone who was a mentor and still has some | Planned: B5 |
 | `/api/mentorship/bookings/<id>/…` | Confirm, decline, cancel and complete. Only for its two people, each what they may | Planned: B5 |

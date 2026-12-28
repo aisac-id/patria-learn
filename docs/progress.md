@@ -171,11 +171,9 @@ A lesson can give readers a file to keep.
 Every member is a student or a mentor, and an admin says who is a mentor. [Decision 18](decisions/018-roles-student-mentor-admin.md) has the rules. A2 and A3 go online in the same version. The numbers behind "issue" are those on GitHub.
 
 - [x] **A1** The rules for roles and mentorship, before any code (issue 26)
-  - Proof: `bun run check` opens every link between the docs and finds none broken. The tables in `architecture.md` cover a visitor, a student, a mentor with their own and with another's things, and an admin, for courses, roles and mentorship. Each table, address and limit that issues 27, 28 and 31 to 34 name was looked up in the docs one by one.
+  - Proof: `bun run check` opens every link between the docs and finds none broken. The tables in `architecture.md` cover a visitor, a student, a mentor with their own and with another's things, and an admin, for courses, roles and mentorship. Each table, address and limit that issues 27, 28 and 31 to 34 name was looked up in the docs one by one. The review tried the locks of decision 19 on Postgres 18.7: of six bookings one student sends at once three are stored, and two mentors who book each other don't block each other.
 - [ ] **A2** Student and mentor as roles, checked on the server (issue 27)
 - [ ] **A3** Asking to become a mentor, and the admin's answer (issue 28)
-- [ ] **A4** The first visit of a new member: time zone, topics and where to start (issue 35)
-- [ ] **A5** Settings: a member's own details, mail, and deleting their account (issue 43)
 
 ## M9. Mentorship
 
@@ -184,22 +182,15 @@ A student finds a mentor and books a session. [Decision 19](decisions/019-mentor
 - [ ] **B1** Kit parts for mentors, availability and booking (issue 30)
 - [ ] **B2** A mentor's page, and the list of mentors (issue 31)
 - [ ] **B3** Availability, and the free slots worked out from it (issue 32)
-- [ ] **B4** Booking a session, never twice the same time, and a file for the calendar (issue 33)
+- [ ] **B4** Booking a session, never twice the same time, and a file for the calendar once it is confirmed (issue 33)
 - [ ] **B5** The sessions of a student and of a mentor, and mail when the server has a mail server (issue 34)
-- [ ] **B6** A list for a new mentor of what is still to do (issue 36)
-- [ ] **B7** Kinds of session, and how many a mentor takes in a day and a week (issue 37)
-- [ ] **B8** Moving a session, reminders, and people who don't come (issue 38)
-- [ ] **B9** What students say after a session, and notes that both can read (issue 39)
-- [ ] **B10** Sessions for a group (issue 42)
-- [ ] **B11** Saved mentors, and a mail when one opens again (issue 45)
 
 ## M10. Learning
 
-A course holds more, and a student keeps their place in it. C1 needs nothing of M8 or M9.
+A course says what it teaches, and a student keeps their place in it. C1 needs nothing of M8 or M9.
 
-- [ ] **C1** Cards that lead to other sites in a lesson, and what a reader will learn on the course page (issue 29)
+Issues 35 to 39, 41 to 45 and 47 ask for more. Each gets a line here when [product.md](product.md) describes it.
+
+- [ ] **C1** What a reader will learn, on the course page (issue 29)
 - [ ] **C2** Saved courses, and the lessons a student finished (issue 40)
-- [ ] **C3** Booking a session from a lesson, and questions the mentor answers under it (issue 41)
-- [ ] **C4** One page for a student: courses, sessions and what fits their topics (issue 44)
-- [ ] **C5** A student's own notes and marked lessons (issue 46)
-- [ ] **C6** Things to make, sent to the mentor for an answer (issue 47)
+- [ ] **C3** A student's own notes and marked lessons (issue 46)

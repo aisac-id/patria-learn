@@ -25,12 +25,16 @@ An admin can also give the role without an application, and take it away.
 **Taking the role away** closes the writing pages and stops new bookings at once. It takes nothing off by itself:
 
 - Published courses stay published. An admin can take them off as before.
-- Sessions that are already booked stay. Both people can still cancel or finish them, because that goes by the booking and not by the role. [Decision 19](019-mentorship-booking.md)
+- **Their own courses** they can still unpublish and delete, because their name is on them. `/my-courses` then shows them that list, with those two buttons and nothing to write with. A member who isn't a mentor and has no course is refused there.
+- **Their page as a mentor** answers 404 while the role is gone, like one that never existed.
+- **Confirmed sessions stay.** Both people can still cancel them, and the mentor can complete them, because that goes by the booking and not by the role.
+- **A request that still waits** can't be confirmed while the role is gone. The mentor can only decline it, and the student cancel it. [Decision 19](019-mentorship-booking.md) says what the student reads.
 - Nothing is deleted. With the role back, everything is where it was.
 
 ## Members from before
 
 - The migration makes everyone who has a course, a draft too, a mentor. Nobody loses a page they were writing on.
+- It makes no mentor's page for them. That one exists from the first time they save it, so nobody stands in `/mentors` without having written something there.
 - Everyone else becomes a student, and can still read everything.
 - **Roles and applications go online in the same version.** Between the two, no new member could write and there would be no way to ask.
 
