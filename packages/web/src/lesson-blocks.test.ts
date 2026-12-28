@@ -259,6 +259,16 @@ describe("cards that lead to another site", () => {
     expect(text(markup)).toBe("Pro Git The whole book. Documentation, git-scm.com https://www.git-scm.com/book");
   });
 
+  test("who hears only the link hears what it is and where it leads too", () => {
+    const markup = card({});
+    const id = /<a [^>]*aria-describedby="([^"]+)"/.exec(markup)?.[1];
+    expect(id).toBeTruthy();
+    expect(text(markup.slice(markup.indexOf(`id="${id}"`) - 3))).toContain("Documentation, git-scm.com");
+    // Each card has its own.
+    const two = show(doc(...["a", "b"].map((site) => ({ type: "reference", attrs: { url: `https://${site}.example/`, title: site, description: "", kind: "tool" } }))));
+    expect(new Set([...two.matchAll(/aria-describedby="([^"]+)"/g)].map((match) => match[1])).size).toBe(2);
+  });
+
   test("without a title the site is the link, and without a description there is no empty line", () => {
     const markup = card({ title: "", description: "" });
     expect(text(markup)).toBe("git-scm.com Documentation, git-scm.com https://www.git-scm.com/book");
@@ -277,8 +287,8 @@ describe("cards that lead to another site", () => {
     ["an email address", { url: "mailto:a@b.example" }],
     ["no address", { url: undefined }],
     ["a kind we don't know", { kind: "podcast" }],
-    ["a title that names another site", { url: "https://evil.example/", title: "https://github.com" }],
-    ["a description that names another site", { url: "https://evil.example/", description: "github.com" }],
+    ["a title with the address of another site", { url: "https://evil.example/", title: "https://github.com" }],
+    ["a description with the address of another site", { url: "https://evil.example/", description: "www.github.com" }],
   ])("a stored card with %s is not shown, and has no link", (_, attrs) => {
     const markup = card(attrs);
     expect(text(markup)).toBe(notice);

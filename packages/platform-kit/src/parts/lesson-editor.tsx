@@ -31,7 +31,7 @@ import { Field } from "#parts/field";
 import { Input } from "#parts/input";
 import { FileCard, LessonFile, fileAbout, fileKinds, fileSize, type FileKind } from "#parts/lesson-file";
 import { LessonImage } from "#parts/lesson-image";
-import { LessonReference, referenceKinds, type Reference, type ReferenceKind } from "#parts/lesson-reference";
+import { LessonReference, referenceKinds, siteOf, type Reference, type ReferenceKind } from "#parts/lesson-reference";
 import { Video } from "#parts/video";
 import { ImageForm, LinkForm, ReferenceForm, VideoForm, type UploadedImage } from "../lib/lesson-dialogs";
 
@@ -194,7 +194,7 @@ function ReferenceView(props: ReactNodeViewProps) {
   // A lesson can hold a kind that a later version added.
   const known: ReferenceKind = Object.hasOwn(referenceKinds, String(kind)) ? (kind as ReferenceKind) : "article";
   return (
-    <Atom {...props} more={<Button size="sm" onClick={() => describe(props.getPos()!)}>Change the card</Button>}>
+    <Atom {...props} more={<Button size="sm" onClick={() => describe(props.getPos()!)}>Change the reference</Button>}>
       {/* Not to be followed from here: a click chooses the block. */}
       <div inert>
         <LessonReference url={String(url ?? "")} title={String(title ?? "")} description={String(description ?? "")} kind={known} />
@@ -637,10 +637,12 @@ type Asking =
   | { kind: "reference"; at?: number; start?: Partial<Reference> }
   | { kind: "image"; file?: File; more?: boolean; at?: number; alt?: string; caption?: string };
 
+const isYouTube = (url: string) => /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(siteOf(url));
+
 const titles = (asking?: Asking) =>
   !asking ? ""
   : asking.kind === "video" ? "Add a YouTube video"
-  : asking.kind === "reference" ? (asking.at === undefined ? "Add a reference link" : "Change the card")
+  : asking.kind === "reference" ? (asking.at === undefined ? "Add a reference" : "Change the reference")
   : asking.kind === "link" ? (asking.href ? "Change the link" : "Add a link") : asking.at === undefined ? "Add a picture" : "Change the description and caption";
 
 // No box and no mark: the text stands as it will be read, and the text cursor shows where the focus is.
@@ -1067,7 +1069,8 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
               read={videoIdFrom}
               readAddress={readAddress}
               onCancel={close}
-              onElsewhere={(url) => ask({ kind: "reference", start: { url, kind: "video" } })}
+              // A playlist or a channel on YouTube is no video, so there the author says what it is.
+              onElsewhere={(url) => ask({ kind: "reference", start: { url, kind: isYouTube(url) ? undefined : "video" } })}
               onDone={(videoId) => {
                 insertBlock(editor, "youtube", { videoId });
                 done();

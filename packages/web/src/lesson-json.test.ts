@@ -335,7 +335,6 @@ describe("a card that leads to another site", () => {
 
   test.each([
     ["title", "https://github.com/git"],
-    ["title", "github.com"],
     ["title", "https://git\u200bhub.com"],
     ["description", "Get it from https://github.com/git"],
     ["description", "www.github.com"],
@@ -343,6 +342,15 @@ describe("a card that leads to another site", () => {
     refused({ url: "https://evil.example/", [name]: words });
     // On a card that does lead there, the same words are true.
     expect(kept(doc(reference({ url: "https://github.com/", [name]: words })))).toEqual(doc(reference({ url: "https://github.com/", [name]: words })));
+  });
+
+  test.each([
+    ["ASP.NET", "https://learn.microsoft.com/aspnet/core"],
+    ["Socket.IO", "https://github.com/socketio/socket.io"],
+    ["Draw.io", "https://app.diagrams.net/"],
+    ["Sign in at github.com", "https://evil.example/"],
+  ])("%j is a name or a sentence, so a card that leads to %s may have it", (title, url) => {
+    expect(kept(doc(reference({ url, title, description: title })))).toEqual(doc(reference({ url, title, description: title })));
   });
 
   test("the address is stored as a browser reads it, and one over 2,000 letters is refused", () => {

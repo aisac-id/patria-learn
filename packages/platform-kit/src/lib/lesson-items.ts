@@ -10,7 +10,7 @@ export const lessonItems = [
   { id: "image", title: "Image", hint: "A picture from your device", words: "picture photo", Icon: Image },
   { id: "youtube", title: "YouTube video", hint: "From a pasted link", words: "video yt", Icon: SquarePlay },
   { id: "file", title: "File", hint: "For readers to download", words: "pdf word docx txt markdown md csv download attachment upload", Icon: FileDown },
-  { id: "reference", title: "Reference link", hint: "A card that leads to another site", words: "card website article documentation repository slides tool resource external", Icon: SquareArrowOutUpRight },
+  { id: "reference", title: "Reference", hint: "A card that leads to another site", words: "card link url website article documentation repository slides tool resource external embed vimeo loom", Icon: SquareArrowOutUpRight },
   { id: "callout", title: "Callout", hint: "A note that stands out", words: "note tip box", Icon: MessageSquareText },
 ] as const;
 

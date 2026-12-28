@@ -37,31 +37,31 @@ test("a card goes from the / menu to a reader, who sees where it leads on screen
   const { course, lesson, text } = await openLesson(page, "With a card");
   // Typed, as a writer who never leaves the keyboard would.
   await page.keyboard.type("/reference");
-  await expect(page.getByRole("option", { name: /^Reference link/ })).toBeVisible();
+  await expect(page.getByRole("option", { name: /^Reference/ })).toBeVisible();
   await page.keyboard.press("Enter");
-  const dialog = page.getByRole("dialog", { name: "Add a reference link" });
+  const dialog = page.getByRole("dialog", { name: "Add a reference" });
   const address = dialog.getByRole("textbox", { name: "Web address" });
   const name = dialog.getByRole("textbox", { name: "Title" });
-  const add = dialog.getByRole("button", { name: "Add card" });
+  const add = dialog.getByRole("button", { name: "Add reference" });
   await expect(address).toBeFocused();
 
   // Nothing filled in, a script, and a name in front of the site: each says what to do, and the dialog stays.
   await add.click();
   await expect(dialog.getByText("Use a web address, such as https://example.com.")).toBeVisible();
-  await expect(dialog.getByText("Give the card a title.")).toBeVisible();
+  await expect(dialog.getByText("Give the reference a title.")).toBeVisible();
   await name.fill("Pro Git");
   for (const wrong of ["javascript:alert(1)", "https://bank.com@evil.example/", "mailto:rina@practice.example", "not an address"]) {
     await address.fill(wrong);
     await add.click();
     await expect(address, wrong).toHaveAttribute("aria-invalid", "true");
   }
-  // Words that name another site than the one the card leads to.
+  // Words with the address of another site than the one the card leads to.
   await address.fill("evil.example/book");
   await name.fill("https://git-scm.com");
   await add.click();
   await expect(name).toHaveAttribute("aria-invalid", "true");
   await expect(address).not.toHaveAttribute("aria-invalid", "true");
-  await expect(dialog.getByText("These words name another site")).toBeVisible();
+  await expect(dialog.getByText("These words hold the address of another site.")).toBeVisible();
   await isSound(page, errors);
 
   await address.fill("git-scm.com/book");
@@ -91,6 +91,7 @@ test("a card goes from the / menu to a reader, who sees where it leads on screen
   const link = visitor.getByRole("link", { name: "Pro Git" });
   await expect(link).toHaveAttribute("href", "https://git-scm.com/book");
   await expect(link).toHaveAttribute("rel", "nofollow noopener noreferrer");
+  await expect(link).toHaveAccessibleDescription("Documentation, git-scm.com");
   const main = visitor.getByRole("main");
   await expect(main.getByText("git-scm.com", { exact: true })).toBeVisible();
   await expect(main.getByText("https://git-scm.com/book")).toBeHidden();
@@ -117,12 +118,12 @@ test("a card goes from the / menu to a reader, who sees where it leads on screen
   expect(errors).toEqual([]);
 });
 
-test("a card is changed and removed, and a video that isn't on YouTube can go in as one", async ({ page }) => {
+test("a card is changed and removed, and an address that isn't a YouTube video can go in as one", async ({ page }) => {
   const { lesson, text } = await openLesson(page, "A video elsewhere");
   await page.keyboard.type("/youtube");
   await page.keyboard.press("Enter");
   const video = page.getByRole("dialog", { name: "Add a YouTube video" });
-  const instead = video.getByRole("button", { name: "Add a card instead" });
+  const instead = video.getByRole("button", { name: "Add a reference instead" });
   const link = video.getByRole("textbox", { name: "YouTube link" });
   // Something that isn't an address can't be a card either.
   await link.fill("my video");
@@ -133,7 +134,7 @@ test("a card is changed and removed, and a video that isn't on YouTube can go in
   await instead.click();
 
   // The address and the kind are filled in, so the title is what is left.
-  const adding = page.getByRole("dialog", { name: "Add a reference link" });
+  const adding = page.getByRole("dialog", { name: "Add a reference" });
   await expect(adding.getByRole("textbox", { name: "Web address" })).toHaveValue("https://vimeo.com/76979871");
   await expect(adding.getByRole("combobox", { name: "What it is" })).toContainText("Video");
   await expect(adding.getByRole("textbox", { name: "Title" })).toBeFocused();
@@ -148,18 +149,37 @@ test("a card is changed and removed, and a video that isn't on YouTube can go in
   // A press chooses the card and doesn't follow it. Enter opens its words, as with a picture.
   const here = page.url();
   await text.getByText("Branches in ten minutes").click({ force: true });
-  await expect(page.getByRole("button", { name: "Change the card" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Change the reference" })).toBeVisible();
   expect(page.url()).toBe(here);
   await page.keyboard.press("Enter");
-  const changing = page.getByRole("dialog", { name: "Change the card" });
+  const changing = page.getByRole("dialog", { name: "Change the reference" });
   await changing.getByRole("textbox", { name: "Title" }).fill("Branches in nine minutes");
-  await changing.getByRole("button", { name: "Change card" }).click();
+  await changing.getByRole("button", { name: "Change reference" }).click();
   await expect(changing).toBeHidden();
   await expect.poll(() => cards(lesson), { timeout: 20_000 }).toEqual([{ ...card, title: "Branches in nine minutes" }]);
 
   await text.getByText("Branches in nine minutes").click({ force: true });
   await page.getByRole("button", { name: "Remove", exact: true }).click();
   await expect.poll(() => cards(lesson), { timeout: 20_000 }).toEqual([]);
+
+  // A playlist is on YouTube and isn't a video, so nothing says it is one: the author picks what it is.
+  await text.click();
+  await page.keyboard.type("/youtube");
+  await page.keyboard.press("Enter");
+  await link.fill("https://www.youtube.com/playlist?list=PL123");
+  await video.getByRole("button", { name: "Add video" }).click();
+  await expect(video.getByText("Only single YouTube videos play inside a lesson.")).toBeVisible();
+  await instead.click();
+  await adding.getByRole("textbox", { name: "Title" }).fill("Git, from the start");
+  const kind = adding.getByRole("combobox", { name: "What it is" });
+  await expect(kind).toContainText("Choose one");
+  await adding.getByRole("button", { name: "Add reference" }).click();
+  await expect(kind).toHaveAttribute("aria-invalid", "true");
+  await kind.click();
+  await page.getByRole("option", { name: "Video" }).click();
+  await adding.getByRole("button", { name: "Add reference" }).click();
+  await expect(adding).toBeHidden();
+  await expect.poll(() => cards(lesson), { timeout: 20_000 }).toEqual([{ url: "https://www.youtube.com/playlist?list=PL123", title: "Git, from the start", description: "", kind: "video" }]);
   expect(errors).toEqual([]);
 });
 
@@ -183,7 +203,7 @@ test("a pasted card is looked at like one that is typed", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("the server takes no card with an address that isn't safe, or words that name another site", async ({ page }) => {
+test("the server takes no card with an address that isn't safe, or words with the address of another site", async ({ page }) => {
   const { course, lesson } = await openLesson(page, "Sent by hand");
   const headers = { origin: new URL(page.url()).origin };
   const before = run(`SELECT body FROM lessons WHERE id = ${lesson}`);

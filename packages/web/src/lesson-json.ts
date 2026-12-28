@@ -84,8 +84,9 @@ export type Reference = { url: string; title: string; description: string; kind:
 
 /**
  * A card that leads to another site, as it is stored and shown, or undefined when it can't be one: its address isn't a
- * safe web address, it is of a kind we don't know, or its words name another site than the one it leads to.
- * The editor, the server and the lesson page all ask this.
+ * safe web address, it is of a kind we don't know, or its words hold the written-out address of another site.
+ * Words can still name one, as "Sign in at github.com" does. What a reader can trust is the site, which the card always
+ * takes from the address. The editor, the server and the lesson page all ask this.
  */
 export function referenceOf(card: unknown): Reference | undefined {
   if (typeof card !== "object" || card === null) return undefined;
@@ -94,7 +95,7 @@ export function referenceOf(card: unknown): Reference | undefined {
   if (!address || !/^https?:/.test(address) || address.length > limits.address || !isReferenceKind(kind)) return undefined;
   const line = (value: unknown, most: number) => (typeof value === "string" ? cleanLine(cleanLine(value).slice(0, most)) : "");
   const words = { title: line(title, limits.title), description: line(description, limits.description) };
-  if (misleads(words.title, address) || misleads(words.description, address)) return undefined;
+  if ([words.title, words.description].some((said) => misleads(said, address, { bareNames: false }))) return undefined;
   return { url: address, ...words, kind };
 }
 
