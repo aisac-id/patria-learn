@@ -1,5 +1,5 @@
 /**
- * A mentor's hours: adding, moving and checking them, and how a day is said.
+ * A mentor's hours: adding, moving and checking them.
  * No React, so it can be tested without a browser. Nothing here changes the list it is given.
  *
  * A time of day is text such as "19:00". A range ends at "24:00" when it lasts until midnight.
@@ -18,9 +18,6 @@ export type Schedule = {
   /** In the order of their dates. */
   days: DifferentDay[];
 };
-
-export const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const DAY = 24 * 60;
 /** Times are offered in quarters of an hour. */
@@ -81,13 +78,6 @@ export function rangeProblem(ranges: TimeRange[], range: TimeRange, minutes: num
   if (over) return `This overlaps ${over.from} to ${over.to}.`;
   if (to - from < minutes) return `Too short for a session of ${minutes} minutes.`;
   return undefined;
-}
-
-/** "Thursday, 14 January 2027". Written out here, because a server and a browser can put the comma differently. */
-export function dateSaid(date: string) {
-  const [year, month, day] = date.split("-").map(Number);
-  const weekday = (new Date(Date.UTC(year!, month! - 1, day!)).getUTCDay() + 6) % 7;
-  return `${weekdays[weekday]}, ${day} ${months[month! - 1]} ${year}`;
 }
 
 /** Why a date can't become a day that differs. An unfinished date is empty. */
