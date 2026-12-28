@@ -182,6 +182,7 @@ Every member is a student or a mentor, and an admin says who is a mentor. [Decis
 A student finds a mentor and books a session. [Decision 19](decisions/019-mentorship-booking.md) has the rules.
 
 - [ ] **B1** Kit parts for mentors, availability and booking (issue 30)
+  - Next: the first part is built: a mentor's card, the list of cards, the top of a mentor's page, and the state of a session. Run `bun run test:site` on it. Then the editor for a mentor's hours, the picker for a free time, and the list of sessions, each a change of its own.
 - [ ] **B2** A mentor's page, and the list of mentors (issue 31)
 - [ ] **B3** Availability, and the free slots worked out from it (issue 32)
 - [ ] **B4** Booking a session, never twice the same time, and a file for the calendar once it is confirmed (issue 33)
