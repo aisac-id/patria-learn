@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, doublePrecision, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, check, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 /** For saving: a page says which revision it started from, so it never overwrites a newer one without knowing. */
 const saved = {
@@ -221,4 +221,18 @@ export const images = pgTable(
     lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("images_member").on(table.memberId)],
+);
+
+/**
+ * The courses a member saved, to find them again on any device. Only they see it, through `server/learning.ts`. The row
+ * stays when a course is unpublished, and shows again when it is published again.
+ */
+export const savedCourses = pgTable(
+  "saved_courses",
+  {
+    memberId: text("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    courseId: integer("course_id").notNull().references(() => courses.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.memberId, table.courseId] }), index("saved_courses_course").on(table.courseId)],
 );

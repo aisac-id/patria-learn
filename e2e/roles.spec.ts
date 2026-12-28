@@ -14,10 +14,10 @@ const others = () => errors.filter((error) => !error.includes("403"));
 
 test("a student reads, and is refused wherever something is written", async ({ page }) => {
   await signIn(page, "Wulan");
-  await expect(headerLinks(page)).toHaveText(["Catalog"]);
+  await expect(headerLinks(page)).toHaveText(["Catalog", "My learning"]);
   await expect(page.getByRole("link", { name: "Write a course" })).toHaveCount(0);
   await openAccountMenu(page);
-  await expect(page.getByRole("menuitem")).toHaveText(["Become a mentor", "Sign out"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["My learning", "Become a mentor", "Sign out"]);
 
   // The same for a course that is there and one that isn't, so the answer tells nothing.
   for (const path of ["/my-courses", "/my-courses?show=draft", "/my-courses/new", "/my-courses/1", "/my-courses/1/1", "/my-courses/1/cover", "/my-courses/999999999"]) {
@@ -50,7 +50,7 @@ test("the role counts from the next page on. Without it, someone can still take 
   await signInAsNew(page, name);
   giveRole(name, "mentor");
   await page.goto("/");
-  await expect(headerLinks(page)).toHaveText(["Catalog", "My courses"]);
+  await expect(headerLinks(page)).toHaveText(["Catalog", "My learning", "My courses"]);
   const headers = { origin: new URL(page.url()).origin };
   const [kept, other] = [`${name} kept`, `${name} other`];
   const make = async (title: string) => ((await (await page.request.post("/api/my-courses", { headers, data: { title } })).json()) as { course: { id: number } }).course.id;
@@ -67,7 +67,7 @@ test("the role counts from the next page on. Without it, someone can still take 
   // As if the course was published before that.
   run(`UPDATE courses SET status = 'published', published_at = now(), description = 'About it', topic_id = (SELECT min(id) FROM topics) WHERE title = '${kept}'`);
   await page.goto("/my-courses");
-  await expect(headerLinks(page)).toHaveText(["Catalog", "My courses"]);
+  await expect(headerLinks(page)).toHaveText(["Catalog", "My learning", "My courses"]);
   await expect(page.getByRole("link", { name: "Write a course" })).toHaveCount(0);
   const row = (title: string) => page.getByRole("list", { name: "My courses" }).getByRole("listitem").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
   await expect(row(kept).getByRole("link", { name: kept })).toHaveAttribute("href", /^\/courses\//);
@@ -96,6 +96,6 @@ test("the role counts from the next page on. Without it, someone can still take 
   await row(other).getByRole("button", { name: "Delete" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete course" }).click();
   await expect(page).toHaveURL(new URL("/", page.url()).href);
-  await expect(headerLinks(page)).toHaveText(["Catalog"]);
+  await expect(headerLinks(page)).toHaveText(["Catalog", "My learning"]);
   expect((await page.goto("/my-courses"))!.status()).toBe(403);
 });

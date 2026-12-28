@@ -12,7 +12,7 @@ import { Textarea } from "@patria/platform-kit/parts/textarea";
 import { useState } from "react";
 import { limits } from "@/limits";
 import { answerRefused, roleRefused } from "../words";
-import { useChange } from "../use-change";
+import { useChange } from "@/use-change";
 
 const answers = {
   approved: {

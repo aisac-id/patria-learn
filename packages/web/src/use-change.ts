@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { change } from "../../change";
+import { change } from "./change";
 
 /** Sends one change. The page is asked for again afterwards, also after a refusal: it may show something old. */
 export function useChange() {

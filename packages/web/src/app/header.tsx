@@ -32,6 +32,7 @@ export function Header({ siteName, member, signInReady }: HeaderProps) {
 
   const links = [
     { label: "Catalog", href: "/", current: catalog },
+    ...(member ? [{ label: "My learning", href: "/my-learning", current: path === "/my-learning" }] : []),
     ...(member?.hasList ? [{ label: "My courses", href: "/my-courses", current: path.startsWith("/my-courses") }] : []),
     ...(member?.isAdmin ? [{ label: "Admin", href: "/admin", current: path.startsWith("/admin") }] : []),
   ];

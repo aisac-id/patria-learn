@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { adminCourses, allTopics, waitingApplications } from "../server/admin";
-import { listPublished } from "../server/courses";
+import { listPublished, savedBy } from "../server/courses";
 import { useTestDatabase } from "../server/db/for-tests";
-import { accounts, lessons, members } from "../server/db/schema";
+import { accounts, lessons, members, savedCourses } from "../server/db/schema";
 import { myCourses } from "../server/writing";
 
 const file = readFileSync(join(import.meta.dirname, "../../sample-data.sql"), "utf8");
@@ -36,6 +36,11 @@ test("whoever wrote a course is a mentor. Wulan and the admin are students", asy
 
 test("Wulan waits for an answer", async () => {
   expect((await waitingApplications(sari)).applications.map((one) => one.name)).toEqual(["Wulan"]);
+});
+
+test("Wulan saved two courses that can be read, and one that can't", async () => {
+  expect((await savedBy("sample-wulan")).courses.map((course) => course.title)).toEqual(["Responsive layouts with CSS Grid", "Figma auto layout"]);
+  expect(await database.$count(savedCourses)).toBe(3);
 });
 
 test("the catalog's numbers are what the page tests count on, without Intro to Git", async () => {

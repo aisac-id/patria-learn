@@ -1,7 +1,7 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { useTestDatabase } from "../server/db/for-tests";
-import { accounts, chapters, courses, images, lessons, members, mentorApplications, sessions, topics, verifications } from "../server/db/schema";
+import { accounts, chapters, courses, images, lessons, members, mentorApplications, savedCourses, sessions, topics, verifications } from "../server/db/schema";
 import { startTestStorage } from "../server/storage-for-tests";
 import { forgetMember } from "./forget-member";
 
@@ -160,4 +160,15 @@ test("a member without courses or pictures", async () => {
   expect(said).toContain("Pictures: 0, 0.0 MB");
   expect(said).toContain("Files: 0, 0.0 MB");
   expect((await everything()).members).toEqual(["ana", "budi"]);
+});
+
+test("which courses they saved goes too, and what others saved stays", async () => {
+  await db.insert(savedCourses).values((await db.select({ id: courses.id }).from(courses)).flatMap(({ id }) => ["ana", "budi"].map((memberId) => ({ memberId, courseId: id }))));
+  const before = await db.$count(savedCourses, eq(savedCourses.memberId, "ana"));
+  expect(before).toBeGreaterThan(0);
+  expect(await forgetMember("ana@example.com")).toContain(`Saved courses: ${before}`);
+  await forgetMember("ana@example.com", "--yes");
+  const left = await db.select().from(savedCourses);
+  expect(left.length).toBeGreaterThan(0);
+  expect(left.every((one) => one.memberId === "budi")).toBe(true);
 });

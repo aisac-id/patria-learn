@@ -58,6 +58,7 @@ function Account({ name, image, isAdmin, writes, hasList, applies }: Props) {
         avatar={{ name, src: image ?? undefined }}
         heading={name}
         items={[
+          { label: "My learning", href: "/my-learning" },
           ...(hasList ? [{ label: "My courses", href: "/my-courses" }] : []),
           // The header has no room for its button on a phone.
           ...(writes ? [{ label: "Write a course", href: "/my-courses/new", phoneOnly: true }] : []),

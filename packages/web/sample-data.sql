@@ -427,6 +427,12 @@ INSERT INTO mentor_applications (member_id, headline, bio, expertise, portfolio_
   SELECT id, 'Frontend developer, 4 years', E'I build web shops, and I explain CSS to my colleagues every week.\n\nI want to write it down once, for everyone.', 'CSS, HTML, accessible forms', 'https://example.org/wulan', now() - interval '3 days'
   FROM members WHERE name = 'Wulan' AND id LIKE 'sample-%';
 
+-- Wulan saved three courses. One of them was unpublished since, so her list shows two.
+INSERT INTO saved_courses (member_id, course_id, created_at)
+  SELECT members.id, courses.id, now() - saved.ago
+  FROM (VALUES ('Responsive layouts with CSS Grid', interval '2 days'), ('Figma auto layout', interval '9 days'), ('Naming CSS classes', interval '20 days')) AS saved (title, ago)
+  JOIN courses ON courses.title = saved.title JOIN members ON members.name = 'Wulan' AND members.id LIKE 'sample-%';
+
 -- When its author last changed it, which orders "My courses".
 UPDATE courses SET created_at = now() - interval '5 days', updated_at = now() - interval '2 hours' WHERE title = 'Animation with CSS';
 UPDATE courses SET created_at = now() - interval '9 days', updated_at = now() - interval '3 days' WHERE title = 'Draft about Git';

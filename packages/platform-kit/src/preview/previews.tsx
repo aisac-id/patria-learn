@@ -1318,7 +1318,8 @@ export const previews: Record<string, ComponentType> = {
         navLabel={named("Site")}
         links={[
           { label: "Catalog", href: "#catalog", current: true },
-          { label: "Write", href: "#write" },
+          { label: "My learning", href: "#learning" },
+          { label: "My courses", href: "#courses" },
         ]}
         search={<HeaderSearch slashKey={false} label={named("Search")} placeholder="Search courses and lessons" />}
         mode={<ModeSwitch />}

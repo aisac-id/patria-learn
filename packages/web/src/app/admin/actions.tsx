@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { change } from "../../change";
 import { focusSoon } from "../../focus";
-import { useChange } from "./use-change";
+import { useChange } from "@/use-change";
 import { allowRefused, topicRefused, unpublishRefused } from "./words";
 
 /** Lets the author of a course publish it again, and says so. Both the row's button and the answer's use it. */

@@ -83,7 +83,7 @@ Movement shows what changed and where it went. It is quick, and off for people w
 
 ## The header
 
-Up to 52rem wide it is two rows: the logo, the light/dark button and the account menu or "Sign in", then the search. The links are left out there: the logo leads to the catalog, and a member's pages are in their menu. Below 40rem "Write a course" moves into that menu too. What opens under the header closes with Escape or a press outside.
+Up to 52rem wide, or 64rem for someone with more than two links, it is two rows: the logo, the light/dark button and the account menu or "Sign in", then the search. The links are left out there: the logo leads to the catalog, and a member's pages are in their menu. Below 40rem "Write a course" moves into that menu too. What opens under the header closes with Escape or a press outside.
 
 ## Long texts and long lists
 
