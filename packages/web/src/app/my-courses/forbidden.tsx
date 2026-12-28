@@ -14,9 +14,12 @@ export default function OnlyMentors() {
         title="Only mentors can write courses"
         description="Every member starts as a student, and an admin makes someone a mentor. You can read every published course."
         action={
-          <ButtonLink href="/" variant="primary">
-            Go to the catalog
-          </ButtonLink>
+          <>
+            <ButtonLink href="/become-a-mentor" variant="primary">
+              Become a mentor
+            </ButtonLink>
+            <ButtonLink href="/">Go to the catalog</ButtonLink>
+          </>
         }
       />
     </Page>

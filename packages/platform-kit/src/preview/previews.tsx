@@ -31,6 +31,7 @@ import { OutlineEditor, type OutlineChapter } from "#parts/outline-editor";
 import { SaveState } from "#parts/save-state";
 import type { CoverKind } from "#lib/covers";
 import { Dialog } from "#parts/dialog";
+import { ApplicationText } from "#parts/application-text";
 import { MyCourseRows } from "#parts/my-course-rows";
 import { CourseSketch, CourseSketchRow } from "#parts/course-sketch";
 import { CoverFrame, type Placing } from "#parts/cover-frame";
@@ -563,6 +564,18 @@ export const previews: Record<string, ComponentType> = {
         <Button>Publish</Button>
         <Button variant="primary">Save changes</Button>
       </FormBar>
+    </Stack>
+  ),
+
+  "application-text": () => (
+    <Stack gap="xl">
+      <ApplicationText
+        headline="Backend developer, 6 years with PostgreSQL"
+        bio={"I look after the databases of a hospital in Malang.\n\nNew colleagues keep asking me the same things about slow queries, so I want to write the answers down once."}
+        expertise="SQL, reading a query plan, Docker"
+        link={{ href: "https://example.org/rina", label: "example.org/rina" }}
+      />
+      <ApplicationText headline={LONG} bio={LONG} expertise="Git" />
     </Stack>
   ),
 

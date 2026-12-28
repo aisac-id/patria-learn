@@ -17,13 +17,14 @@ test("a student reads, and is refused wherever something is written", async ({ p
   await expect(headerLinks(page)).toHaveText(["Catalog"]);
   await expect(page.getByRole("link", { name: "Write a course" })).toHaveCount(0);
   await openAccountMenu(page);
-  await expect(page.getByRole("menuitem")).toHaveText(["Sign out"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["Become a mentor", "Sign out"]);
 
   // The same for a course that is there and one that isn't, so the answer tells nothing.
   for (const path of ["/my-courses", "/my-courses?show=draft", "/my-courses/new", "/my-courses/1", "/my-courses/1/1", "/my-courses/1/cover", "/my-courses/999999999"]) {
     expect((await page.goto(path))!.status(), path).toBe(403);
     await expect(refused(page), path).toBeVisible();
     await expect(page, path).toHaveTitle("Only mentors · Patria Learn");
+    await expect(page.getByRole("main").getByRole("link", { name: "Become a mentor" })).toHaveAttribute("href", "/become-a-mentor");
   }
   for (const [mode, width] of [["light", 1280], ["dark", 390]] as const) {
     await showIn(page, mode);

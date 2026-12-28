@@ -25,6 +25,14 @@ export function mentorOnly(member: Member | undefined): asserts member is Member
   if (!isMentor(member)) throw new NotAllowed();
 }
 
+/** Whether this member may ask to become a mentor. A mentor is one already, and an admin gives the role. */
+export const mayApply = (member: Member | undefined) => member?.role === "student" && !member.isAdmin;
+
+/** Stops anyone who can't ask to become a mentor. */
+export function applicantOnly(member: Member | undefined): asserts member is Member {
+  if (!mayApply(member)) throw new NotAllowed();
+}
+
 /** Stops anyone who isn't an admin. */
 export function adminOnly(member: Member | undefined): asserts member is Member {
   if (member?.isAdmin !== true) throw new NotAllowed();

@@ -9,7 +9,7 @@ import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { signInIsSetUp } from "@/server/auth";
 import { currentMember } from "@/server/member";
-import { isMentor } from "@/server/permissions";
+import { isMentor, mayApply } from "@/server/permissions";
 import { settings } from "@/server/settings";
 import { whatWentWrong } from "@/server/what-went-wrong";
 import { hasCourses } from "@/server/writing";
@@ -35,7 +35,10 @@ async function SignedHeader() {
   try {
     const found = await currentMember();
     // Only what the header shows goes to the browser. Someone who isn't a mentor any more still finds what they wrote.
-    if (found) member = { name: found.name, image: found.image, isAdmin: found.isAdmin, writes: isMentor(found), hasList: isMentor(found) || (await hasCourses(found)) };
+    if (found) {
+      const { name, image, isAdmin } = found;
+      member = { name, image, isAdmin, writes: isMentor(found), hasList: isMentor(found) || (await hasCourses(found)), applies: mayApply(found) };
+    }
   } catch (error) {
     // An error in the layout would take every page down, so reading goes on as for a visitor.
     unstable_rethrow(error);

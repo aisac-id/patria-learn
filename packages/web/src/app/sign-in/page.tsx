@@ -28,7 +28,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   if (await currentMember()) redirect(to);
   const ready = signInIsSetUp();
   // What signing in is for depends on where the visitor was going.
-  const lead = to === "/my-courses/new" ? "Then you can start your course." : to.startsWith("/my-courses/") ? "Then you can go on writing." : undefined;
+  const lead = to === "/my-courses/new" ? "Then you can start your course." : to.startsWith("/my-courses/") ? "Then you can go on writing." : to === "/become-a-mentor" ? "Then you can ask to become a mentor." : undefined;
   const said = !ready
     ? "Signing in isn't set up yet. Nobody can sign in on this site for now. Reading works as usual."
     : error === undefined

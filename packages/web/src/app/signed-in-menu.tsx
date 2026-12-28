@@ -18,7 +18,7 @@ export function SignedInMenu(props: Props) {
   );
 }
 
-function Account({ name, image, isAdmin, writes, hasList }: Props) {
+function Account({ name, image, isAdmin, writes, hasList, applies }: Props) {
   const toast = useToast();
   const [asking, setAsking] = useState(false);
 
@@ -61,6 +61,7 @@ function Account({ name, image, isAdmin, writes, hasList }: Props) {
           ...(hasList ? [{ label: "My courses", href: "/my-courses" }] : []),
           // The header has no room for its button on a phone.
           ...(writes ? [{ label: "Write a course", href: "/my-courses/new", phoneOnly: true }] : []),
+          ...(applies ? [{ label: "Become a mentor", href: "/become-a-mentor" }] : []),
           ...(isAdmin ? [{ label: "Admin", href: "/admin" }] : []),
           { label: "Sign out", onSelect: ask },
         ]}

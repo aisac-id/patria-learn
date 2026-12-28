@@ -14,8 +14,8 @@ import { signIn } from "./sign-in/actions";
 
 export type HeaderProps = {
   siteName: string;
-  /** Who is signed in, or nothing for a visitor. `writes`: may write courses. `hasList`: has a page "My courses". */
-  member?: { name: string; image: string | null; isAdmin: boolean; writes: boolean; hasList: boolean };
+  /** Who is signed in, or nothing for a visitor. `writes`: may write courses. `hasList`: has a page "My courses". `applies`: may ask to become a mentor. */
+  member?: { name: string; image: string | null; isAdmin: boolean; writes: boolean; hasList: boolean; applies: boolean };
   /** False until the site can sign anyone in. */
   signInReady: boolean;
 };

@@ -38,6 +38,36 @@ export const members = pgTable(
   (table) => [check("members_role", sql`${table.role} in ('student', 'mentor')`)],
 );
 
+/**
+ * Who asked to become a mentor. The member reads their own through `server/applications.ts`, and nobody else's. Deleting
+ * the member deletes it. docs/decisions/018-roles-student-mentor-admin.md
+ */
+export const mentorApplications = pgTable(
+  "mentor_applications",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    memberId: text("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    headline: text().notNull(),
+    bio: text().notNull(),
+    expertise: text().notNull(),
+    /** An http or https address, or empty. */
+    portfolioUrl: text("portfolio_url").notNull().default(""),
+    status: text({ enum: ["pending", "approved", "declined"] }).notNull().default("pending"),
+    /** The admin who answered. Empty again when that account is deleted: the application stays. */
+    reviewedBy: text("reviewed_by").references(() => members.id, { onDelete: "set null" }),
+    reviewNote: text("review_note").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("mentor_applications_member").on(table.memberId),
+    index("mentor_applications_reviewer").on(table.reviewedBy),
+    uniqueIndex("mentor_applications_one_pending").on(table.memberId).where(sql`${table.status} = 'pending'`),
+    check("mentor_applications_status_known", sql`${table.status} in ('pending', 'approved', 'declined')`),
+    check("mentor_applications_answered_has_date", sql`(${table.status} = 'pending') = (${table.reviewedAt} is null)`),
+  ],
+);
+
 export const sessions = pgTable(
   "sessions",
   {
