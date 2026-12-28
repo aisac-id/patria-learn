@@ -173,6 +173,7 @@ Every member is a student or a mentor, and an admin says who is a mentor. [Decis
 - [x] **A1** The rules for roles and mentorship, before any code (issue 26)
   - Proof: `bun run check` opens every link between the docs and finds none broken. The tables in `architecture.md` cover a visitor, a student, a mentor with their own and with another's things, and an admin, for courses, roles and mentorship. Each table, address and limit that issues 27, 28 and 31 to 34 name was looked up in the docs one by one. The review tried the locks of decision 19 on Postgres 18.7: of six bookings one student sends at once three are stored, and two mentors who book each other don't block each other.
 - [ ] **A2** Student and mentor as roles, checked on the server (issue 27)
+  - Next: it is built. Run `bun run test:site`, `bun run test:migrations` and `bun run test:server` on it. It can only go online together with A3, or no new member can write.
 - [ ] **A3** Asking to become a mentor, and the admin's answer (issue 28)
 
 ## M9. Mentorship

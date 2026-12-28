@@ -17,7 +17,7 @@ It is becoming a place to learn from a mentor: mentors write the courses, and st
 
 Reading never needs an account, whatever else is added. Booking a session does, because a mentor has to know who comes. [Decision 18](decisions/018-roles-student-mentor-admin.md) says how the roles work.
 
-Until A2 in [progress.md](progress.md) is built there are no roles: every member can write.
+Until A3 in [progress.md](progress.md) is built, the site has no page to ask for the role or to give it.
 
 Members come from many fields: programming, design, English and more. Nothing on the site may assume the reader or the author is a programmer.
 
@@ -51,7 +51,7 @@ We add one of these when two people ask for it.
 
 ## Rules of the product
 
-1. Only a mentor can write and publish. An admin says who is a mentor, and no course waits for an approval. Until A2 is built, any signed-in member can.
+1. Only a mentor can write and publish. An admin says who is a mentor, and no course waits for an approval.
 2. Only the author can edit a course. An admin can only take it off the catalog. Then its author can publish it again only after an admin allows it.
 3. Drafts save by themselves. Changes to a published course go live only when the author presses "Save changes".
 4. Of an author, only the name is public, and of a mentor also what they write on their page. The email address is stored for sign-in and never shown, also not to the other person in a session.

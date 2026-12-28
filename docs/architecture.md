@@ -125,7 +125,7 @@ Then:
 | `lessons` | A chapter's lessons: title, position and body | Built |
 | `members`, `sessions`, `accounts`, `verifications` | Who signed in, and their sessions. Better Auth's own tables. No IP address, browser or Google token is stored, and an email address is never shown | Built |
 | `images` | Who uploaded what, its size, and when it was last taken out of a lesson or off a cover. Lessons and covers share it. The files are in the image storage, always a WebP the server made. [Decision 12](decisions/012-images.md). A file for readers to download is a row here too, with its `kind`, stored as it was sent: the backup, the clean-up and a member's room go by this one table. [Decision 17](decisions/017-files.md) | Built |
-| `members.role` | `student` or `mentor`. Starts as `student`. [Decision 18](decisions/018-roles-student-mentor-admin.md) | Planned: A2 |
+| `members.role` | `student` or `mentor`. Starts as `student`. [Decision 18](decisions/018-roles-student-mentor-admin.md) | Built |
 | `mentor_applications` | Who asked to become a mentor, what they wrote, and what an admin answered | Planned: A3 |
 | `mentor_profiles`, `mentor_topics` | A mentor's page: headline, about, languages, time zone, topics, how long a session is, whether they are open, and whether an admin suspended it | Planned: B2 |
 | `mentor_availability`, `mentor_availability_overrides` | The hours a mentor gives each week in their own time zone, and the days that differ | Planned: B3 |
@@ -146,27 +146,9 @@ Rules:
 
 Checked on the server, in one place. If it isn't sure, it refuses.
 
-### Today
+"Own" is the mentor who wrote the course, or whose page or session it is. A mentor may also do what a student may, and an admin what their own role allows. The column "Admin" says what being an admin adds. Admins are named in the server settings, so nobody can become one from the site.
 
-| Action | Reader | Author, own course | Author, other course | Admin |
-|---|---|---|---|---|
-| Read a published course | Yes | Yes | Yes | Yes |
-| Read a draft or unpublished course | No | Yes | No | No |
-| Create a course | No | Yes | Yes | Yes |
-| Edit, publish or unpublish | No | Yes | No | Unpublish only |
-| Let the author publish again after an admin took it off | No | No | No | Yes |
-| Delete a course | No | Yes | No | No |
-| Edit the topic list | No | No | No | Yes |
-
-"Author" here is any signed-in member. An admin is also a member, and has an author's rights on their own courses. Admins are named in the server settings, so nobody can become one from the site.
-
-State: built. A public page reads only published courses, an author only their own (`server/writing.ts`), and an admin what is published or was taken off (`server/admin.ts`). `server/permissions.ts` decides.
-
-### With roles
-
-Planned: A2 and A3 for courses, B2 to B5 for mentorship. Each takes over its rows from the table above when it is built.
-
-"Own" is the mentor who wrote the course, or whose page or session it is. A mentor may also do what a student may, and an admin what their own role allows. The column "Admin" says what being an admin adds.
+State: courses are built. A public page reads only published courses, a mentor only their own (`server/writing.ts`), and an admin what is published or was taken off (`server/admin.ts`). `server/permissions.ts` decides, by the role the database has at that moment. Roles are planned in A3: until then only the database can change one. Mentorship is planned in B2 to B5.
 
 | Courses | Visitor | Student | Mentor, own | Mentor, other | Admin |
 |---|---|---|---|---|---|
@@ -213,16 +195,16 @@ Three rules the tables can't show:
 | `/api/health` | The running version, and whether it reaches its database and image storage. Answers 503 when it doesn't | Built |
 | `/courses/12-intro-to-git` | Course | Built |
 | `/courses/12-intro-to-git/34-your-first-commit` | Lesson | Built |
-| `/my-courses` | A member's courses, the last changed first. `?show=` keeps one state: `draft`, `published`, `unpublished` or `taken-off`. Nobody signed in goes to `/sign-in` first | Built |
+| `/my-courses` | A mentor's courses, the last changed first. `?show=` keeps one state: `draft`, `published`, `unpublished` or `taken-off`. Nobody signed in goes to `/sign-in` first. A member who isn't a mentor gets status 403, or, when they once wrote something, that list with only the buttons to unpublish and delete | Built |
 | `/admin` | Newest courses, the ones an admin took off, and the topic list. `?q=` searches the newest courses by title or author. A member who isn't an admin gets status 403 | Built |
 | `/api/admin/…` | What the admin page sends: `courses/<id>/taken-off` (PUT takes off, DELETE lets its author publish it again), `topics` (POST adds), `topics/<id>` (PUT renames), `topics/<id>/hidden` (PUT hides, DELETE shows). Admins only, and only from this site | Built |
-| `/my-courses/new` | A new course: its title is all that is asked, and nothing else is made for the author. Members only, hidden from search engines, as is all of `/my-courses` | Built |
+| `/my-courses/new` | A new course: its title is all that is asked, and nothing else is made for the author. Mentors only: another member gets status 403. Hidden from search engines, as is all of `/my-courses` | Built |
 | `/my-courses/12` | A course, for its author: details, chapters and lessons, publish, delete | Built |
 | `/my-courses/12/34` | A lesson, for its author | Built |
 | `/my-courses/12/cover` | A course's cover, for its author: a default one, or an own picture and the part of it that shows | Built |
-| `/api/images` | Takes a member's picture and makes a new one of it (POST). Only from the site's own pages | Built |
+| `/api/images` | Takes a mentor's picture and makes a new one of it (POST). Only from the site's own pages | Built |
 | `/images/<id>` | A picture, of a lesson or a cover: for everyone when a published course shows it, otherwise only for the member who uploaded it | Built |
-| `/api/files?name=` | Takes a file for readers to download, checks that it is what its name says and stores it as it is (POST). Only from the site's own pages | Built |
+| `/api/files?name=` | Takes a file for readers to download, checks that it is what its name says and stores it as it is (POST). Mentors only, and only from the site's own pages | Built |
 | `/files/<id>?name=` | A file of a lesson, always as a download, called what `name` says: for everyone when a published course shows it, otherwise only for the member who uploaded it | Built |
 | `/api/auth/callback/google` | Where Google sends people back to after signing in. Nothing else under `/api/auth` is open | Built |
 | `/api/my-courses`, `…/12`, `…/12/34`, `…/12/cover`, `…/12/published` | Make, save, save the cover, delete, publish and unpublish. Only for the site's own pages | Built |
