@@ -1,6 +1,7 @@
 import { createElement as h } from "react";
 import { renderToStaticMarkup as html } from "react-dom/server";
 import { describe, expect, test } from "vitest";
+import { dateSaid, weekdays } from "../src/lib/dates";
 import * as schedule from "../src/lib/schedule";
 import { ScheduleEditor, type Schedule } from "../src/parts/schedule-editor";
 
@@ -57,9 +58,9 @@ test("hours that overlap or are too short say so, and hours that touch don't", (
 });
 
 test("a date is said with its weekday, whatever the server's time zone", () => {
-  expect(schedule.dateSaid("2027-01-14")).toBe("Thursday, 14 January 2027");
-  expect(schedule.dateSaid("2028-02-29")).toBe("Tuesday, 29 February 2028");
-  expect(schedule.dateSaid("2027-01-03")).toBe("Sunday, 3 January 2027");
+  expect(dateSaid("2027-01-14")).toBe("Thursday, 14 January 2027");
+  expect(dateSaid("2028-02-29")).toBe("Tuesday, 29 February 2028");
+  expect(dateSaid("2027-01-03")).toBe("Sunday, 3 January 2027");
 });
 
 test("a day is added once, not in the past, and in its place", () => {
@@ -78,7 +79,7 @@ describe("ScheduleEditor", () => {
 
   test("shows every day by its name, and what each time is", () => {
     const markup = draw();
-    for (const name of [...schedule.weekdays, "Thursday, 14 January 2027"]) expect(markup).toContain(`>${name}</h3>`);
+    for (const name of [...weekdays, "Thursday, 14 January 2027"]) expect(markup).toContain(`>${name}</h3>`);
     expect(markup).toContain('aria-label="Monday, 19:00 to 21:00"');
     expect(markup).toContain('aria-label="Delete Monday, 19:00 to 21:00"');
     expect(markup.match(/>Not available</g)).toHaveLength(7);

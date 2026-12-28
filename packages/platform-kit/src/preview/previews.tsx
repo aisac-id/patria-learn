@@ -219,6 +219,32 @@ function ToastButtons() {
 }
 
 /** A menu item asks for confirmation. The focus goes back to the menu button. */
+const timeZones = [
+  { value: "Africa/Cairo", label: "Cairo (UTC+2)", also: "Africa/Cairo Egypt" },
+  { value: "Asia/Jakarta", label: "Jakarta (UTC+7)", also: "Asia/Jakarta Indonesia WIB" },
+  { value: "Asia/Makassar", label: "Makassar (UTC+8)", also: "Asia/Makassar Indonesia WITA" },
+  { value: "Asia/Jayapura", label: "Jayapura (UTC+9)", also: "Asia/Jayapura Indonesia WIT" },
+  { value: "Asia/Kathmandu", label: "Kathmandu (UTC+5:45)", also: "Asia/Kathmandu Nepal" },
+  { value: "Europe/Amsterdam", label: "Amsterdam (UTC+1)", also: "Europe/Amsterdam Netherlands" },
+  { value: "long", label: LONG },
+];
+
+function EditSchedule({ start, maxRanges = 28, maxDays = 100 }: { start: Schedule; maxRanges?: number; maxDays?: number }) {
+  const [value, setValue] = useState(start);
+  const id = useId();
+  const next = useRef(0);
+  return <ScheduleEditor value={value} onChange={setValue} timeZones={timeZones} lengths={[30, 45, 60]} today="2027-01-04" maxRanges={maxRanges} maxDays={maxDays} newKey={() => `${id}-${++next.current}`} />;
+}
+
+function PickTimeZone() {
+  const [zone, setZone] = useState<string | null>(null);
+  return (
+    <Field label="Time zone" help="Type a city or a country.">
+      <SearchSelect options={timeZones} searchLabel="Find a time zone" value={zone} onValueChange={setZone} />
+    </Field>
+  );
+}
+
 function DeleteFromMenu() {
   const [open, setOpen] = useState(false);
   return (
@@ -308,32 +334,6 @@ const written = {
     { type: "paragraph" },
   ],
 };
-
-const timeZones = [
-  { value: "Africa/Cairo", label: "Cairo (UTC+2)", also: "Africa/Cairo Egypt" },
-  { value: "Asia/Jakarta", label: "Jakarta (UTC+7)", also: "Asia/Jakarta Indonesia WIB" },
-  { value: "Asia/Makassar", label: "Makassar (UTC+8)", also: "Asia/Makassar Indonesia WITA" },
-  { value: "Asia/Jayapura", label: "Jayapura (UTC+9)", also: "Asia/Jayapura Indonesia WIT" },
-  { value: "Asia/Kathmandu", label: "Kathmandu (UTC+5:45)", also: "Asia/Kathmandu Nepal" },
-  { value: "Europe/Amsterdam", label: "Amsterdam (UTC+1)", also: "Europe/Amsterdam Netherlands" },
-  { value: "long", label: LONG },
-];
-
-function EditSchedule({ start, maxRanges = 28, maxDays = 100 }: { start: Schedule; maxRanges?: number; maxDays?: number }) {
-  const [value, setValue] = useState(start);
-  const id = useId();
-  const next = useRef(0);
-  return <ScheduleEditor value={value} onChange={setValue} timeZones={timeZones} lengths={[30, 45, 60]} today="2027-01-04" maxRanges={maxRanges} maxDays={maxDays} newKey={() => `${id}-${++next.current}`} />;
-}
-
-function PickTimeZone() {
-  const [zone, setZone] = useState<string | null>(null);
-  return (
-    <Field label="Time zone" help="Type a city or a country.">
-      <SearchSelect options={timeZones} searchLabel="Find a time zone" value={zone} onValueChange={setZone} />
-    </Field>
-  );
-}
 
 function EditorPreview() {
   const named = useNamed();
