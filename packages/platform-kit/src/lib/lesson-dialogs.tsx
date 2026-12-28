@@ -1,10 +1,13 @@
 "use client";
 
-/** What the lesson editor asks for: a link, a video, a picture and its words. */
+/** What the lesson editor asks for: a link, a video, a picture and its words, a card that leads to another site. */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "#parts/button";
 import { Field } from "#parts/field";
 import { Input } from "#parts/input";
+import { referenceKinds, type Reference, type ReferenceKind } from "#parts/lesson-reference";
+import { Select } from "#parts/select";
+import { Textarea } from "#parts/textarea";
 
 export type UploadedImage = { id: string; width: number; height: number };
 
@@ -78,9 +81,21 @@ export function LinkForm({ href, words, namesAnotherSite, read, onDone, onRemove
   );
 }
 
-export function VideoForm({ read, onDone, onCancel }: { read: (address: string) => string | undefined; onDone: (videoId: string) => void; onCancel: () => void }) {
+export type VideoFormProps = {
+  /** The video in a YouTube address, or undefined. */
+  read: (address: string) => string | undefined;
+  /** The web address in what was typed, or undefined. */
+  readAddress: (typed: string) => string | undefined;
+  onDone: (videoId: string) => void;
+  /** Only YouTube plays in a lesson. A video from anywhere else can still go in, as a card that leads to it. */
+  onElsewhere: (url: string) => void;
+  onCancel: () => void;
+};
+
+export function VideoForm({ read, readAddress, onDone, onElsewhere, onCancel }: VideoFormProps) {
   const [address, setAddress] = useState("");
   const [wrong, setWrong] = useState(false);
+  const elsewhere = wrong && !read(address.trim()) ? readAddress(address) : undefined;
   return (
     <Form
       onSubmit={() => {
@@ -92,7 +107,77 @@ export function VideoForm({ read, onDone, onCancel }: { read: (address: string) 
       <Field label="YouTube link" error={wrong ? "That isn't a YouTube video link. Copy the address of one video and paste it here." : undefined}>
         <Input autoFocus autoComplete="off" value={address} onValueChange={setAddress} placeholder="https://youtu.be/…" />
       </Field>
+      {elsewhere && (
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-ui">Only YouTube videos play inside a lesson. A video on another site can go in as a card that leads to it.</p>
+          <Button size="sm" onClick={() => onElsewhere(elsewhere)}>
+            Add a card instead
+          </Button>
+        </div>
+      )}
       <Buttons onCancel={onCancel} confirm="Add video" />
+    </Form>
+  );
+}
+
+export type ReferenceFormProps = {
+  /** What is filled in when the dialog opens. */
+  start?: Partial<Reference>;
+  /** The card is there already, and is being changed. */
+  editing?: boolean;
+  /** The most letters of each. */
+  max: { title: number; description: number };
+  /** The web address in what was typed, or undefined. */
+  readAddress: (typed: string) => string | undefined;
+  /** The card as it may be saved, or undefined when its words name another site. */
+  referenceOf: (card: unknown) => Reference | undefined;
+  onDone: (card: Reference) => void;
+  onCancel: () => void;
+};
+
+const kinds = Object.entries(referenceKinds).map(([value, { name }]) => ({ value, label: name }));
+const otherSite = "These words name another site than the one the card leads to. Change them, or the address.";
+
+export function ReferenceForm({ start, editing, max, readAddress, referenceOf, onDone, onCancel }: ReferenceFormProps) {
+  const [address, setAddress] = useState(start?.url ?? "");
+  const [title, setTitle] = useState(start?.title ?? "");
+  const [kind, setKind] = useState<ReferenceKind>(start?.kind ?? "article");
+  const [description, setDescription] = useState(start?.description ?? "");
+  const [wrong, setWrong] = useState<{ address?: string; title?: string; description?: string }>({});
+
+  function submit() {
+    const url = readAddress(address);
+    const card = { url, title, description, kind };
+    // Without its words an address that is refused is refused for itself.
+    const found = {
+      address: url && referenceOf({ ...card, title: "", description: "" }) ? undefined : "Use a web address, such as https://example.com.",
+      title: title.trim() ? undefined : "Give the card a title. Readers press it to go there.",
+      description: undefined as string | undefined,
+    };
+    if (!found.address) {
+      if (!found.title && !referenceOf({ ...card, description: "" })) found.title = otherSite;
+      if (!referenceOf({ ...card, title: "" })) found.description = otherSite;
+    }
+    setWrong(found);
+    const done = referenceOf(card);
+    if (done && !found.address && !found.title && !found.description) onDone(done);
+  }
+
+  return (
+    <Form onSubmit={submit}>
+      <Field label="Web address" error={wrong.address}>
+        <Input autoFocus={!start?.url || editing} autoComplete="off" value={address} onValueChange={setAddress} placeholder="https://" />
+      </Field>
+      <Field label="Title" error={wrong.title}>
+        <Input autoFocus={Boolean(start?.url) && !editing} autoComplete="off" value={title} onValueChange={setTitle} maxLength={max.title} />
+      </Field>
+      <Field label="What it is">
+        <Select options={kinds} value={kind} onValueChange={(next) => setKind(next as ReferenceKind)} />
+      </Field>
+      <Field label="Description" help="Optional. Why it's worth opening." error={wrong.description}>
+        <Textarea oneLine rows={2} value={description} onValueChange={setDescription} maxLength={max.description} />
+      </Field>
+      <Buttons onCancel={onCancel} confirm={editing ? "Change card" : "Add card"} />
     </Form>
   );
 }

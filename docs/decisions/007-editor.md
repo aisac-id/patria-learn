@@ -28,6 +28,9 @@ Both passed the rest: five kinds of block by keyboard and by touch, undo, saving
 5. **Turn on the `code` mark.** The trial had it off, but lessons already use inline code. Without it, the content check refuses Intro to Git.
 6. **`packages/web/src/lesson-blocks.tsx` is the one renderer.** Add the image and video blocks there, with their kit parts.
 
+7. **Only YouTube plays in a lesson.** Each other site that plays here is one more company that learns who reads what, and one more promise on the privacy page. A video on another site, slides or a tool goes in as a reference: a card that leads there, and that loads nothing from it.
+8. **A reference never leads where its words don't say.** `referenceOf` in `lesson-json.ts` decides what may be one, for the editor, the server and the lesson page: an `http` or `https` address without a name in front of the site, and a title and description that don't name another site. The card names the site itself. The author types the title: the server fetches nothing from the address, so nobody can use it to reach something behind it.
+
 **Not tried:** real phones, Safari, Firefox, a real screen reader, and pasting from the real apps. W4 tries them.
 
 The trial was in `trials/editor` until W4 was done. It is in Git, in the commit "test(editor): try Tiptap against BlockNote (F6)".
