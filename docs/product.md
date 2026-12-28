@@ -17,8 +17,6 @@ It is becoming a place to learn from a mentor: mentors write the courses, and st
 
 Reading never needs an account, whatever else is added. Booking a session does, because a mentor has to know who comes. [Decision 18](decisions/018-roles-student-mentor-admin.md) says how the roles work.
 
-Until A3 in [progress.md](progress.md) is built, the site has no page to ask for the role or to give it.
-
 Members come from many fields: programming, design, English and more. Nothing on the site may assume the reader or the author is a programmer.
 
 ## What's in v1
