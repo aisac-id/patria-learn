@@ -66,6 +66,9 @@ export const limits = {
   groupSessionsAhead: 20,
   /** How often its time or link can change once someone has a seat. Each time all of them get a mail. */
   groupMoves: 5,
+  savedMentors: 50,
+  /** Days between two mails to one member that the same mentor has free times. */
+  openingsQuietDays: 7,
   /** What a reader asks under a lesson, and what its author answers. Plain text, for everyone. */
   question: 1000,
   questionAnswer: 3000,

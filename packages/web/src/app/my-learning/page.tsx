@@ -3,14 +3,17 @@ import { ButtonLink } from "@patria/platform-kit/parts/button";
 import { CourseRows } from "@patria/platform-kit/parts/course-rows";
 import { CourseSketch } from "@patria/platform-kit/parts/course-sketch";
 import { Invitation } from "@patria/platform-kit/parts/invitation";
+import { MentorCard } from "@patria/platform-kit/parts/mentor-card";
+import { MentorGrid } from "@patria/platform-kit/parts/mentor-grid";
 import { Page } from "@patria/platform-kit/parts/page";
 import { PageHeader } from "@patria/platform-kit/parts/page-header";
 import { QuickFilter } from "@patria/platform-kit/parts/quick-filter";
 import { Section } from "@patria/platform-kit/parts/section";
 import type { Metadata } from "next";
-import { catalogPath, coursePath, lessonPath } from "@/address";
+import { catalogPath, coursePath, lessonPath, mentorPath } from "@/address";
 import { savedBy, savedPerStep } from "@/server/courses";
 import { memberOrSignIn } from "@/server/member";
+import { savedMentorsOf } from "@/server/saved-mentors";
 import { coverKind } from "../cover";
 import { learningPages } from "./address";
 import { RemoveSaved } from "./remove-saved";
@@ -20,13 +23,13 @@ export const metadata: Metadata = { title: "My learning" };
 
 export default async function MyLearningPage({ searchParams }: { searchParams: Promise<{ more?: string | string[] }> }) {
   const member = await memberOrSignIn("/my-learning");
-  const { courses, found, steps } = await savedBy(member.id, Number([(await searchParams).more].flat()[0]));
+  const [{ courses, found, steps }, mentors] = await Promise.all([savedBy(member.id, Number([(await searchParams).more].flat()[0])), savedMentorsOf(member)]);
   const left = found - courses.length;
   return (
     <Page name="my-learning">
       <QuickFilter label="My learning pages" choices={learningPages("courses")} />
       <Answers>
-        <PageHeader title="My learning" description="The courses you saved and how far you are, on all your devices. Only you see this." />
+        <PageHeader title="My learning" description="What you saved and how far you are, on all your devices. Only you see this." />
         <AnswerLine />
         {courses.length > 0 ? (
           <Section title="Saved courses">
@@ -70,6 +73,16 @@ export default async function MyLearningPage({ searchParams }: { searchParams: P
             }
             aside={<CourseSketch title="A course you like" faint author="Its author" />}
           />
+        )}
+        {mentors.length > 0 && (
+          <Section title="Saved mentors">
+            <MentorGrid>
+              {mentors.map((mentor) => (
+                // Straight to the free times, when there may be some.
+                <MentorCard key={mentor.id} {...mentor} href={`${mentorPath(mentor.id)}${mentor.open ? "#book" : ""}`} headingLevel={3} />
+              ))}
+            </MentorGrid>
+          </Section>
         )}
       </Answers>
     </Page>

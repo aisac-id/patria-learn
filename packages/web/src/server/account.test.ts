@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { DELETE } from "../app/api/account/route";
 import { PUT } from "../app/api/account/settings/route";
 import { limits } from "../limits";
-import { countedOn, deleteAccount, mySettings, saveSettings } from "./account";
+import { countedOn, deleteAccount, mySettings, saveSettings, wantsMail } from "./account";
 import { askedInside, useTestDatabase } from "./db/for-tests";
 import { courses, groupSessions, images, memberInterests, members, mentorshipBookings, sessions, studentProfiles, topics, verifications } from "./db/schema";
 import { finishFiles } from "./forget";
@@ -40,6 +40,9 @@ const named = (ids: number[]) => ids.map((id) => ({ id, name: `Topic ${id}` }));
 
 test("before the first save nothing is there, and mail is on", async () => {
   expect(await mySettings(ana)).toEqual(nothing);
+  expect(await wantsMail(ana)).toBe(true);
+  await saveSettings(ana, input());
+  expect([await wantsMail(ana), await wantsMail(budi)]).toEqual([false, true]);
 });
 
 test("all of it is saved at once, clean, and only for who saved it", async () => {

@@ -85,7 +85,12 @@ export async function listMentors({ topicId, openOnly = false, search = "", page
     limit ${mentorsPerPage} offset (select least(${asked - 1}::bigint, greatest(count(*) - 1, 0) / ${mentorsPerPage}::int) * ${mentorsPerPage}::int from kept)`);
   const total = found[0]?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / mentorsPerPage));
-  const rows = found.map(({ total: _, ...mentor }) => mentor);
+  const mentors = await cardsOf(found.map(({ total: _, ...mentor }) => mentor));
+  return { mentors, total, page: Math.min(asked, pageCount), pageCount };
+}
+
+/** Adds what a card also says: their topics, and how many courses they published. */
+export async function cardsOf<Mentor extends { id: string }>(rows: Mentor[]) {
   const ids = rows.map(({ id }) => id);
   const [named, amounts] = await Promise.all([
     db()
@@ -96,8 +101,7 @@ export async function listMentors({ topicId, openOnly = false, search = "", page
       .orderBy(asc(topics.position), asc(topics.name)),
     publishedAmounts(ids),
   ]);
-  const mentors = rows.map((mentor) => ({ ...mentor, topics: named.filter(({ mentorId }) => mentorId === mentor.id).map(({ name }) => name), courseCount: amounts.get(mentor.id) ?? 0 }));
-  return { mentors, total, page: Math.min(asked, pageCount), pageCount };
+  return rows.map((mentor) => ({ ...mentor, topics: named.filter(({ mentorId }) => mentorId === mentor.id).map(({ name }) => name), courseCount: amounts.get(mentor.id) ?? 0 }));
 }
 
 /** How many mentors a search finds, and how many of them are open: altogether, and for each topic that has any. */

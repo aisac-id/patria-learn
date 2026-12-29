@@ -236,3 +236,5 @@ What came up after M8 to M10 were planned. Issues 42 to 45 and 47 ask for more. 
   - Next: it is built. Run `bun run test:site` on it.
 - [ ] **E15** Mail about a group session, to who has a seat, when the server has a mail server (issue 42)
   - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
+- [ ] **E16** Saving a mentor, and a mail once they have free times (issue 45)
+  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.

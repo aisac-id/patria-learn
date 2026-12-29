@@ -21,7 +21,7 @@ Visitor -> Cloudflare -> nginx -> app (Next.js) -> Postgres
 - nginx is the only way in. The app, the database and the image storage have no open ports.
 - The database and the image storage are on a network of their own. nginx can't reach them, and they can't reach the internet. The copy for building is looser: both have a port on the PC, for `bun run dev`.
 - Uploads and downloads go through the app, so the image storage is never open to the internet. nginx refuses anything over 1 MB, except a picture, 11 MB for `/api/images`, and a file for readers to download, 21 MB for `/api/files`.
-- With a mail server in the settings, the app sends mail about sessions through it (`server/booking-mail.ts`, and `server/group-mail.ts` for group sessions), after the page has its answer. What the two people wrote stays out of the mail, and one that fails changes nothing. A timer on the server runs `ops send-reminders` every 10 minutes (`server/reminders.ts`): a mail to both, a day and an hour before a confirmed session.
+- With a mail server in the settings, the app sends mail about sessions through it (`server/booking-mail.ts`, and `server/group-mail.ts` for group sessions), after the page has its answer. What the two people wrote stays out of the mail, and one that fails changes nothing. A timer on the server runs `ops send-reminders` every 10 minutes (`server/reminders.ts`): a mail to both, a day and an hour before a confirmed session. The same run tells who waits for a mentor's free times that there are some (`server/openings.ts`).
 - nginx will only accept web traffic that comes through Cloudflare. If we ever leave Cloudflare, nginx stays.
 - The server and the domain are R6. Its scripts are ready; until then, everything runs locally.
 - On a server (`SITE_ADDRESS` starts with `https://`), `compose.server.yml` and `nginx.server.conf` in `deploy/server/` add port 443, which passes visits on to nginx.conf's port 80, and port 80, which only sends to `https://`. It lets in only visits with Cloudflare's certificate, and answers only the name in `SITE_ADDRESS`. [Decision 14](decisions/014-server.md)
@@ -130,6 +130,7 @@ Then:
 | `members.role` | `student` or `mentor`. Starts as `student`. [Decision 18](decisions/018-roles-student-mentor-admin.md) | Built |
 | `mentor_applications` | Who asked to become a mentor, what they wrote, and what an admin answered. The database lets each member have one that waits. Goes with the member | Built |
 | `saved_courses` | Which courses a member saved, and when. Only they see it. A row stays while its course is unpublished, and goes with the course or the member | Built |
+| `saved_mentors` | Which mentors a member saved, whether they want a mail once there are free times, and when the last one went out. Only they see it, not the mentor. A row stays while the mentor's page isn't shown, and goes with either of the two | Built |
 | `finished_lessons` | Which lessons a member marked as finished, and when. Only they see it. Goes with the lesson or the member | Built |
 | `lesson_notes` | What a member wrote for themselves under a lesson, and whether they bookmarked it. Only they see it. An emptied one keeps its row, without the words, so a second tab notices. Goes with the lesson or the member | Built |
 | `lesson_questions` | What readers asked under a lesson (`author_id` is who asked), the author's answer, and whether it was hidden, and by an admin. Goes with the lesson, or with who asked | Built |
@@ -251,6 +252,7 @@ Three rules the tables can't show:
 | `/api/questions/56/answer` | The author's answer, or a better one (PUT). Anyone else gets 403 | Built |
 | `/api/questions/56/hidden` | Hides a question with its answer (PUT) or shows it again (DELETE). For the course's author and for admins, and what an admin hid only for admins | Built |
 | `/api/my-learning/courses/12` | Saves a published course (PUT) or removes it (DELETE). Members only, and only from this site. Any other course answers 404 | Built |
+| `/api/my-learning/mentors/<id>` | Saves a mentor (PUT), with `tellMe` for a mail once there are free times, or removes them (DELETE). Members only, and only from this site. Anyone without a page that everyone sees answers 404 | Built |
 | `/api/my-learning/lessons/34/finished` | Marks a lesson of a published course as finished (PUT), which saves the course too, or takes that back (DELETE). Members only, and only from this site. Any other lesson answers 404 | Built |
 | `/api/my-learning/lessons/34/note` | Saves a member's own note under a lesson of a published course (PUT), with the `revision` it started from. Members only, and only from this site. Any other lesson answers 404 | Built |
 | `/api/my-learning/lessons/34/bookmarked` | Bookmarks a lesson of a published course (PUT) or takes that back (DELETE). Members only, and only from this site. Any other lesson answers 404 | Built |

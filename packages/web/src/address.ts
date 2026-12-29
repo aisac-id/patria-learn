@@ -39,6 +39,8 @@ export const groupSessionPath = (session: Named) => `/sessions/${segment(session
 /** Where its mentor changes it, and where a member takes a seat or gives it up. */
 export const groupSessionApi = (session: number) => `/api/group-sessions/${session}`;
 export const seatPath = (session: number) => `${groupSessionApi(session)}/seat`;
+/** Where a member saves a mentor, and forgets them again. */
+export const savedMentorApi = (mentor: string) => `/api/my-learning/mentors/${encodeURIComponent(mentor)}`;
 
 /** Where a question under a lesson is asked, and where one is taken back, answered or hidden. */
 export const askPath = (lesson: number) => `/api/lessons/${lesson}/questions`;

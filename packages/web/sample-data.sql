@@ -529,6 +529,12 @@ INSERT INTO group_session_rsvps (session_id, member_id, created_at)
   FROM (VALUES ('Turn a drawing into a grid', 'Nanda', interval '2 days'), ('Turn a drawing into a grid', 'Wulan', interval '1 day'), ('Look at one portfolio together', 'Nanda', interval '3 days')) AS seats (title, name, ago)
   JOIN group_sessions ON group_sessions.title = seats.title JOIN members ON members.name = seats.name AND members.id LIKE 'sample-%';
 
+-- Wulan saved Sekar, and Bayu, who is closed: she wants to hear when he has free times.
+INSERT INTO saved_mentors (member_id, mentor_id, notify_when_open, created_at)
+  SELECT wulan.id, mentor.id, mentor.name = 'Bayu', now() - interval '2 days'
+  FROM members AS wulan JOIN members AS mentor ON mentor.name IN ('Sekar', 'Bayu') AND mentor.id IN (SELECT member_id FROM mentor_profiles)
+  WHERE wulan.name = 'Wulan' AND wulan.id LIKE 'sample-%';
+
 -- Wulan saved three courses. One of them was unpublished since, so her list shows two.
 INSERT INTO saved_courses (member_id, course_id, created_at)
   SELECT members.id, courses.id, now() - saved.ago

@@ -39,6 +39,12 @@ export async function mySettings(member: Member) {
 }
 export type MySettings = Awaited<ReturnType<typeof mySettings>>;
 
+/** Whether they get mail. Who never saved their settings does. */
+export async function wantsMail(member: Member) {
+  const [found] = await db().select({ wantsMail: studentProfiles.wantsMail }).from(studentProfiles).where(eq(studentProfiles.memberId, member.id));
+  return found?.wantsMail ?? true;
+}
+
 /** Nothing, or an address on the web. Without "https://" in front it gets that. */
 const link = z
   .string()

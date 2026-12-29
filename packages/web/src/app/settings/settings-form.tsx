@@ -126,7 +126,7 @@ export function SettingsForm({ memberId, settings, revision, zones, topics, ment
             <Field label="Mails about your sessions" help={mails ? undefined : "This site sends no mail for now. What you pick here counts once it does."}>
               <RadioGroup
                 options={[
-                  { value: "yes", label: "Send them", hint: "When someone asks for, confirms, moves or cancels a session with you, and before one starts. Also about a group session you have a seat in." },
+                  { value: "yes", label: "Send them", hint: "When someone asks for, confirms, moves or cancels a session with you, and before one starts. Also about a group session you have a seat in, and when a mentor has free times and you asked to hear about it." },
                   { value: "no", label: "Send none", hint: "You find all of it on this site." },
                 ]}
                 value={fields.wantsMail ? "yes" : "no"}

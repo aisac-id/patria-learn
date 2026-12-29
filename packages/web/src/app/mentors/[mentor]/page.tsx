@@ -13,13 +13,16 @@ import { TextLink } from "@patria/platform-kit/parts/text-link";
 import type { Metadata } from "next";
 import { catalogPath, coursePath, groupSessionsPath, idFrom, mentorPath, mentorsPath } from "@/address";
 import { ago } from "@/ago";
+import { wantsMail } from "@/server/account";
 import { mentorStarts } from "@/server/availability";
 import { askingFor } from "@/server/bookings";
 import { lessonBy, listPublished } from "@/server/courses";
 import { upcomingGroupSessions } from "@/server/group-sessions";
 import { pageTags } from "@/server/link-tags";
+import { sendsMail } from "@/server/mail";
 import { publicMentor } from "@/server/mentors";
 import { reviewsOf, reviewsPerStep } from "@/server/reviews";
+import { savedMentor } from "@/server/saved-mentors";
 import { offeredBy } from "@/server/session-types";
 import { listTopics } from "@/server/topics";
 import { siteName } from "@/site";
@@ -30,6 +33,7 @@ import { GroupSessions } from "../../group-sessions/group-sessions";
 import { More } from "../../more";
 import { readerOrVisitor } from "../../reader";
 import { BookSession } from "./book-session";
+import { SaveMentor } from "./save-mentor";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +55,7 @@ export default async function MentorPage(props: Props) {
   const first = (value: string | string[] | undefined) => [value].flat()[0];
   const types = own || !mentor.open ? [] : await offeredBy(mentor.id);
   const lengths = types.length ? types.map(({ minutes }) => minutes) : [mentor.sessionMinutes];
-  const [{ courses, total }, listed, starts, asking, said, about, group] = await Promise.all([
+  const [{ courses, total }, listed, starts, asking, said, about, group, kept] = await Promise.all([
     listPublished({ author: mentor.id }),
     listTopics(),
     own ? {} : mentorStarts(mentor.id, lengths),
@@ -60,7 +64,15 @@ export default async function MentorPage(props: Props) {
     // Whoever comes from a lesson wants to talk about that.
     lessonBy(mentor.id, idFrom(first(asked.course)), idFrom(first(asked.lesson))),
     upcomingGroupSessions({ mentorId: mentor.id }),
+    member && !own ? savedMentor(member, mentor.id) : undefined,
   ]);
+  const booking = mentor.open && (
+    <ButtonLink href="#book" variant="primary">
+      Book a session
+    </ButtonLink>
+  );
+  // Only while nobody can book them, and only a mail that would really come.
+  const offersMail = member !== undefined && sendsMail() && Object.values<number[]>(starts).every((all) => !all.length) && (await wantsMail(member));
   return (
     <Page name="mentor" width="full" gap="sm">
       <Breadcrumb parents items={[{ label: "Mentors", href: mentorsPath() }]} />
@@ -79,12 +91,12 @@ export default async function MentorPage(props: Props) {
             action={
               own ? (
                 <ButtonLink href="/my-mentorship/profile">Change my page</ButtonLink>
+              ) : kept ? (
+                <SaveMentor key={member!.id} mentor={{ id: mentor.id, name: mentor.name }} {...kept} offersMail={offersMail}>
+                  {booking}
+                </SaveMentor>
               ) : (
-                mentor.open && (
-                  <ButtonLink href="#book" variant="primary">
-                    Book a session
-                  </ButtonLink>
-                )
+                booking
               )
             }
           />

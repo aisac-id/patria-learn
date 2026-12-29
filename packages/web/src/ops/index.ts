@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import { cleanImages } from "../server/image-cleanup";
 import { removeEndedSignIns } from "../server/ended-sign-ins";
 import { finishFiles } from "../server/forget";
+import { tellOpenings } from "../server/openings";
 import { sendReminders } from "../server/reminders";
 import { settingsProblems } from "../server/settings";
 import { ensureBucket } from "./bucket";
@@ -46,7 +47,14 @@ const commands: Record<string, (...args: string[]) => Promise<string>> = {
     const did = `Removed ${removed} unused ${removed === 1 ? "picture or file" : "pictures and files"}, ${(bytes / 1_000_000).toFixed(1)} MB, and ${ended} sign-in${ended === 1 ? "" : "s"} that ended.`;
     return filesLeft + theirsLeft ? `${did} ${filesLeft + theirsLeft} files couldn't be deleted and are still in the image storage.` : did;
   },
-  "send-reminders": () => sendReminders(),
+  /** Also tells who waits for a mentor's free times. When one of the two goes wrong, the other is still done. */
+  async "send-reminders"() {
+    const [said, wrong]: [string[], string[]] = [[], []];
+    for (const work of [() => sendReminders(), () => tellOpenings()]) await work().then((text) => said.push(text), (error: unknown) => wrong.push(error instanceof Error ? error.message : String(error)));
+    const all = [...said, ...wrong].filter(Boolean).join(" ");
+    if (wrong.length) throw new Error(all);
+    return all;
+  },
   "forget-member": (email, flag, ...rest) => forgetMember(email, rest.length ? "too many" : flag),
   async smoke(address) {
     if (!address) throw new Error("Say which address to open: smoke http://nginx");

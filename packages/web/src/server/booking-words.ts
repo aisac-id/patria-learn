@@ -33,6 +33,12 @@ export function groupWordsFor(what: GroupTold, { by, to, title, session, page }:
   return letter({ to, subject, session, next });
 }
 
+/** The words of the mail to someone who wanted to hear once a mentor has free times. */
+export const openingWordsFor = ({ mentor, to, page }: { mentor: string; to: string; page: string }) => ({
+  subject: `${mentor} has free times for a session`,
+  text: `Hello ${to},\n\n${mentor} has free times for a session. Pick one here:\n${page}\n\nOthers may be faster. If nothing is left, you can press “Tell me when there are free times” there again.\n\n--\n${siteName} sent this once, because you asked for it there. Answers to this mail aren't read.\n`,
+});
+
 const dayOf = (moment: Date, timeZone: string) => {
   const said = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone, ...options }).format(moment);
   return `${said({ weekday: "long" })}, ${said({ day: "numeric", month: "long", year: "numeric" })}`;

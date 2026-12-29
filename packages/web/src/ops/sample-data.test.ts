@@ -12,6 +12,7 @@ import { askingFor, sessionForCalendar } from "../server/bookings";
 import { publicMentor } from "../server/mentors";
 import { myGroupSessions, seatsOf, upcomingGroupSessions } from "../server/group-sessions";
 import { questionsFor } from "../server/questions";
+import { savedMentorsOf } from "../server/saved-mentors";
 import { reviewsOf } from "../server/reviews";
 import { myCourses } from "../server/writing";
 import { clockAt, dateAt, knownZone } from "../time-zone";
@@ -73,6 +74,11 @@ test("Wulan asked for a session with Rina, about a course of hers, has one with 
   // Each is on a day and at an hour that its mentor gives.
   const said = (zone: string, moment: Date) => `${new Date(dateAt(zone, +moment)).getUTCDay()} ${clockAt(zone, +moment)}`;
   expect([said("Asia/Jakarta", withRina!.sessions[0]!.startsAt), said("Asia/Makassar", withSekar!.sessions[0]!.startsAt)]).toEqual(["1 19:00", "2 08:00"]);
+});
+
+test("Wulan saved a mentor who is open and one who isn't", async () => {
+  const mine = await savedMentorsOf({ id: "sample-wulan", name: "Wulan", image: null, role: "student", isAdmin: false });
+  expect(mine.map(({ name, open, courseCount }) => [name, open, courseCount > 0])).toEqual([["Sekar", true, true], ["Bayu", false, true]]);
 });
 
 test("Wulan says who she is, and only her mentors read it", async () => {

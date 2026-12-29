@@ -207,3 +207,31 @@ test("with one more link in the header, the search box keeps its room", async ({
     expect(apart, `${width}: the search box lies over the button`).toBe(true);
   }
 });
+
+test("a member saves a mentor, finds them with the free times one press away, and removes them", async ({ page }) => {
+  await signInAsNew(page, someone());
+  await page.goto("/mentors?q=Rina");
+  await page.getByRole("link", { name: "Rina", exact: true }).click();
+  await page.getByRole("button", { name: "Save mentor" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  // The button keeps the focus, so whoever uses a keyboard can go on from there.
+  await expect(remove(page)).toBeFocused();
+  for (const mode of ["light", "dark"] as const) {
+    await showIn(page, mode);
+    await isSound(page, errors);
+  }
+  await page.getByRole("link", { name: "See My learning" }).click();
+  const mentors = page.locator("section").filter({ has: page.getByRole("heading", { name: "Saved mentors" }) });
+  await expect(page.getByText("You have not saved a course yet")).toBeVisible();
+  for (const width of [320, 768, 1280, 2048]) {
+    await page.setViewportSize({ width, height: 800 });
+    await isSound(page, errors);
+  }
+  await mentors.getByRole("link", { name: "Rina", exact: true }).click();
+  await expect(page).toHaveURL(/\/mentors\/[^/]+#book$/);
+  await expect(page.getByRole("heading", { name: "Book a session" })).toBeInViewport();
+  await remove(page).click();
+  await expect(page.getByRole("button", { name: "Save mentor" })).toBeVisible();
+  await page.goto("/my-learning");
+  await expect(mentors).toHaveCount(0);
+});

@@ -1,14 +1,14 @@
 /**
  * `ops forget-member <email> [--yes]`: deletes a member with their courses, pictures, files, applications to become a
  * mentor, page as a mentor, sessions with a mentor or a student, reviews of them, group sessions, seats in those of
- * others, questions under lessons, topics to learn about, what they say about themselves as a student, saved courses,
- * finished lessons, notes, bookmarks, and everything about signing in. Without `--yes` it only shows what would go.
+ * others, questions under lessons, topics to learn about, what they say about themselves as a student, saved courses
+ * and mentors, finished lessons, notes, bookmarks, and everything about signing in. Without `--yes` it only shows what would go.
  * On a server: `bun run server forget-member …`.
  * How it is deleted, and what finishes it after a crash: `server/forget.ts`.
  */
 import { and, countDistinct, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "../server/db";
-import { courses, finishedLessons, groupSessionRsvps, groupSessions, images, lessonNotes, lessonQuestions, memberInterests, members, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, savedCourses, studentProfiles } from "../server/db/schema";
+import { courses, finishedLessons, groupSessionRsvps, groupSessions, images, lessonNotes, lessonQuestions, memberInterests, members, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, savedCourses, savedMentors, studentProfiles } from "../server/db/schema";
 import { filesToGo, finishFiles, forget } from "../server/forget";
 
 const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
@@ -52,6 +52,7 @@ export async function forgetMember(address = "", flag?: string): Promise<string>
   const [student] = await db().select().from(studentProfiles).where(eq(studentProfiles.memberId, member.id));
   const interests = await db().$count(memberInterests, eq(memberInterests.memberId, member.id));
   const saved = await db().$count(savedCourses, eq(savedCourses.memberId, member.id));
+  const mentors = await db().$count(savedMentors, eq(savedMentors.memberId, member.id));
   const finished = await db().$count(finishedLessons, eq(finishedLessons.memberId, member.id));
   // An emptied note is no note any more, though its row is still there.
   const notes = await db().$count(lessonNotes, and(eq(lessonNotes.memberId, member.id), ne(lessonNotes.text, "")));
@@ -76,6 +77,7 @@ export async function forgetMember(address = "", flag?: string): Promise<string>
     `About them as a student: ${student && [student.roleNow, student.goals, student.github, student.linkedin, student.portfolio].some(Boolean) ? "yes" : "no"}`,
     `Mails about sessions: ${student?.wantsMail === false ? "no" : "yes"}`,
     `Saved courses: ${saved}`,
+    `Saved mentors: ${mentors}`,
     `Finished lessons: ${finished}`,
     `Notes under lessons: ${notes}`,
     `Bookmarks: ${bookmarks}`,

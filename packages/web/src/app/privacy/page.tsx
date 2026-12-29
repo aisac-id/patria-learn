@@ -85,13 +85,13 @@ export default async function PrivacyPage() {
         </Text>
         {mailServer && (
           <Text>
-            We send you a mail when someone asks you for a session, or when the other person confirms, declines, moves or cancels one, and we remind you a day and an hour before one starts. You also get one when you take a seat in a group session, and when its mentor changes the time or the link, or calls it off. A mail says who, when, and the link to the
+            We send you a mail when someone asks you for a session, or when the other person confirms, declines, moves or cancels one, and we remind you a day and an hour before one starts. You also get one when you take a seat in a group session, and when its mentor changes the time or the link, or calls it off. If you ask for it on the page of a mentor, you get one when they have free times. A mail says who, when, and the link to the
             call once it is confirmed, and the title of a group session, but nothing else that anyone wrote. We send no other mail, and in your settings you can say that you want none of it.
           </Text>
         )}
         <Text>
           If you save a course, or mark a lesson as finished or bookmark it, we keep which one and when, so you find it on each of your devices. The same goes for a note you write
-          under a lesson. Only you see these, not the course's author or an admin. Your account doesn't say which lessons you opened.
+          under a lesson, and for a mentor you save. If you want to hear once they have free times, we keep that too, and when we last told you. Only you see these, not the course's author, the mentor or an admin. Your account doesn't say which lessons you opened.
         </Text>
         <Text>We don't keep your IP address (your internet connection's number) or which browser you use with your account.</Text>
         <Text>Google knows that you signed in here.</Text>
@@ -165,7 +165,7 @@ export default async function PrivacyPage() {
             "What you sent to become a mentor, with its answer: as long as your account.",
             "Your page and your hours as a mentor: as long as your account. While you aren't a mentor, nobody sees them.",
             "A session you asked for, or that someone asked you for: until one of the two accounts is deleted. Then it is gone for the other person too, and so is what was said about it.",
-            "Which courses you saved, and which lessons you finished or bookmarked: until you take that back, or as long as your account.",
+            "Which courses and mentors you saved, and which lessons you finished or bookmarked: until you take that back, or as long as your account.",
             "What you asked under a lesson, with its answer: until you take it back, which you can before it is answered, or as long as your account. When the lesson is deleted, it is deleted too.",
             "Your notes: until you clear them, or as long as your account. When a lesson is deleted, the notes under it are deleted too.",
             "A picture or a file that none of your lessons uses: at least a week, then a nightly clean-up removes it. When your space for pictures and files is full, it can go after a day.",
@@ -179,7 +179,7 @@ export default async function PrivacyPage() {
         <Text>
           You can delete a course yourself, in My courses, and your whole account in your <TextLink href="/settings">settings</TextLink>. That takes away at once, and for good: your account, your sign-ins on every
           device, your courses, your pictures and files, what you sent to become a mentor, your page and your hours as a mentor, your sessions and what was said about them, your group sessions and seats, what you
-          asked under lessons, what you wrote about yourself, which courses you saved, which lessons you finished or bookmarked, and your notes. You can also ask us to do it.
+          asked under lessons, what you wrote about yourself, which courses and mentors you saved, which lessons you finished or bookmarked, and your notes. You can also ask us to do it.
         </Text>
         <Text>
           Copies stay in the backups for about 30 days. If we have to bring back a backup from before you asked us, we delete your things again. When you deleted your account yourself, we can&rsquo;t know that any more: sign

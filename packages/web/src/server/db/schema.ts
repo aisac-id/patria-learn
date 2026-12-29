@@ -274,6 +274,25 @@ export const savedCourses = pgTable(
   (table) => [primaryKey({ columns: [table.memberId, table.courseId] }), index("saved_courses_course").on(table.courseId)],
 );
 
+/** Which mentors a member saved, and whether they want a mail once there are free times. Only they know: a mentor doesn't see who saved them. */
+export const savedMentors = pgTable(
+  "saved_mentors",
+  {
+    memberId: text("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    mentorId: text("mentor_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    /** Until that mail went out, or they take it back. */
+    tellMe: boolean("notify_when_open").notNull().default(false),
+    /** When the last of those mails went out. The next one waits for `limits.openingsQuietDays`. */
+    toldAt: timestamp("last_notified_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.memberId, table.mentorId] }),
+    index("saved_mentors_mentor").on(table.mentorId),
+    check("saved_mentors_not_self", sql`${table.memberId} <> ${table.mentorId}`),
+  ],
+);
+
 /** The lessons a member marked as finished. Only they see it, through `server/learning.ts`. It goes with the lesson or the member. */
 export const finishedLessons = pgTable(
   "finished_lessons",
