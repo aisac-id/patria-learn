@@ -132,6 +132,7 @@ Then:
 | `saved_courses` | Which courses a member saved, and when. Only they see it. A row stays while its course is unpublished, and goes with the course or the member | Built |
 | `finished_lessons` | Which lessons a member marked as finished, and when. Only they see it. Goes with the lesson or the member | Built |
 | `lesson_notes` | What a member wrote for themselves under a lesson, and whether they bookmarked it. Only they see it. An emptied one keeps its row, without the words, so a second tab notices. Goes with the lesson or the member | Built |
+| `lesson_questions` | What readers asked under a lesson (`author_id` is who asked), the author's answer, and whether it was hidden, and by an admin. Goes with the lesson, or with who asked | Built |
 | `mentor_profiles`, `mentor_topics` | A mentor's page: headline, about, languages, time zone, topics, how long a session is, the pause, the shortest notice and how far ahead, whether they are open, their usual link to the call and note for students, and whether an admin suspended it. There is a row from the first time they save it. Goes with the member | Built |
 | `mentor_availability`, `mentor_availability_overrides` | The hours a mentor gives each week in their own time zone, and the days that differ: a row for each range, or one that says it is a day off. Only the mentor sees them. Every save replaces them. Goes with their page | Built |
 | `mentor_session_types` | What a mentor offers: name, length, what they do in it, what a student should write or bring, the order, and whether students can pick it. Everyone sees the ones that can be picked. Goes with their page. Deleting one leaves the sessions that were booked for it | Built |
@@ -185,6 +186,10 @@ State: courses are built. A public page reads only published courses, a mentor o
 | Cancel a booking | No | The one who booked it | Yes | No | No |
 | Write a review of a completed session, once | No | The one who booked it | No | No | No |
 | Hide a review | No | No | No | No | Yes |
+| Read a question under a lesson and its answer | Yes | Yes | Yes | Yes | Yes |
+| Ask one, and read it before it is answered | No | Yes, their own | Reads, doesn't ask | Yes, their own | Reads, asks their own |
+| Answer a question | No | No | Yes, unless their page is suspended | No | No |
+| Hide a question | No | No | Yes | No | Yes |
 | See who can't book for now, after missing sessions, and end that | No | Only for themselves | No | No | Yes |
 
 Three rules the tables can't show:
@@ -229,6 +234,11 @@ Three rules the tables can't show:
 | `/api/admin/mentors/…` | `applications/<id>` (PUT answers one, with a note), `<member>` (PUT makes them a mentor, DELETE a student again), `<member>/suspended` (PUT suspends their page, DELETE shows it again), `<member>/pause` (DELETE lets them ask for sessions again). Admins only, and only from this site | Built |
 | `/my-learning` | The courses a member saved, with how many lessons they finished and the next one. The course they saved or read last comes first, 20 more with each `?more=`. A course that isn't published any more is left out. Members only: nobody signed in goes to `/sign-in` first. Hidden from search engines | Built |
 | `/my-learning/notes` | A member's notes and bookmarks, the last one first, with a search (`?q=`), one course (`?course=`) or only bookmarks (`?only=bookmarks`), and 20 more with each `?more=`. A lesson that readers don't see is left out. Members only | Built |
+| `/my-learning/questions` | What a member asked under lessons, with the answers, the latest first, and 10 more with each `?more=`. Members only | Built |
+| `/api/lessons/34/questions` | Asks the author of a lesson that readers see (POST). Members only, and only from this site. 409 when nobody answers there, or when they asked too much | Built |
+| `/api/questions/56` | Takes back a question of one's own that isn't answered (DELETE) | Built |
+| `/api/questions/56/answer` | The author's answer, or a better one (PUT). Anyone else gets 403 | Built |
+| `/api/questions/56/hidden` | Hides a question with its answer (PUT) or shows it again (DELETE). For the course's author and for admins, and what an admin hid only for admins | Built |
 | `/api/my-learning/courses/12` | Saves a published course (PUT) or removes it (DELETE). Members only, and only from this site. Any other course answers 404 | Built |
 | `/api/my-learning/lessons/34/finished` | Marks a lesson of a published course as finished (PUT), which saves the course too, or takes that back (DELETE). Members only, and only from this site. Any other lesson answers 404 | Built |
 | `/api/my-learning/lessons/34/note` | Saves a member's own note under a lesson of a published course (PUT), with the `revision` it started from. Members only, and only from this site. Any other lesson answers 404 | Built |

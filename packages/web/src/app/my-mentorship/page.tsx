@@ -13,10 +13,11 @@ import { TextLink } from "@patria/platform-kit/parts/text-link";
 import type { Metadata } from "next";
 import { forbidden } from "next/navigation";
 import { mentorPath } from "@/address";
-import { answering, mentorSessions, sessionsPerStep, waitingRequests, wasAsked } from "@/server/booking-states";
+import { answering, mentorSessions, sessionsPerStep, wasAsked } from "@/server/booking-states";
 import { memberOrSignIn } from "@/server/member";
 import { isSetUp, mentorSetup } from "@/server/mentor-setup";
 import { isMentor } from "@/server/permissions";
+import { waitingFor } from "@/server/waiting";
 import { More } from "../more";
 import { BookedSessions } from "../my-sessions/booked-sessions";
 import { stepsPath } from "../my-sessions/words";
@@ -37,7 +38,7 @@ export default async function MyMentorshipPage({ searchParams }: { searchParams:
   if (!mentors && !(await wasAsked(member))) forbidden();
   const asked = await searchParams;
   const now = new Date();
-  const [page, setup, waiting, { ahead, past }] = await Promise.all([answering(member), mentors ? mentorSetup(member) : undefined, waitingRequests(member, now), mentorSessions(member, { ahead: number(asked.ahead), past: number(asked.past) }, now)]);
+  const [page, setup, waiting, { ahead, past }] = await Promise.all([answering(member), mentors ? mentorSetup(member) : undefined, waitingFor(member, now), mentorSessions(member, { ahead: number(asked.ahead), past: number(asked.past) }, now)]);
   const list = { side: "mentor", zone: page?.timeZone ?? "UTC", link: page?.link, confirms: page?.confirms ?? false, now } as const;
   // Nothing they do makes a suspended page bookable.
   const steps = setup && !setup.hidden && !isSetUp(setup) && !page?.suspended ? setupSteps(setup) : undefined;

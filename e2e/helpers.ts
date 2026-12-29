@@ -9,7 +9,17 @@ export const version = process.env.SITE_VERSION ?? "dev";
 
 /** What every page must be: readable by everyone, no wider than the screen, and without errors. */
 export async function isSound(page: Page, errors: string[]) {
-  const look = async () => (await new AxeBuilder({ page }).analyze()).violations;
+  const look = async () => {
+    // A dialog that is still fading in can't be read well yet. It starts to a frame or two after it is there, so those are waited for first. What moves for ever isn't waited for.
+    await page.evaluate(() => {
+      const settled = async () => {
+        for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
+        await Promise.allSettled(document.getAnimations().map((each) => each instanceof CSSTransition && each.finished));
+      };
+      return Promise.race([settled(), new Promise((done) => setTimeout(done, 1_000))]);
+    });
+    return (await new AxeBuilder({ page }).analyze()).violations;
+  };
   let violations = await look();
   // While a page refreshes, its title can be gone for a moment. One that stays without fails here.
   if (violations.some(({ id }) => id === "document-title")) {

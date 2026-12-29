@@ -471,3 +471,27 @@ export const lessonNotes = pgTable(
   },
   (table) => [primaryKey({ columns: [table.memberId, table.lessonId] }), index("lesson_notes_lesson").on(table.lessonId)],
 );
+
+/** What readers ask under a lesson, and the one answer its author gives. Everyone reads it once it is answered, unless it is hidden: `server/questions.ts`. It goes with the lesson, or with who asked. */
+export const lessonQuestions = pgTable(
+  "lesson_questions",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    lessonId: integer("lesson_id").notNull().references(() => lessons.id, { onDelete: "cascade" }),
+    /** Whoever asked. */
+    askerId: text("author_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    text: text("body").notNull(),
+    answer: text("answer_body"),
+    /** The first time it was answered: changing the answer leaves its place in the list. */
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+    /** What an admin hid, only an admin shows again. */
+    hiddenByAdmin: boolean("hidden_by_admin").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("lesson_questions_lesson").on(table.lessonId, table.answeredAt),
+    index("lesson_questions_author").on(table.askerId, table.createdAt),
+    check("lesson_questions_answered", sql`(${table.answer} is null) = (${table.answeredAt} is null)`),
+  ],
+);

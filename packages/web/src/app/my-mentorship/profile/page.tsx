@@ -3,10 +3,10 @@ import { QuickFilter } from "@patria/platform-kit/parts/quick-filter";
 import type { Metadata } from "next";
 import { mentorPath } from "@/address";
 import { myApplication } from "@/server/applications";
-import { waitingRequests } from "@/server/booking-states";
 import { mentorOrRefused } from "@/server/member";
 import { myMentorPage } from "@/server/mentors";
 import { listTopics } from "@/server/topics";
+import { waitingFor } from "@/server/waiting";
 import { zoneChoices } from "@/time-zone";
 import { mentorPages } from "../pages";
 import { MentorForm } from "./mentor-form";
@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "My mentor page" };
 
 export default async function MyMentorPage() {
   const member = await mentorOrRefused("/my-mentorship/profile");
-  const [page, shown, waiting] = await Promise.all([myMentorPage(member), listTopics(), waitingRequests(member)]);
+  const [page, shown, waiting] = await Promise.all([myMentorPage(member), listTopics(), waitingFor(member)]);
   // What they wrote when they asked is a start for the first time.
   const sent = page ? undefined : await myApplication(member);
   const fields: Fields = {

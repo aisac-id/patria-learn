@@ -36,7 +36,7 @@ export default async function PrivacyPage() {
         <Text>You need an account to write, to book a session with a mentor, and to save a course for later, mark a lesson as finished, bookmark it or keep a note. You sign in with Google, so we never see or keep a password. From Google we keep:</Text>
         <BulletList
           items={[
-            "your name, which readers see on your courses, and on what you say about a session with a mentor",
+            "your name, which readers see on your courses, on what you ask under a lesson, and on what you say about a session with a mentor",
             `your email address, so we know which account is yours${mailServer ? ", and to write to you about your sessions" : ""}. Other members and readers are never shown it`,
             "the address of your Google picture, which only you see, next to the menu. Your browser gets the picture from Google",
             "the number Google uses for your account, so you get the same account next time",
@@ -71,6 +71,10 @@ export default async function PrivacyPage() {
           After a session you can write a review of it. Everyone can read it on the page of the mentor, also without an account: your name, what you wrote and when, but not
           when the session was or what it was about. An admin can hide it, and then only the two of you and the admins see it. Everyone also sees how many sessions a mentor completed.
         </Text>
+        <Text>
+          You can ask the author about a lesson. Until they answer, only you, they and the admins see your question, and you can take it back. From then on everyone can read
+          both under the lesson, also without an account, with your name. The author or an admin can hide it.
+        </Text>
         {mailServer && (
           <Text>
             We send you a mail when someone asks you for a session, or when the other person confirms, declines, moves or cancels one, and we remind you a day and an hour before one starts. A mail says who, when, and the link to the
@@ -103,7 +107,7 @@ export default async function PrivacyPage() {
         <BulletList
           items={[
             "While you sign in, a cookie lives for a few minutes. After that, one keeps you signed in for 30 days, or until you sign out.",
-            "While you write a course, a note, your page as a mentor, a request for a session or what you talked about in one, text that isn't saved yet is also kept in that browser tab. Signing out or closing the tab clears it.",
+            "While you write a course, a note, your page as a mentor, a request for a session, what you talked about in one, or a question or an answer under a lesson, text that isn't saved yet is also kept in that browser tab. Signing out or closing the tab clears it.",
             "When you switch between light and dark, your browser remembers which one you chose. It isn't sent to us.",
             "The catalog remembers whether you chose covers or a list. Your browser also remembers the last lesson you opened, so the catalog can offer to go on there. Neither is sent to us.",
           ]}
@@ -154,6 +158,7 @@ export default async function PrivacyPage() {
             "Your page and your hours as a mentor: as long as your account. While you aren't a mentor, nobody sees them.",
             "A session you asked for, or that someone asked you for: until one of the two accounts is deleted. Then it is gone for the other person too, and so is what was said about it.",
             "Which courses you saved, and which lessons you finished or bookmarked: until you take that back, or as long as your account.",
+            "What you asked under a lesson, with its answer: until you take it back, which you can before it is answered, or as long as your account. When the lesson is deleted, it is deleted too.",
             "Your notes: until you clear them, or as long as your account. When a lesson is deleted, the notes under it are deleted too.",
             "A picture or a file that none of your lessons uses: at least a week, then a nightly clean-up removes it. When your space for pictures and files is full, it can go after a day.",
             "Backups: every night we copy what is stored to a place away from the server. The copy is private, but not locked with a key of our own. It is deleted after about 30 days.",
@@ -165,7 +170,7 @@ export default async function PrivacyPage() {
       <Section title="Having everything deleted">
         <Text>
           You can delete a course yourself, in My courses. To have everything deleted, ask us. We then remove your account, your sign-ins, your courses,
-          your pictures and files, what you sent to become a mentor, your page and your hours as a mentor, which courses you saved, which lessons you finished or bookmarked, and your notes. Copies stay in the backups for about 30 days. If we have to bring back a backup from before you asked, we delete your things
+          your pictures and files, what you sent to become a mentor, your page and your hours as a mentor, your sessions and what was said about them, what you asked under lessons, which courses you saved, which lessons you finished or bookmarked, and your notes. Copies stay in the backups for about 30 days. If we have to bring back a backup from before you asked, we delete your things
           again.
         </Text>
       </Section>

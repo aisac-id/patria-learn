@@ -533,6 +533,17 @@ INSERT INTO lesson_notes (member_id, lesson_id, bookmarked_at)
   SELECT members.id, lessons.id, now() - interval '3 hours'
   FROM members JOIN lessons ON lessons.title = 'Hug, fill and fixed' WHERE members.name = 'Wulan' AND members.id LIKE 'sample-%';
 
+-- Readers asked Rina about a lesson. One question is answered, for everyone, and one still waits for her.
+INSERT INTO lesson_questions (lesson_id, author_id, body, answer_body, created_at, answered_at)
+  SELECT first.id, members.id, asked.body, asked.answer, now() - asked.ago, CASE WHEN asked.answer IS NOT NULL THEN now() - asked.ago + interval '5 hours' END
+  FROM (VALUES
+    ('Nanda', 'Why does my last column get wider than the others?', E'Because 1fr takes what is left, but never less than its content needs.\n\nTry minmax(0, 1fr).', interval '6 days'),
+    ('Wulan', 'Can one area hold two cards?', NULL, interval '20 hours')
+  ) AS asked (name, body, answer, ago)
+  JOIN members ON members.name = asked.name AND members.id LIKE 'sample-%',
+    (SELECT lessons.id FROM lessons JOIN chapters ON chapters.id = lessons.chapter_id JOIN courses ON courses.id = chapters.course_id
+      WHERE courses.title = 'Responsive layouts with CSS Grid' AND NOT lessons.empty ORDER BY chapters.position, lessons.position LIMIT 1) AS first;
+
 -- When its author last changed it, which orders "My courses".
 UPDATE courses SET created_at = now() - interval '5 days', updated_at = now() - interval '2 hours' WHERE title = 'Animation with CSS';
 UPDATE courses SET created_at = now() - interval '9 days', updated_at = now() - interval '3 days' WHERE title = 'Draft about Git';

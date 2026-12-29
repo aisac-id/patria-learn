@@ -14,8 +14,9 @@ export const kept = ({ q, course, bookmarks }: Omit<Asked, "more">): Record<stri
   ...(bookmarks && { only: "bookmarks" }),
 });
 
-/** The links between the two pages of My learning. */
-export const learningPages = (here: "courses" | "notes") => [
+/** The links between the pages of My learning. */
+export const learningPages = (here: "courses" | "notes" | "questions") => [
   { label: "Courses", href: "/my-learning", current: here === "courses" },
   { label: "Notes", href: "/my-learning/notes", current: here === "notes" },
+  { label: "Questions", href: "/my-learning/questions", current: here === "questions" },
 ];

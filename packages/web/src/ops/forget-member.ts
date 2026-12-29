@@ -1,7 +1,7 @@
 /**
  * `ops forget-member <email> [--yes]`: deletes a member with their courses, pictures, files, applications to become a
- * mentor, page as a mentor, sessions with a mentor or a student, reviews of them, topics to learn about, saved courses, finished lessons, notes, bookmarks, and
- * everything about signing in. Without `--yes` it only shows what would go. On a server: `bun run server forget-member …`.
+ * mentor, page as a mentor, sessions with a mentor or a student, reviews of them, questions under lessons, topics to
+ * learn about, saved courses, finished lessons, notes, bookmarks, and everything about signing in. Without `--yes` it only shows what would go. On a server: `bun run server forget-member …`.
  *
  * The rows go first, in one transaction, and the files after them. Which files are still to go is written down in that
  * same transaction, so running it again after a crash finishes it, also when the member's row is already gone. The
@@ -9,7 +9,7 @@
  */
 import { and, countDistinct, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "../server/db";
-import { courses, finishedLessons, images, lessonNotes, memberInterests, members, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, savedCourses, verifications } from "../server/db/schema";
+import { courses, finishedLessons, images, lessonNotes, lessonQuestions, memberInterests, members, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, savedCourses, verifications } from "../server/db/schema";
 import { deleteFiles } from "../server/image-cleanup";
 
 const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
@@ -57,6 +57,7 @@ export async function forgetMember(address = "", flag?: string): Promise<string>
   const given = await db().$count(mentorshipBookings, eq(mentorshipBookings.mentorId, member.id));
   const wrote = await db().$count(mentorshipReviews, eq(mentorshipReviews.studentId, member.id));
   const about = await db().$count(mentorshipReviews, eq(mentorshipReviews.mentorId, member.id));
+  const questions = await db().$count(lessonQuestions, eq(lessonQuestions.askerId, member.id));
   const interests = await db().$count(memberInterests, eq(memberInterests.memberId, member.id));
   const saved = await db().$count(savedCourses, eq(savedCourses.memberId, member.id));
   const finished = await db().$count(finishedLessons, eq(finishedLessons.memberId, member.id));
@@ -76,6 +77,7 @@ export async function forgetMember(address = "", flag?: string): Promise<string>
     `What they offer as a mentor: ${offers}`,
     `Sessions: ${asked} as a student, ${given} as a mentor`,
     `Reviews: ${wrote} by them, ${about} about them`,
+    `Questions under lessons: ${questions}`,
     `Time zone: ${member.timeZone ?? "not given"}`,
     `Topics to learn about: ${interests}`,
     `Saved courses: ${saved}`,
@@ -89,7 +91,7 @@ export async function forgetMember(address = "", flag?: string): Promise<string>
   await db().transaction(async (tx) => {
     // Holds off an upload or a new course of this member until the member is gone, and then it is refused.
     await tx.select({ id: members.id }).from(members).where(eq(members.id, member.id)).for("update");
-    // Chapters and lessons go with their course. Sign-ins, accounts, applications, their page, their sessions with the reviews of them, and what they picked, saved, finished and noted go with the member,
+    // Chapters and lessons go with their course. Sign-ins, accounts, applications, their page, their sessions with the reviews of them, and what they asked, picked, saved, finished and noted go with the member,
     // and an application that they answered as an admin stays, without their name.
     await tx.delete(courses).where(eq(courses.authorId, member.id));
     const gone = await tx.delete(images).where(eq(images.memberId, member.id)).returning({ id: images.id });

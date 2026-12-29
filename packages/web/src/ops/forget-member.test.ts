@@ -1,7 +1,7 @@
 import { eq, ne, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { useTestDatabase } from "../server/db/for-tests";
-import { accounts, chapters, courses, images, lessons, members, finishedLessons, lessonNotes, memberInterests, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, savedCourses, sessions, topics, verifications } from "../server/db/schema";
+import { accounts, chapters, courses, images, lessonQuestions, lessons, members, finishedLessons, lessonNotes, memberInterests, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, savedCourses, sessions, topics, verifications } from "../server/db/schema";
 import { startTestStorage } from "../server/storage-for-tests";
 import { forgetMember } from "./forget-member";
 
@@ -203,4 +203,15 @@ test("what they saved, finished and noted goes too, and what others did stays", 
   expect((await db.select().from(finishedLessons)).map((one) => one.memberId)).toEqual(["budi"]);
   expect((await db.select().from(memberInterests)).map((one) => one.memberId)).toEqual(["budi"]);
   expect((await db.select().from(lessonNotes)).map((one) => one.text)).toEqual(["By budi"]);
+});
+
+test("what they asked under lessons goes with them, and what others asked under other lessons stays", async () => {
+  await db.insert(members).values({ id: "cita", name: "Cita", email: "cita@example.com" });
+  const [course] = await db.insert(courses).values({ title: "Notes", level: "Beginner", topicId: 1, authorId: "budi", authorName: "Budi", status: "published", publishedAt: new Date() }).returning();
+  const [chapter] = await db.insert(chapters).values({ courseId: course!.id, title: "One", position: 1 }).returning();
+  const [lesson] = await db.insert(lessons).values({ chapterId: chapter!.id, title: "First", position: 1, body: {} }).returning();
+  await db.insert(lessonQuestions).values(["ana", "cita"].map((askerId) => ({ lessonId: lesson!.id, askerId, text: "Why?" })));
+  expect(await forgetMember("ana@example.com")).toContain("Questions under lessons: 1");
+  await forgetMember("ana@example.com", "--yes");
+  expect((await db.select().from(lessonQuestions)).map(({ askerId }) => askerId)).toEqual(["cita"]);
 });

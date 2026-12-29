@@ -31,6 +31,7 @@ import { Pagination } from "../src/parts/pagination";
 import { SearchBox } from "../src/parts/search-box";
 import { QuickFilter } from "../src/parts/quick-filter";
 import { SessionRows, type SessionRow } from "../src/parts/session-rows";
+import { QuestionRows } from "../src/parts/question-rows";
 import { ReviewRows } from "../src/parts/review-rows";
 import { SessionState } from "../src/parts/session-state";
 import { hasNameless, SessionTypeEditor } from "../src/parts/session-type-editor";
@@ -303,6 +304,17 @@ test("AskMentor names the author, and its link says what it is about", () => {
   const markup = html(h(AskMentor, { name: "Rina", href: "/mentors/rina?course=3&lesson=9" }));
   expect(text(markup)).toBe("Stuck on this lesson?Talk about it with Rina, who wrote it. It is free.Book a session with Rina about this lesson");
   expect(markup).toContain('href="/mentors/rina?course=3&amp;lesson=9"');
+  const ask = h("button", null, "Ask a question");
+  expect(text(html(h(AskMentor, { name: "Rina", ask })))).toBe("Stuck on this lesson?Ask Rina, who wrote it. It is free.Ask a question");
+  expect(text(html(h(AskMentor, { name: "Rina", ask, href: "/mentors/rina" })))).toContain("Ask Rina, who wrote it, here or in a call. It is free.Ask a questionBook a session");
+});
+
+test("a question shows its one answer, or why not everyone sees it", () => {
+  const draw = (row: object) => html(h(QuestionRows, { label: "Questions", rows: [{ id: 1, name: "Wulan", when: "3 days ago", text: "Why?", ...row }] }));
+  expect(text(draw({ state: "waiting" }))).toBe("Wulan3 days agoWhy?Waiting for an answer");
+  expect(text(draw({ about: { title: "Areas", href: "/l" }, answer: { name: "Rina", when: "1 day ago", text: "<b>Because</b>" }, state: "hidden" }))).toBe("Wulan3 days agoWhy?Under AreasRina answered1 day ago&lt;b&gt;Because&lt;/b&gt;Hidden");
+  expect(draw({ actions: h("button", null, "Hide") })).toContain('role="group" aria-label="Question of Wulan, 3 days ago"');
+  expect(html(h(QuestionRows, { label: "Questions", rows: [] }))).toBe("");
 });
 
 test("a review says who wrote it, and leaves out what it wasn't given", () => {

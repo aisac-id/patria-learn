@@ -25,6 +25,10 @@ export const mentorPath = (memberId: string) => `/mentors/${memberId}`;
 /** Where a session with them about one lesson of theirs is asked for. */
 export const askAboutPath = (memberId: string, { course, lesson }: { course: number; lesson: number }) => `${mentorPath(memberId)}?course=${course}&lesson=${lesson}`;
 
+/** Where a question under a lesson is asked, and where one is taken back, answered or hidden. */
+export const askPath = (lesson: number) => `/api/lessons/${lesson}/questions`;
+export const questionPath = (question: number) => `/api/questions/${question}`;
+
 /** Where a session is confirmed, declined, cancelled, completed or agreed to. */
 export const bookingPath = (booking: number) => `/api/mentorship/bookings/${booking}`;
 

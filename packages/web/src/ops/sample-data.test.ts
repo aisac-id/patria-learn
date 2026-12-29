@@ -10,6 +10,7 @@ import { mentorSlots, myHours } from "../server/availability";
 import { studentSessions } from "../server/booking-states";
 import { askingFor, sessionForCalendar } from "../server/bookings";
 import { publicMentor } from "../server/mentors";
+import { questionsFor } from "../server/questions";
 import { reviewsOf } from "../server/reviews";
 import { myCourses } from "../server/writing";
 import { clockAt, dateAt, knownZone } from "../time-zone";
@@ -75,6 +76,11 @@ test("Wulan asked for a session with Rina, about a course of hers, has one with 
 
 test("Wulan wrote a review of the one that took place, and everyone reads it", async () => {
   expect(await reviewsOf("sample-rina")).toMatchObject({ completed: 1, total: 1, reviews: [{ name: "Wulan", tags: ["Clear explanation", "Well prepared"] }] });
+});
+
+test("Rina answered one question under a lesson, and one still waits", async () => {
+  const { questions } = await questionsFor(rina);
+  expect(questions.map(({ asker, course, answeredAt }) => [asker.name, course.title, answeredAt !== null])).toEqual([["Wulan", "Responsive layouts with CSS Grid", false], ["Nanda", "Responsive layouts with CSS Grid", true]]);
 });
 
 test("Nanda missed two sessions, so they can't ask for one now, and an admin sees that", async () => {

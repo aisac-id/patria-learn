@@ -3,9 +3,9 @@ import { Page } from "@patria/platform-kit/parts/page";
 import { QuickFilter } from "@patria/platform-kit/parts/quick-filter";
 import { StateMessage } from "@patria/platform-kit/parts/state-message";
 import type { Metadata } from "next";
-import { waitingRequests } from "@/server/booking-states";
 import { mentorOrRefused } from "@/server/member";
 import { mySessionTypes } from "@/server/session-types";
+import { waitingFor } from "@/server/waiting";
 import { mentorPages } from "../pages";
 import { TypesForm } from "./types-form";
 
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "What I offer" };
 
 export default async function MySessionTypesPage() {
   const member = await mentorOrRefused("/my-mentorship/session-types");
-  const [mine, waiting] = await Promise.all([mySessionTypes(member), waitingRequests(member)]);
+  const [mine, waiting] = await Promise.all([mySessionTypes(member), waitingFor(member)]);
   return (
     <Page name="my-session-types" width="narrow" gap="md">
       <QuickFilter label="Mentor pages" choices={mentorPages("offer", waiting)} />

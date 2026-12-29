@@ -35,6 +35,7 @@ import type { CoverKind } from "#lib/covers";
 import { Dialog } from "#parts/dialog";
 import { ApplicationRows } from "#parts/application-rows";
 import { AskMentor } from "#parts/ask-mentor";
+import { QuestionRows } from "#parts/question-rows";
 import { ReviewRows } from "#parts/review-rows";
 import { ApplicationText } from "#parts/application-text";
 import { MyCourseRows } from "#parts/my-course-rows";
@@ -694,11 +695,36 @@ export const previews: Record<string, ComponentType> = {
 
   "ask-mentor": () => (
     <Stack>
+      <AskMentor name="Rina Putri" ask={<Button size="sm">Ask a question</Button>} href={HERE} />
       <AskMentor name="Rina Putri" href={HERE} />
+      <AskMentor name="Rina Putri" ask={<Button size="sm">Ask a question</Button>} />
       <AskMentor name="محمد الأمين" href={HERE} />
       <AskMentor name={LONG} href={HERE} />
     </Stack>
   ),
+
+  "question-rows": () => {
+    const named = useNamed();
+    return (
+      <Stack gap="xl">
+        <QuestionRows
+          label={named("Questions about this lesson")}
+          rows={[
+            { id: 1, name: "Wulan", when: "just now", text: "Can one area have two cards?", state: "waiting", actions: <Button size="sm">Take back</Button> },
+            { id: 2, name: "Bayu", when: "3 days ago", text: "Why does my last column get so wide?", answer: { name: "Rina Putri", when: "2 days ago", text: "Because of 1fr: it takes what is left.\n\nTry minmax(0, 1fr)." } },
+            { id: 3, name: "محمد الأمين", when: "1 week ago", text: "هل يعمل هذا في كل المتصفحات؟", answer: { name: "Rina Putri", when: "6 days ago", text: "نعم، منذ سنوات." } },
+          ]}
+        />
+        <QuestionRows
+          label={named("Questions for a mentor")}
+          rows={[
+            { id: 1, name: "Wulan", when: "2 days ago", text: "Can one area have two cards?", about: { title: "Named areas", href: HERE }, state: "waiting", actions: <><Button size="sm" variant="primary">Answer</Button><Button size="sm">Hide</Button></> },
+            { id: 2, name: LONG, when: "3 days ago", text: LONG, about: { title: LONG, href: HERE }, answer: { name: LONG, when: "2 days ago", text: LONG }, state: "hidden", actions: <Button size="sm">Show again</Button> },
+          ]}
+        />
+      </Stack>
+    );
+  },
 
   "review-rows": () => {
     const named = useNamed();

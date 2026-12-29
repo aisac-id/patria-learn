@@ -20,7 +20,7 @@ export async function readerOf(courseId: number, lessonId?: number) {
     const member = await currentMember();
     if (!member) return undefined;
     const [saved, finished, note] = await Promise.all([isSaved(member, courseId), finishedIn(member, courseId), lessonId === undefined ? undefined : noteOf(member, lessonId)]);
-    return { id: member.id, saved, finished, note };
+    return { id: member.id, isAdmin: member.isAdmin, saved, finished, note };
   } catch (error) {
     unstable_rethrow(error);
     console.error("A course page couldn't tell how far its reader is:", whatWentWrong(error));

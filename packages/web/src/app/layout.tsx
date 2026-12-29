@@ -8,11 +8,12 @@ import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { signInIsSetUp } from "@/server/auth";
-import { waitingMoves, waitingRequests, wasAsked } from "@/server/booking-states";
+import { waitingMoves, wasAsked } from "@/server/booking-states";
 import { sendsMail } from "@/server/mail";
 import { currentMember } from "@/server/member";
 import { isMentor, mayApply } from "@/server/permissions";
 import { settings } from "@/server/settings";
+import { waitingFor } from "@/server/waiting";
 import { whatWentWrong } from "@/server/what-went-wrong";
 import { hasCourses } from "@/server/writing";
 import { siteLine, siteName } from "@/site";
@@ -41,8 +42,8 @@ async function SignedHeader() {
       const { name, image, isAdmin } = found;
       const writes = isMentor(found);
       const [hasList, asked] = writes ? [true, true] : await Promise.all([hasCourses(found), wasAsked(found)]);
-      const [waiting, moved] = await Promise.all([asked ? waitingRequests(found) : undefined, waitingMoves(found)]);
-      member = { name, image, isAdmin, writes, hasList, waiting, moved, applies: mayApply(found) };
+      const [waiting, moved] = await Promise.all([asked ? waitingFor(found) : undefined, waitingMoves(found)]);
+      member = { name, image, isAdmin, writes, hasList, waiting: waiting && waiting.sessions + waiting.questions, moved, applies: mayApply(found) };
     }
   } catch (error) {
     // An error in the layout would take every page down, so reading goes on as for a visitor.
