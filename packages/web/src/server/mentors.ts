@@ -2,7 +2,7 @@
  * Mentors' pages. Everything here that is for everyone starts from `isShown`, so none of it returns a page that an admin
  * suspended, or one of somebody who isn't a mentor any more. Changing a page is only for the mentor themselves.
  */
-import { and, asc, eq, inArray, isNull, notInArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { cache } from "react";
 import { z } from "zod";
 import { authorFrom } from "../address";
@@ -10,6 +10,7 @@ import { limits, sessionLengths } from "../limits";
 import { cleanLine, cleanText } from "../text";
 import { knownZone } from "../time-zone";
 import { webAddress } from "../web-address";
+import { everyWord, has, publishedAmounts, searchable, wordsOf } from "./courses";
 import { db } from "./db";
 import { members, mentorProfiles, mentorTopics, topics } from "./db/schema";
 import { mentorOnly, type Member } from "./permissions";
@@ -49,6 +50,69 @@ const topicsOf = (mentorId: string) =>
     .innerJoin(topics, eq(topics.id, mentorTopics.topicId))
     .where(eq(mentorTopics.mentorId, mentorId))
     .orderBy(asc(topics.position), asc(topics.name));
+
+export const mentorsPerPage = 24;
+
+/** What a search looks in: everything on the card and on the page, except the time zone. */
+const written = searchable(sql`concat_ws(chr(10), ${members.name}, ${mentorProfiles.headline}, ${mentorProfiles.bio}, array_to_string(${mentorProfiles.languages}, chr(10)),
+  (select string_agg(${topics.name}, chr(10)) from ${mentorTopics} join ${topics} on ${topics.id} = ${mentorTopics.topicId} where ${mentorTopics.mentorId} = ${mentorProfiles.memberId}))`);
+const isFound = (search: string) => and(isShown, everyWord(wordsOf(search), (word) => has(written, word)));
+
+/** One page of the list: who is open first, and of those the newest page. A page past the end shows the last one. */
+export async function listMentors({ topicId, openOnly = false, search = "", page = 1 }: { topicId?: number; openOnly?: boolean; search?: string; page?: number } = {}) {
+  const helpsWith = (topic: number) => exists(db().select({ id: mentorTopics.topicId }).from(mentorTopics).where(and(eq(mentorTopics.mentorId, mentorProfiles.memberId), eq(mentorTopics.topicId, topic))));
+  const where = and(isFound(search), openOnly ? mentorProfiles.open : undefined, topicId === undefined ? undefined : helpsWith(topicId));
+  const [found] = await db().select({ total: count() }).from(mentorProfiles).innerJoin(members, eq(members.id, mentorProfiles.memberId)).where(where);
+  const total = found?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / mentorsPerPage));
+  const shown = Math.min(Math.max(1, Number.isInteger(page) ? page : 1), pageCount);
+  const rows = await db()
+    .select({ id: members.id, name: members.name, headline: mentorProfiles.headline, open: mentorProfiles.open })
+    .from(mentorProfiles)
+    .innerJoin(members, eq(members.id, mentorProfiles.memberId))
+    .where(where)
+    .orderBy(desc(mentorProfiles.open), desc(mentorProfiles.createdAt), asc(members.id))
+    .limit(mentorsPerPage)
+    .offset((shown - 1) * mentorsPerPage);
+  const ids = rows.map(({ id }) => id);
+  const [named, amounts] = await Promise.all([
+    db()
+      .select({ mentorId: mentorTopics.mentorId, name: topics.name })
+      .from(mentorTopics)
+      .innerJoin(topics, eq(topics.id, mentorTopics.topicId))
+      .where(inArray(mentorTopics.mentorId, ids))
+      .orderBy(asc(topics.position), asc(topics.name)),
+    publishedAmounts(ids),
+  ]);
+  const mentors = rows.map((mentor) => ({ ...mentor, topics: named.filter(({ mentorId }) => mentorId === mentor.id).map(({ name }) => name), courseCount: amounts.get(mentor.id) ?? 0 }));
+  return { mentors, total, page: shown, pageCount };
+}
+
+/** How many mentors a search finds, and how many of them are open: altogether, and for each topic that has any. */
+export async function countMentors(search = "") {
+  const amounts = { total: count(), open: sql<number>`(count(*) filter (where ${mentorProfiles.open}))::int` };
+  const [[all], each] = await Promise.all([
+    db().select(amounts).from(mentorProfiles).innerJoin(members, eq(members.id, mentorProfiles.memberId)).where(isFound(search)),
+    db()
+      .select({ topicId: mentorTopics.topicId, ...amounts })
+      .from(mentorProfiles)
+      .innerJoin(members, eq(members.id, mentorProfiles.memberId))
+      .innerJoin(mentorTopics, eq(mentorTopics.mentorId, mentorProfiles.memberId))
+      .where(isFound(search))
+      .groupBy(mentorTopics.topicId),
+  ]);
+  return { all: all!, topics: new Map(each.map(({ topicId, ...amount }) => [topicId, amount])) };
+}
+
+/** Whose pages a sitemap lists. */
+export const shownMentors = (most: number) =>
+  db()
+    .select({ id: members.id })
+    .from(mentorProfiles)
+    .innerJoin(members, eq(members.id, mentorProfiles.memberId))
+    .where(isShown)
+    .orderBy(desc(mentorProfiles.createdAt), asc(members.id))
+    .limit(most);
 
 /** Everything a mentor wrote on their own page, or undefined before they saved it the first time. */
 export async function myMentorPage(member: Member) {

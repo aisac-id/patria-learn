@@ -192,7 +192,7 @@ Three rules the tables can't show:
 | `/` | Catalog: with nothing asked, the newest course and a shelf for each topic. `?author=` keeps one member's courses, `?topic=` takes a topic's number, `?level=` is `beginner`, `intermediate` or `advanced`, `?q=` searches, `?sort=` is `title`, `short`, or `newest` for a search, `?page=` turns pages | Built |
 | `/kit` | Live preview of every part of the kit. Search engines are told to skip it | Built |
 | `/sign-in` | Sign in with Google. `?next=` says where to go afterwards | Built |
-| `/privacy` | What the site keeps about people, and how to have it deleted. Linked from every footer | Built |
+| `/privacy` | What the site keeps about people, and how to have it deleted. Linked from every footer, as `/mentors` is | Built |
 | `/robots.txt` | Allows everything, so robots can read "noindex". Names the sitemap once the site is open to search engines | Built |
 | `/sitemap.xml` | The catalog, privacy, and published courses and lessons, at most 50,000 addresses. 404 while the site isn't open to search engines | Built |
 | `/api/health` | The running version, and whether it reaches its database and image storage. Answers 503 when it doesn't | Built |
@@ -221,7 +221,7 @@ Three rules the tables can't show:
 | `/api/my-learning/lessons/34/finished` | Marks a lesson of a published course as finished (PUT), which saves the course too, or takes that back (DELETE). Members only, and only from this site. Any other lesson answers 404 | Built |
 | `/api/my-learning/lessons/34/note` | Saves a member's own note under a lesson of a published course (PUT), with the `revision` it started from. Members only, and only from this site. Any other lesson answers 404 | Built |
 | `/api/my-learning/lessons/34/bookmarked` | Bookmarks a lesson of a published course (PUT) or takes that back (DELETE). Members only, and only from this site. Any other lesson answers 404 | Built |
-| `/mentors` | The mentors who saved their page, to filter by topic, search, and keep only those who are open | Planned: B2 |
+| `/mentors` | The mentors who saved their page: who is open first, and of those the newest page. `?topic=`, `?q=`, `?only=open` and `?page=`, and it works without JavaScript | Built |
 | `/mentors/<id>` | A mentor's page: about them, their courses, and booking a session. The id is the member's, as in `?author=`. 404 until they saved it, while it is suspended, and without the role | Built, booking in B4 |
 | `/my-mentorship/profile` | A mentor edits their page. Only the button saves it, because everyone reads it. Nobody signed in goes to `/sign-in` first, and a member who isn't a mentor gets status 403 | Built |
 | `/api/my-mentorship/profile` | Saves that page (PUT), with the `revision` it started from. Mentors only, and only from this site | Built |

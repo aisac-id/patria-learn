@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseEnv } from "node:util";
 import { beforeAll, expect, test, vi } from "vitest";
-import { chapters, courses, lessons, topics } from "./db/schema";
+import { chapters, courses, lessons, members, mentorProfiles, topics } from "./db/schema";
 import { useTestDatabase } from "./db/for-tests";
 import { publishedAddresses } from "./courses";
 import { sitemapXml } from "./search-files";
@@ -25,6 +25,8 @@ beforeAll(async () => {
   await course("Secret draft", "draft", [false]);
   await course("Taken back", "unpublished", [false]);
   await course("Empty", "published", []);
+  await database.insert(members).values(["ana", "budi", "cita"].map((id) => ({ id, name: id, email: `${id}@example.com`, role: id === "cita" ? ("student" as const) : ("mentor" as const) })));
+  await database.insert(mentorProfiles).values(["ana", "budi", "cita"].map((memberId) => ({ memberId, headline: "Mentor", bio: "Me", timeZone: "UTC", suspendedAt: memberId === "budi" ? new Date() : null })));
   const example = parseEnv(readFileSync(resolve("deploy/settings.example.env"), "utf8"));
   for (const [name, value] of Object.entries({ ...example, S3_SECRET_ACCESS_KEY: "x", AUTH_SECRET: "a".repeat(32), SITE_ADDRESS: site })) vi.stubEnv(name, value!);
 });
@@ -47,7 +49,7 @@ test("while the site isn't open, robots may read everything, and there is no sit
   expect(await sitemap.text()).not.toContain("/courses/");
 });
 
-test("open: robots names the sitemap, which lists published courses and lessons and nothing else", async () => {
+test("open: robots names the sitemap, which lists published courses and lessons, mentors' pages, and nothing else", async () => {
   const { robots, sitemap } = await ask("yes");
   expect(await robots.text()).toBe(`User-agent: *\nAllow: /\n\nSitemap: ${site}/sitemap.xml\n`);
   expect(sitemap.status).toBe(200);
@@ -57,7 +59,10 @@ test("open: robots names the sitemap, which lists published courses and lessons 
   // Newest first. A lesson nobody wrote in isn't there, nor anything of a draft or an unpublished course.
   expect(listed).toEqual([
     "/",
+    "/mentors",
     "/privacy",
+    // Not one that is suspended, or of someone who is a student again.
+    "/mentors/ana",
     expect.stringMatching(/^\/courses\/\d+-empty$/),
     expect.stringMatching(/^\/courses\/\d+-git$/),
     expect.stringMatching(/^\/courses\/\d+-git\/\d+-git-0$/),

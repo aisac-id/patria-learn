@@ -7,7 +7,7 @@ import { SignInPanel } from "@patria/platform-kit/parts/sign-in-panel";
 import { SiteHeader } from "@patria/platform-kit/parts/site-header";
 import { Text } from "@patria/platform-kit/parts/text";
 import { usePathname, useSearchParams } from "next/navigation";
-import { signInPath } from "@/address";
+import { mentorsPath, signInPath } from "@/address";
 import { cleanSearch } from "@/text";
 import { AccountMenu } from "./account-menu";
 import { signIn } from "./sign-in/actions";
@@ -32,6 +32,7 @@ export function Header({ siteName, member, signInReady }: HeaderProps) {
 
   const links = [
     { label: "Catalog", href: "/", current: catalog },
+    { label: "Mentors", href: mentorsPath(), current: path.startsWith("/mentors") },
     ...(member ? [{ label: "My learning", href: "/my-learning", current: path.startsWith("/my-learning") }] : []),
     ...(member?.hasList ? [{ label: "My courses", href: "/my-courses", current: path.startsWith("/my-courses") }] : []),
     ...(member?.isAdmin ? [{ label: "Admin", href: "/admin", current: path.startsWith("/admin") }] : []),

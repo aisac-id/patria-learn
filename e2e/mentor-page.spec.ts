@@ -1,6 +1,6 @@
 /** A mentor makes a page about themselves, and everyone reads it. It signs people in, so it runs in a throwaway stack only. */
 import { expect, test, type Page } from "@playwright/test";
-import { courseId, giveRole, inTestStack, isSound, openAccountMenu, run, showIn, signIn, signInAsNew, watchErrors } from "./helpers";
+import { courseId, giveRole, inTestStack, isSound, openAccountMenu, run, showIn, signIn, signInAsNew, topicId, watchErrors } from "./helpers";
 
 // MAY_CHANGE is for another copy of the site that may be thrown away, with sample-data.sql in it.
 test.skip(!inTestStack && !process.env.MAY_CHANGE, "signs people in");
@@ -38,6 +38,11 @@ test("a visitor goes from a course to its author's page, and to their courses", 
   // What only a student with a session gets isn't anywhere in the page, also not in what its script gets.
   expect(await page.content()).not.toMatch(/meet\.example\.org|Send a link to your page/);
   await everywhere(page);
+  // Its topics and the link on top lead to the list.
+  await main.getByRole("link", { name: "Design", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/mentors\\?topic=${topicId("Design")}$`));
+  await page.goBack();
+  await expect(title(page, "Rina")).toBeVisible();
   await main.getByRole("link", { name: "Responsive layouts with CSS Grid" }).click();
   await expect(title(page, "Responsive layouts with CSS Grid")).toBeVisible();
   // An author without a page leads to the list of their courses, as before.

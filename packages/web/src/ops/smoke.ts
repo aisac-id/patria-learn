@@ -9,6 +9,7 @@ import { version } from "../server/health";
  */
 const pages: { path: string; name: string }[] = [
   { path: "/", name: "catalog" },
+  { path: "/mentors", name: "mentors" },
   { path: "/kit", name: "kit" },
   { path: "/sign-in", name: "sign-in" },
   { path: "/privacy", name: "privacy" },

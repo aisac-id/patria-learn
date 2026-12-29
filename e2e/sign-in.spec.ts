@@ -32,7 +32,7 @@ async function signOut(page: Page) {
 test("a visitor reads without signing in, and is offered to", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Write a course" })).toBeHidden();
-  await expect(page.getByRole("banner").getByRole("navigation", { name: "Site" }).getByRole("link")).toHaveText(["Catalog"]);
+  await expect(page.getByRole("banner").getByRole("navigation", { name: "Site" }).getByRole("link")).toHaveText(["Catalog", "Mentors"]);
   await expect(button(page)).toBeHidden();
   await word(page).click();
   await expect(button(page)).toBeVisible();
@@ -133,7 +133,7 @@ test("the header of a member, and of an admin", async ({ page }) => {
   await signIn(page, "Rina");
   const header = page.getByRole("banner");
   await expect(header.getByRole("link", { name: "Write a course" })).toBeVisible();
-  await expect(header.getByRole("navigation", { name: "Site" }).getByRole("link")).toHaveText(["Catalog", "My learning", "My courses"]);
+  await expect(header.getByRole("navigation", { name: "Site" }).getByRole("link")).toHaveText(["Catalog", "Mentors", "My learning", "My courses"]);
   // Both of these pages have their own button for it.
   for (const path of ["/my-courses", "/my-courses/new"]) {
     await page.goto(path);

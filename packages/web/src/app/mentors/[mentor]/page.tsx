@@ -8,10 +8,11 @@ import { Section } from "@patria/platform-kit/parts/section";
 import { StateMessage } from "@patria/platform-kit/parts/state-message";
 import { TextLink } from "@patria/platform-kit/parts/text-link";
 import type { Metadata } from "next";
-import { catalogPath, coursePath, mentorPath } from "@/address";
+import { catalogPath, coursePath, mentorPath, mentorsPath } from "@/address";
 import { listPublished } from "@/server/courses";
 import { pageTags } from "@/server/link-tags";
 import { publicMentor } from "@/server/mentors";
+import { listTopics } from "@/server/topics";
 import { siteName } from "@/site";
 import { zoneName } from "@/time-zone";
 import { found } from "../../courses/shared";
@@ -31,17 +32,18 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function MentorPage(props: Props) {
   const mentor = await mentorAt(props);
-  const { courses, total } = await listPublished({ author: mentor.id });
+  const [{ courses, total }, listed] = await Promise.all([listPublished({ author: mentor.id }), listTopics()]);
   return (
     <Page name="mentor" width="full" gap="sm">
-      <Breadcrumb parents items={[{ label: "Catalog", href: catalogPath() }]} />
+      <Breadcrumb parents items={[{ label: "Mentors", href: mentorsPath() }]} />
       <CourseLayout
         header={
           <MentorHeader
             name={mentor.name}
             headline={mentor.headline}
             about={mentor.bio}
-            topics={mentor.topics.map(({ name }) => ({ name }))}
+            // The list has no filter for a topic that an admin hid.
+            topics={mentor.topics.map(({ id, name }) => ({ name, href: listed.some((topic) => topic.id === id) ? mentorsPath({ topic: id }) : undefined }))}
             languages={mentor.languages}
             timeZone={zoneName(mentor.timeZone)}
             open={mentor.open}

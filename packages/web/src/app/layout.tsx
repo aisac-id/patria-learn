@@ -59,7 +59,8 @@ export default function Layout({ children }: { children: ReactNode }) {
         <PageMovement>{children}</PageMovement>
         <SiteFooter
           siteName={siteName}
-          links={[{ label: "Privacy", href: "/privacy" }]}
+          // On a phone the header has no links.
+          links={[{ label: "Mentors", href: "/mentors" }, { label: "Privacy", href: "/privacy" }]}
         />
       </body>
     </html>

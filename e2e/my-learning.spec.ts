@@ -198,9 +198,9 @@ test("with one more link in the header, the search box keeps its room", async ({
   await page.goto("/privacy");
   const links = page.getByRole("navigation", { name: "Site" });
   const mode = page.getByRole("banner").getByRole("button", { name: "Switch to dark" });
-  for (const width of [700, 832, 900, 1023, 1024, 1280]) {
+  for (const width of [700, 832, 1023, 1024, 1151, 1152, 1280]) {
     await page.setViewportSize({ width, height: 600 });
-    await expect(links).toBeVisible({ visible: width >= 1024 });
+    await expect(links).toBeVisible({ visible: width >= 1152 });
     const [search, button] = [(await page.getByRole("searchbox").boundingBox())!, (await mode.boundingBox())!];
     expect(search.width, String(width)).toBeGreaterThan(200);
     const apart = search.x + search.width <= button.x || button.y + button.height <= search.y;

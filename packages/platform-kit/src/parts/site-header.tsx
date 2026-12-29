@@ -19,18 +19,19 @@ export type SiteHeaderProps = {
   navLabel?: string;
 };
 
-/* When everything fits on one row. More than two links leave the search box no room before 64rem. */
+/* When everything fits on one row. With each link more, the search box needs a wider header to keep its room. */
 const fits = {
   few: { row: "@min-[52rem]:flex-nowrap", links: "@max-[52rem]:hidden", search: "@max-[52rem]:order-last @max-[52rem]:basis-full", end: "@min-[52rem]:ml-0" },
-  many: { row: "@min-[64rem]:flex-nowrap", links: "@max-[64rem]:hidden", search: "@max-[64rem]:order-last @max-[64rem]:basis-full", end: "@min-[64rem]:ml-0" },
+  three: { row: "@min-[64rem]:flex-nowrap", links: "@max-[64rem]:hidden", search: "@max-[64rem]:order-last @max-[64rem]:basis-full", end: "@min-[64rem]:ml-0" },
+  many: { row: "@min-[72rem]:flex-nowrap", links: "@max-[72rem]:hidden", search: "@max-[72rem]:order-last @max-[72rem]:basis-full", end: "@min-[72rem]:ml-0" },
 };
 
 /**
- * Up to 52rem wide, or 64rem with more than two links, the header is two rows and has no links: the logo leads home, and
- * a member's pages are in their menu. The width is its own, so a preview shows it too.
+ * Up to 52rem wide, 64rem with three links, or 72rem with more, the header is two rows and has no links: the logo leads
+ * home, a member's pages are in their menu, and the footer has the rest. The width is its own, so a preview shows it too.
  */
 export function SiteHeader({ siteName, homeHref = "/", links = [], search, mode, write, actions, navLabel = "Site" }: SiteHeaderProps) {
-  const from = links.length > 2 ? fits.many : fits.few;
+  const from = links.length > 3 ? fits.many : links.length > 2 ? fits.three : fits.few;
   return (
     // Above the page, so what opens under it is never behind something on the page.
     <header className="@container relative z-30 bg-card text-card-foreground">

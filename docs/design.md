@@ -27,7 +27,7 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | A list of mentors | `MentorGrid` with `MentorCard`. The card shows the letters of the name, never the picture from Google: `/privacy` promises that only the member sees that one |
 | A mentor's page | `CourseLayout` with a `MentorHeader` at the left, and their courses at the right. Its `action` is the page's main button; leave it out while the mentor is closed |
 | Other courses under a course, or after its last lesson | `MoreCourses` with up to four `CourseCard`s |
-| A way to narrow that list | `FilterBar` above it: a `QuickFilter` for the topics, one row to swipe on a phone, a `PickMenu` for a choice that opens, and the `ViewSwitch`. Then `ResultsHeader`, `NothingFound`, `SearchBox` and `Pagination` |
+| A way to narrow that list | `FilterBar` above it: a `QuickFilter` for the topics, one row to swipe on a phone, a `PickMenu` for a choice that opens, and the `ViewSwitch`. `search` is for a `SearchBox` of the list's own, as on `/mentors`. Then `ResultsHeader`, `NothingFound`, `SearchBox` and `Pagination` |
 | A filter with a few choices, all in sight | `QuickFilter` |
 | A lesson with its list of lessons beside it | `SidebarLayout` (in the page, not in a `layout.tsx`) with `LessonList`, a `LessonAside` as `beside`, and a `Page` of width `column` with `LessonHeader`, `LessonBody` and `LessonNav`. Give the layout a `sheetId` and the header the same `outlineId`: on a phone the list is then in a sheet behind a button under the title |
 | A lesson the reader finished, in a list | `finished` on the lesson in a `LessonList` or a `CourseOutline`: a check, and the word for a screen reader |

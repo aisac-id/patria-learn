@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { authorFrom, catalogPath, coursePath, filePath, idFrom, imagePath, lessonPath, safeNext, signInPath } from "./address";
+import { authorFrom, catalogPath, coursePath, filePath, idFrom, imagePath, lessonPath, mentorsPath, safeNext, signInPath } from "./address";
 
 test.each([
   ["Intro to Git", "/courses/12-intro-to-git"],
@@ -144,4 +144,9 @@ test.each(["Lembar kerja 1.pdf", "a&name=other", "50% #1?", "c++", "a+b", "'\"\\
   expect([...url.searchParams.keys()]).toEqual(["name"]);
   expect([url.pathname, url.hash]).toEqual([`/files/${upload}`, ""]);
   expect(filePath(upload, name)).toMatch(/^[\x21-\x7e]+$/);
+});
+
+test("the list of mentors has only what isn't the default in its address", () => {
+  expect([mentorsPath(), mentorsPath({ topic: undefined, q: "", open: false, page: 1 })]).toEqual(["/mentors", "/mentors"]);
+  expect(mentorsPath({ topic: 2, q: "a b&c", open: true, page: 3 })).toBe("/mentors?topic=2&q=a+b%26c&only=open&page=3");
 });

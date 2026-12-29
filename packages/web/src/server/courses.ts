@@ -71,7 +71,7 @@ function partsOf(word: string) {
 const starts = (text: SQL, word: string) => sql`${text} ~ lower(${`(^|[^[:alnum:]])${word.replace(/[!-/:-@[-`{-~]/g, "\\$&")}`})`;
 
 /** Every word has to be somewhere, as it was typed or in its parts. */
-const everyWord = (words: string[], somewhere: (word: string) => SQL) =>
+export const everyWord = (words: string[], somewhere: (word: string) => SQL) =>
   and(
     ...words.map((word) => {
       const parts = partsOf(word);
@@ -154,6 +154,12 @@ export async function publishedAuthor(author: string) {
     .orderBy(desc(courses.publishedAt), desc(courses.id))
     .limit(1);
   return found && { id: author, name: found.name };
+}
+
+/** How many published courses each of these members wrote. Who wrote none isn't in it. */
+export async function publishedAmounts(memberIds: string[]) {
+  const rows = memberIds.length ? await db().select({ author: courses.authorId, amount: count() }).from(courses).where(and(isPublished, inArray(courses.authorId, memberIds))).groupBy(courses.authorId) : [];
+  return new Map(rows.map(({ author, amount }) => [author, amount]));
 }
 
 /** The lesson a search matched in a course: its number among the lessons readers see, as on its own page. */

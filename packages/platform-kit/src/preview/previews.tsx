@@ -506,6 +506,11 @@ export const previews: Record<string, ComponentType> = {
           topics={<QuickFilter label={named("Topics above the list")} choices={topicChoices} />}
           picks={<PickMenu label={named("Level")} listLabel={named("Levels")} choices={levelChoices} />}
         />
+        <FilterBar
+          topics={<QuickFilter label={named("Topics above a list with a search")} choices={topicChoices} />}
+          search={<SearchBox label={named("Search mentors")} placeholder="Search mentors" />}
+          picks={<PickMenu label={named("Show")} listLabel={named("Which mentors")} choices={[{ label: "Everyone", href: HERE, current: true }, { label: "Only open", href: HERE }]} />}
+        />
       </Page>
     );
   },
@@ -1433,6 +1438,7 @@ export const previews: Record<string, ComponentType> = {
         navLabel={named("Site")}
         links={[
           { label: "Catalog", href: "#catalog", current: true },
+          { label: "Mentors", href: "#mentors" },
           { label: "My learning", href: "#learning" },
           { label: "My courses", href: "#courses" },
         ]}

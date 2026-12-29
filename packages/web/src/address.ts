@@ -22,6 +22,16 @@ export const lessonPath = (course: Named, lesson: Named) => `${coursePath(course
 /** A mentor's page. It names them as `?author=` does. */
 export const mentorPath = (memberId: string) => `/mentors/${memberId}`;
 
+/** The list of mentors, with only what isn't the default in its address. */
+export function mentorsPath({ topic, q, open, page = 1 }: { topic?: number; q?: string; open?: boolean; page?: number } = {}) {
+  const query = new URLSearchParams();
+  if (topic) query.set("topic", String(topic));
+  if (q) query.set("q", q);
+  if (open) query.set("only", "open");
+  if (page > 1) query.set("page", String(page));
+  return query.size ? `/mentors?${query}` : "/mentors";
+}
+
 /** The number at the start of a part of an address, or undefined when it can't be one of ours. */
 export function idFrom(part: string | undefined): number | undefined {
   const id = Number(/^([1-9]\d{0,9})(?:-|$)/.exec(part ?? "")?.[1]);
