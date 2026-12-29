@@ -6,5 +6,4 @@
 - **Seats:** there are never more people than seats, also when many want the last one at the same moment. [Decision 21](../decisions/021-group-sessions.md) has the rules and limits.
 - **Changed:** a mentor's free times leave out the time of their group sessions.
 - **Changed:** `/privacy` tells about it. `ops forget-member` deletes a member's group sessions and seats. The sitemap names the ones that are ahead.
-- **Not there yet:** nobody gets a mail about a group session.
 - **Database:** adds the tables `group_sessions` and `group_session_rsvps`. Nothing is removed.

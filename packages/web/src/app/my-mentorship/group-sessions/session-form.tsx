@@ -82,7 +82,7 @@ export function SessionForm({ memberId, session, start, timeZone, courses, topic
     const got = await change<{ id?: number }>(session ? "PUT" : "POST", path, { ...input, revision, save: last.current.save, by: "hand" });
     sent.current = false;
     setBusy(false);
-    if (!got.ok) return setProblem(planNo(got.why));
+    if (!got.ok) return setProblem(planNo(got.why, session !== undefined));
     forgetUnsaved(memberId, path);
     startTransition(() => router.push(groupSessionPath({ id: session?.id ?? got.id!, title: fields.title })));
   }

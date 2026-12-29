@@ -3,6 +3,7 @@ import { PageHeader } from "@patria/platform-kit/parts/page-header";
 import type { Metadata } from "next";
 import { idFrom } from "@/address";
 import { groupSessionToChange, planning } from "@/server/group-sessions";
+import { sendsMail } from "@/server/mail";
 import { mentorOrRefused } from "@/server/member";
 import { listTopics } from "@/server/topics";
 import { found } from "../../../courses/shared";
@@ -25,7 +26,7 @@ export default async function ChangePage({ params }: { params: Promise<{ session
   if (!courses.some(({ id }) => String(id) === start.course)) start.course = none;
   return (
     <Page name="change-group-session" width="narrow" gap="lg">
-      <PageHeader title="Change a group session" description="Who has a seat keeps it. Tell them yourself when you change the day or the time." />
+      <PageHeader title="Change a group session" description={sendsMail() ? "Who has a seat keeps it. When you change the day, the time or the link, they get a mail about it, unless they want none." : "Who has a seat keeps it. This site sends no mail, so tell them yourself when you change the day or the time."} />
       <SessionForm memberId={member.id} session={{ id: number, revision }} start={start} timeZone={timeZone} courses={courses} topics={topics} />
     </Page>
   );

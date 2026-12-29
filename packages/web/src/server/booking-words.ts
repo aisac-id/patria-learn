@@ -8,8 +8,7 @@ type Session = { startsAt: Date; endsAt: Date; timeZone: string; link: string };
 /** The words of one mail. `by` did it, and `to` reads it. For "soon" nobody did anything: `by` is whom they meet. */
 export function wordsFor(what: Told, { by, to, toMentor, session, site }: { by: string; to: string; toMentor: boolean; session: Session; site: string }) {
   const { startsAt, endsAt, timeZone, link } = session;
-  const said = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone, ...options }).format(startsAt);
-  const day = `${said({ weekday: "long" })}, ${said({ day: "numeric", month: "long", year: "numeric" })}`;
+  const day = dayOf(startsAt, timeZone);
   const page = `${site}${toMentor ? "/my-mentorship" : "/my-sessions"}`;
   const { subject, next } = {
     asked: { subject: `${by} asks you for a session on ${day}`, next: `Read what it is about, and confirm or decline it:\n${page}\n\nThe time is held until you answer, or until it starts.` },
@@ -19,6 +18,27 @@ export function wordsFor(what: Told, { by, to, toMentor, session, site }: { by: 
     soon: { subject: `Your session with ${by} is on ${day} at ${clockAt(timeZone, +startsAt)}`, next: `The call:\n${link}\n\nIf you can't come, move or cancel it now:\n${page}` },
     cancelled: { subject: `${by} cancelled the session on ${day}`, next: `Read why:\n${page}` },
   }[what];
-  const when = `${day}\n${clockAt(timeZone, +startsAt)} to ${clockAt(timeZone, +endsAt)}, as the clocks in ${zoneName(timeZone, startsAt)} show it`;
+  return letter({ to, subject, session, next });
+}
+
+type GroupTold = "seat" | "changed" | "off";
+/** The words of a mail about a session for many, to someone who has a seat. `page`: where they read about it. */
+export function groupWordsFor(what: GroupTold, { by, to, title, session, page }: { by: string; to: string; title: string; session: Session; page: string }) {
+  const day = dayOf(session.startsAt, session.timeZone);
+  const { subject, next } = {
+    seat: { subject: `You have a seat in “${title}” on ${day}`, next: `${by} gives it. The call:\n${session.link}\n\nAdd it to your calendar, or give your seat up for someone else:\n${page}` },
+    changed: { subject: `${by} changed “${title}”: it is on ${day}`, next: `You still have your seat. The call:\n${session.link}\n\nIf you can't come then, give your seat up for someone else:\n${page}` },
+    off: { subject: `${by} called off “${title}” on ${day}`, next: `Read why:\n${page}` },
+  }[what];
+  return letter({ to, subject, session, next });
+}
+
+const dayOf = (moment: Date, timeZone: string) => {
+  const said = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone, ...options }).format(moment);
+  return `${said({ weekday: "long" })}, ${said({ day: "numeric", month: "long", year: "numeric" })}`;
+};
+
+function letter({ to, subject, session: { startsAt, endsAt, timeZone }, next }: { to: string; subject: string; session: Session; next: string }) {
+  const when = `${dayOf(startsAt, timeZone)}\n${clockAt(timeZone, +startsAt)} to ${clockAt(timeZone, +endsAt)}, as the clocks in ${zoneName(timeZone, startsAt)} show it`;
   return { subject, text: `Hello ${to},\n\n${subject}.\n\n${when}\n\n${next}\n\n--\n${siteName} sent this because of a session you have there. Answers to this mail aren't read.\n` };
 }

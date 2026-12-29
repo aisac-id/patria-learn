@@ -71,6 +71,7 @@ test("why it didn't work", () => {
   expect(seatNo("offline")).toContain("Check your connection");
   expect(planNo("slot-taken")).toContain("another session at that time");
   expect(planNo("full")).toContain("have a seat already");
-  expect(planNo("too-many")).toContain(String(limits.groupSessionsAhead));
+  expect(planNo("too-many")).toContain(`You have ${limits.groupSessionsAhead} group sessions ahead`);
+  expect(planNo("too-many", true)).toContain(`changed ${limits.groupMoves} times`);
   expect(planNo("signed-out")).toContain("signed out");
 });

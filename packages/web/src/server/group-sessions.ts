@@ -13,6 +13,7 @@ import { holdsTime } from "./availability";
 import { isPublished } from "./courses";
 import { db } from "./db";
 import { courses, groupSessionRsvps, groupSessions, members, mentorProfiles, mentorshipBookings, topics } from "./db/schema";
+import { tellSeats } from "./group-mail";
 import { isShown } from "./mentors";
 import { mentorOnly, NotAllowed, type Member } from "./permissions";
 import { saving } from "./writing";
@@ -92,12 +93,16 @@ async function ownOne(tx: Tx, member: Member, sessionId: number) {
   return found;
 }
 
-/** Changes one that hasn't started. "full": more people have a seat than there would be. */
-export async function changeGroupSession(member: Member, sessionId: number, input: unknown): Promise<{ ok: true } | No<"invalid" | "gone" | "changed" | "slot-taken" | "full">> {
+/**
+ * Changes one that hasn't started. "full": more people have a seat than there would be. "too-many": its time or link
+ * changed often enough while people had a seat. They hear about each time.
+ */
+export async function changeGroupSession(member: Member, sessionId: number, input: unknown): Promise<{ ok: true } | No<"invalid" | "gone" | "changed" | "slot-taken" | "full" | "too-many">> {
   mentorOnly(member);
   const { success, data } = written.safeParse(input);
   if (!success) return { ok: false, why: "invalid" };
-  return db().transaction(async (tx) => {
+  let moves = false;
+  const result = await db().transaction(async (tx): ReturnType<typeof changeGroupSession> => {
     const shown = await holdPage(tx, member);
     const found = await ownOne(tx, member, sessionId);
     if (!found || !shown) return { ok: false, why: "gone" };
@@ -106,10 +111,16 @@ export async function changeGroupSession(member: Member, sessionId: number, inpu
     if (found.revision !== data.revision || found.status !== "scheduled" || found.startsAt <= now) return { ok: false, why: "changed" };
     const why = await problemOf(tx, member, data, now, sessionId);
     if (why) return { ok: false, why };
-    if (data.capacity < (await tx.$count(groupSessionRsvps, and(eq(groupSessionRsvps.sessionId, sessionId), goes)))) return { ok: false, why: "full" };
-    await tx.update(groupSessions).set({ ...values(data), revision: found.revision + 1, updatedAt: now }).where(eq(groupSessions.id, sessionId));
+    const seats = await tx.$count(groupSessionRsvps, and(eq(groupSessionRsvps.sessionId, sessionId), goes));
+    if (data.capacity < seats) return { ok: false, why: "full" };
+    const differs = seats > 0 && (+data.startsAt !== +found.startsAt || +data.endsAt !== +found.endsAt || data.link !== found.meetingUrl);
+    if (differs && found.moves >= limits.groupMoves) return { ok: false, why: "too-many" };
+    await tx.update(groupSessions).set({ ...values(data), moves: found.moves + Number(differs), revision: found.revision + 1, updatedAt: now }).where(eq(groupSessions.id, sessionId));
+    moves = differs;
     return { ok: true };
   });
+  if (moves) tellSeats(sessionId, "changed");
+  return result;
 }
 
 const ending = z.discriminatedUnion("to", [
@@ -121,7 +132,8 @@ const ending = z.discriminatedUnion("to", [
 export async function endGroupSession(member: Member, sessionId: number, input: unknown): Promise<{ ok: true } | No<"invalid" | "gone" | "changed">> {
   const { success, data } = ending.safeParse(input);
   if (!success) return { ok: false, why: "invalid" };
-  return db().transaction(async (tx) => {
+  let isNew = false;
+  const result = await db().transaction(async (tx): ReturnType<typeof endGroupSession> => {
     const found = await ownOne(tx, member, sessionId);
     if (!found) return { ok: false, why: "gone" };
     if (found.lastSave === data.save) return { ok: true };
@@ -129,13 +141,17 @@ export async function endGroupSession(member: Member, sessionId: number, input: 
     const may = found.status === "scheduled" && (data.to === "cancelled" ? found.endsAt > now : found.startsAt <= now);
     if (found.revision !== data.revision || !may) return { ok: false, why: "changed" };
     await tx.update(groupSessions).set({ status: data.to, ...(data.to === "cancelled" && { cancelReason: data.reason }), revision: found.revision + 1, lastSave: data.save, updatedAt: now }).where(eq(groupSessions.id, sessionId));
+    isNew = true;
     return { ok: true };
   });
+  if (isNew && data.to === "cancelled") tellSeats(sessionId, "off");
+  return result;
 }
 
 /** Takes a seat until the session ends. Again is fine. "full": others were first. */
 export async function takeSeat(member: Member, sessionId: number): Promise<{ ok: true } | No<"gone" | "closed" | "full">> {
-  return db().transaction(async (tx) => {
+  let isFirst = false;
+  const result = await db().transaction(async (tx): ReturnType<typeof takeSeat> => {
     // Everyone who wants a seat waits here for each other, so the last one goes to exactly one of them.
     const [found] = await tx
       .select({ mentorId: groupSessions.mentorId, capacity: groupSessions.capacity, status: groupSessions.status, endsAt: groupSessions.endsAt })
@@ -147,12 +163,17 @@ export async function takeSeat(member: Member, sessionId: number): Promise<{ ok:
     if (!found) return { ok: false, why: "gone" };
     if (found.mentorId === member.id) throw new NotAllowed();
     if (found.status !== "scheduled" || found.endsAt <= new Date()) return { ok: false, why: "closed" };
-    const seats = await tx.select({ memberId: groupSessionRsvps.memberId }).from(groupSessionRsvps).where(and(eq(groupSessionRsvps.sessionId, sessionId), goes));
+    const all = await tx.select({ memberId: groupSessionRsvps.memberId, status: groupSessionRsvps.status }).from(groupSessionRsvps).where(eq(groupSessionRsvps.sessionId, sessionId));
+    const seats = all.filter(({ status }) => status === "going");
     if (seats.some(({ memberId }) => memberId === member.id)) return { ok: true };
     if (seats.length >= found.capacity) return { ok: false, why: "full" };
     await tx.insert(groupSessionRsvps).values({ sessionId, memberId: member.id }).onConflictDoUpdate({ target: [groupSessionRsvps.sessionId, groupSessionRsvps.memberId], set: { status: "going", createdAt: new Date() } });
+    isFirst = all.every(({ memberId }) => memberId !== member.id);
     return { ok: true };
   });
+  // Not again for who gave theirs up and took one once more: pressing on and on would send as many mails.
+  if (isFirst) tellSeats(sessionId, "seat", member.id);
+  return result;
 }
 
 /** Gives a seat up, for someone else. Fine without one. "closed" once the session is over or called off: who was there stays as it was. */

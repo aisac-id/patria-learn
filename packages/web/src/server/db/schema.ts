@@ -534,6 +534,8 @@ export const groupSessions = pgTable(
     /** The link to the call: an http or https address. Never in what everyone reads. */
     meetingUrl: text("meeting_url").notNull(),
     status: text({ enum: groupSessionStates }).notNull().default("scheduled"),
+    /** How often its time or its link changed while someone had a seat. */
+    moves: integer().notNull().default(0),
     cancelReason: text("cancel_reason").notNull().default(""),
     ...saved,
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

@@ -64,6 +64,8 @@ export const limits = {
   groupSeats: 500,
   groupDaysAhead: 180,
   groupSessionsAhead: 20,
+  /** How often its time or link can change once someone has a seat. Each time all of them get a mail. */
+  groupMoves: 5,
   /** What a reader asks under a lesson, and what its author answers. Plain text, for everyone. */
   question: 1000,
   questionAnswer: 3000,

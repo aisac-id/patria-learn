@@ -85,8 +85,8 @@ export default async function PrivacyPage() {
         </Text>
         {mailServer && (
           <Text>
-            We send you a mail when someone asks you for a session, or when the other person confirms, declines, moves or cancels one, and we remind you a day and an hour before one starts. A mail says who, when, and the link to the
-            call once it is confirmed, but nothing else that either of you wrote. We send no other mail, and in your settings you can say that you want none of it.
+            We send you a mail when someone asks you for a session, or when the other person confirms, declines, moves or cancels one, and we remind you a day and an hour before one starts. You also get one when you take a seat in a group session, and when its mentor changes the time or the link, or calls it off. A mail says who, when, and the link to the
+            call once it is confirmed, and the title of a group session, but nothing else that anyone wrote. We send no other mail, and in your settings you can say that you want none of it.
           </Text>
         )}
         <Text>

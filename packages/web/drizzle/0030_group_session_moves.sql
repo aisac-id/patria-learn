@@ -1,0 +1,1 @@
+ALTER TABLE "group_sessions" ADD COLUMN "moves" integer DEFAULT 0 NOT NULL;

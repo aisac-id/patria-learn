@@ -24,6 +24,14 @@
 
 Nobody sees an email address. When an admin suspends the mentor's page, or the mentor loses the role, nobody finds the session any more or takes a seat. Who has one still sees it, and its mentor can still call it off.
 
+## Mail
+
+- With a mail server in the settings, whoever takes a seat gets a mail with the time and the link. Taking one again after giving it up sends nothing: pressing on and on would send as many mails.
+- Everyone with a seat gets one when the time or the link changes, and when the session is called off. The mentor sees only names, so they couldn't tell them.
+- The time and the link can change 5 times once someone has a seat, so nobody's inbox is filled. The site counts it in `moves`.
+- A mail holds the title, the mentor's name, the time and the link. The reader chose this session, so its title may be in it. What else the mentor wrote stays on the site.
+- They go out one after the other, once the page has its answer. The ones that are left when the app stops at that moment aren't sent. "My sessions" always has the truth.
+
 ## The mentor's time
 
 - A group session and a booking of the same mentor can't overlap. Planning one is refused while another session holds that time, and its time isn't offered for booking. Both lock the mentor's page first, so neither slips past the other.
@@ -48,3 +56,4 @@ Nothing leads out of the last two. A mentor changes what it is about, when it is
 | Length | 30, 45, 60, 90, 120 or 180 minutes |
 | How far ahead | 180 days |
 | Group sessions of one mentor that are ahead | 20 |
+| Changes of the time or the link once someone has a seat | 5 |

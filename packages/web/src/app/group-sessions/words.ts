@@ -46,12 +46,13 @@ export function seatNo(why: Why) {
       return changeNo(why);
   }
 }
-/** Why a session of one's own wasn't planned or changed. */
-export function planNo(why: Why) {
+/** Why a session of one's own wasn't planned, changed or called off. `changing`: it was planned before. */
+export function planNo(why: Why, changing = false) {
   switch (why) {
     case "slot-taken":
       return "Not saved. You have another session at that time. Pick a different one.";
     case "too-many":
+      if (changing) return `Not saved. The time or the link of this session changed ${limits.groupMoves} times while people had a seat, and that is the most. You can call it off and plan a new one.`;
       return `Not saved. You have ${limits.groupSessionsAhead} group sessions ahead, and that is the most.`;
     case "full":
       return "Not saved. More people than that have a seat already.";
