@@ -52,7 +52,7 @@ The constraint needs `btree_gist`. It comes with Postgres, and the owner of a da
 
 ## The link, the calendar and the mail
 
-- **The link to the call** is any address that `safeLink` allows. The site makes no calls itself. Only the student and the mentor see it, and the student only once it is confirmed.
+- **The link to the call** is a web address, `http` or `https`, and nothing else: an email address isn't one. The site makes no calls itself. Only the student and the mentor see it, and the student only once it is confirmed.
 - **The calendar file** follows RFC 5545, so every calendar opens it. Only a confirmed booking has one, and any other answers 404: the file holds the link, which a student may not see before that. It holds the time, the names, the purpose and the link. It holds no email address, so it has no organiser or guest list: calendars know those by their address.
 - **Mail** goes through any SMTP server, by settings: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`. Without them the site works the same and sends nothing, so a page never says that a mail was sent. A mail goes out after the booking is stored. When it fails, the booking stands, and the server notes that it failed, without an address or a word of the booking.
 

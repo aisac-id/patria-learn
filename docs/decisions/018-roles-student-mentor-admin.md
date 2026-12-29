@@ -20,7 +20,7 @@ This changes [decision 4](004-publish-without-approval.md): the approval is now 
 2. It is `pending` until an admin approves or declines it, with a note if they want. A member has one pending application at most.
 3. **Approved:** the application and the role change in one transaction. **Declined:** the student reads the note and can apply again.
 
-An admin can also give the role without an application, and take it away.
+An admin can also give the role without an application, and take it away. Giving it approves the application that still waits, if there is one, so none stands in the list for someone who is a mentor already. Someone who lost the role can apply again.
 
 **Taking the role away** closes the writing pages and stops new bookings at once. It takes nothing off by itself:
 

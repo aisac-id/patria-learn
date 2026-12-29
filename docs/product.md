@@ -39,7 +39,7 @@ The features and their order are in [progress.md](progress.md).
 - A page for each mentor, and a list of mentors to filter by topic.
 - Sessions of one mentor and one student: the mentor's availability, booking a slot, confirming, cancelling, a file for the calendar, and mail when the server has a mail server.
 - On a course's page: what a reader will learn.
-- For students: saved courses, the lessons they finished, and notes only they can read.
+- For students: saved courses, the lessons they finished, and notes and bookmarks that only they can see.
 
 The features and their order are M8 to M10 in [progress.md](progress.md). [Decision 19](decisions/019-mentorship-booking.md) says how booking works.
 
@@ -87,4 +87,5 @@ Use these words on screen, in code and in docs. Don't use the ones on the right.
 | Purpose | What a student wants to talk about in a session | Agenda, topic |
 | Availability | The hours a mentor gives each week, and the days that differ | Schedule, calendar |
 | Slot | One free time that can be booked | Appointment, opening |
+| Bookmark | A mark that a member puts on a lesson, to find it again. Only they see it | Marked lesson, favorite |
 | Kit | `packages/platform-kit`, the folder that holds the whole look | Design system, UI library |

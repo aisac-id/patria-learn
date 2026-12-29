@@ -193,4 +193,4 @@ Issues 35 to 39, 41 to 45 and 47 ask for more. Each gets a line here when [produ
 
 - [ ] **C1** What a reader will learn, on the course page (issue 29)
 - [ ] **C2** Saved courses, and the lessons a student finished (issue 40)
-- [ ] **C3** A student's own notes and marked lessons (issue 46)
+- [ ] **C3** A student's own notes and bookmarks (issue 46)
