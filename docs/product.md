@@ -36,7 +36,7 @@ The features and their order are in [progress.md](progress.md).
 - Roles: student, mentor and admin, and a way to ask to become a mentor.
 - A page for each mentor, and a list of mentors to filter by topic. A new mentor sees what is left to do before a student can book them.
 - Sessions of one mentor and one student: the mentor's availability and the most sessions they take in a day and in a week, what they offer, such as a code review of 30 minutes, booking a slot, confirming, moving it to another time, cancelling, a file for the calendar, and mail when the server has a mail server, with a reminder a day and an hour before. After the call the mentor can write down what they talked about, for both, and the student can write a review that stands on the mentor's page. A mentor can say that a student didn't come, and who misses sessions again and again has to wait a few days before asking for another. Under a lesson, a reader can go straight to a session about it with its author, when they are a mentor who is open.
-- Assignments: a mentor gives the readers of a course something small to build, after a chapter or at the end. Everyone can read them.
+- Assignments: a mentor gives the readers of a course something small to build, after a chapter or at the end. Everyone can read them, and a member can hand in a link to what they made. The mentor says whether it is done, and what to do next.
 - Group sessions: a mentor explains something live, and whoever takes a seat first can come. With a mail server they hear when they have one, and when the time changes or it is called off.
 - On a course's page: what a reader will learn.
 - For students: one page that says what to go on with, which sessions are next, and which courses and mentors fit the topics they picked. Saved courses and mentors, the lessons they finished, and notes only they can read. With a mail server they can hear when a mentor has free times again.
@@ -61,6 +61,7 @@ We add one of these when two people ask for it.
 5. The interface is in English. Authors can write in any language.
 6. There are limits, so one member can't fill the server. All numbers are in `packages/web/src/limits.ts`, and the forms and the server both read them: 50 courses per member, 30 chapters, 100 lessons and 20 assignments per course, 10 MB per picture, 20 MB per file, and 100 MB of pictures and files per member.
 7. A session is between two people. Only they see what it is about, its link and its notes. What a student says in a review is for everyone. A group session is for everyone to read about, and its link is only for who has a seat.
+8. Work that a student hands in, and what the author of the course says about it, is between the two of them. Nobody else sees it, also not an admin.
 
 ## One name for each thing
 
@@ -93,6 +94,8 @@ Use these words on screen, in code and in docs. Don't use the ones on the right.
 | Review | What a student says about a completed session, for everyone | Rating, testimonial, feedback |
 | Question | What a reader asks the author under a lesson, with their one answer | Comment, thread, discussion |
 | Assignment | Something small to build, that belongs to a course. On its page the list is called "Practice" | Exercise, homework, quiz, project |
+| Work | What a member hands in for an assignment: a link, and a few words. In the code: a submission | Submission, solution, answer |
+| Feedback | What the author of the course says about work, and whether it is done | Grade, score, review |
 | Session type | One of the things a mentor offers, with its length: "Code review, 30 minutes". On the site: "What I offer" | Service, product, package |
 | Availability | The hours a mentor gives each week, and the days that differ | Schedule, calendar |
 | Slot | One free time that can be booked | Appointment, opening |

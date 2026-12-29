@@ -130,7 +130,7 @@ describe("where it comes", () => {
   test("a chapter that is deleted leaves it at the end of the course", async () => {
     await addAssignment(ana, 1, input({ chapter: 1 }));
     await db.delete(chapters).where(eq(chapters.id, 1));
-    expect(await myAssignments(ana, 1)).toEqual([{ id: 1, title: "A page of cards", chapter: null }]);
+    expect(await myAssignments(ana, 1)).toEqual([{ id: 1, title: "A page of cards", chapter: null, handedIn: 0 }]);
   });
 });
 

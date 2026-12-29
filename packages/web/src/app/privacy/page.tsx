@@ -80,6 +80,10 @@ export default async function PrivacyPage() {
           both under the lesson, also without an account, with your name. The author or an admin can hide it.
         </Text>
         <Text>
+          If you hand in work for an assignment, we keep the link, what you say about it, when you sent it, and what the author of the course says back. Only the two of you can
+          read that, not other members or the admins. You can take it back, and then all of it is deleted.
+        </Text>
+        <Text>
           If you take a seat in a group session, we keep that, and when you took it. Its mentor sees your name, nobody else does, and other people only see how many seats
           are left. If you give it up, the mentor doesn't see your name any more. A group session that you plan can be read by everyone, but its link only by who has a seat.
         </Text>
@@ -115,7 +119,7 @@ export default async function PrivacyPage() {
         <BulletList
           items={[
             "While you sign in, a cookie lives for a few minutes. After that, one keeps you signed in for 30 days, or until you sign out.",
-            "While you write a course or an assignment, a note, your page as a mentor, a request for a session, what you talked about in one, a group session you plan, or a question or an answer under a lesson, text that isn't saved yet is also kept in that browser tab. Signing out or closing the tab clears it.",
+            "While you write a course or an assignment, a note, your page as a mentor, a request for a session, what you talked about in one, a group session you plan, a question or an answer under a lesson, or work you hand in or give feedback on, text that isn't saved yet is also kept in that browser tab. Signing out or closing the tab clears it.",
             "When you switch between light and dark, your browser remembers which one you chose. It isn't sent to us.",
             "The catalog remembers whether you chose covers or a list. Your browser also remembers the last lesson you opened, so the catalog can offer to go on there. Neither is sent to us.",
           ]}
@@ -179,7 +183,7 @@ export default async function PrivacyPage() {
         <Text>
           You can delete a course yourself, in My courses, and your whole account in your <TextLink href="/settings">settings</TextLink>. That takes away at once, and for good: your account, your sign-ins on every
           device, your courses, your pictures and files, what you sent to become a mentor, your page and your hours as a mentor, your sessions and what was said about them, your group sessions and seats, what you
-          asked under lessons, what you wrote about yourself, which courses and mentors you saved, which lessons you finished or bookmarked, and your notes. You can also ask us to do it.
+          asked under lessons, the work you handed in, what you wrote about yourself, which courses and mentors you saved, which lessons you finished or bookmarked, and your notes. You can also ask us to do it.
         </Text>
         <Text>
           Copies stay in the backups for about 30 days. If we have to bring back a backup from before you asked us, we delete your things again. When you deleted your account yourself, we can&rsquo;t know that any more: sign

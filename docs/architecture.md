@@ -135,6 +135,7 @@ Then:
 | `lesson_notes` | What a member wrote for themselves under a lesson, and whether they bookmarked it. Only they see it. An emptied one keeps its row, without the words, so a second tab notices. Goes with the lesson or the member | Built |
 | `lesson_questions` | What readers asked under a lesson (`author_id` is who asked), the author's answer, and whether it was hidden, and by an admin. Goes with the lesson, or with who asked | Built |
 | `course_assignments` | Something small to build, for readers of a course: its title, its text and its place among the others. Goes with the course. When the chapter it comes after is deleted, it comes at the end. [Decision 22](decisions/022-assignments.md) | Built |
+| `assignment_submissions` | What a member handed in for an assignment, at most one each: the link, their words, whether it waits, is done or not yet, and the author's feedback. Goes with the assignment or the member | Built |
 | `mentor_profiles`, `mentor_topics` | A mentor's page: headline, about, languages, time zone, topics, how long a session is, the pause, the shortest notice and how far ahead, whether they are open, their usual link to the call and note for students, and whether an admin suspended it. There is a row from the first time they save it. Goes with the member | Built |
 | `mentor_availability`, `mentor_availability_overrides` | The hours a mentor gives each week in their own time zone, and the days that differ: a row for each range, or one that says it is a day off. Only the mentor sees them. Every save replaces them. Goes with their page | Built |
 | `mentor_session_types` | What a mentor offers: name, length, what they do in it, what a student should write or bring, the order, and whether students can pick it. Everyone sees the ones that can be picked. Goes with their page. Deleting one leaves the sessions that were booked for it | Built |
@@ -173,6 +174,8 @@ State: courses are built. A public page reads only published courses, a mentor o
 | Edit the topic list | No | No | No | No | Yes |
 | Read an assignment of a published course | Yes | Yes | Yes | Yes | Yes |
 | Write, change or delete one | No | No | Yes | No | No |
+| Hand in work for one, and take it back | No | Yes | No | Yes | Yes |
+| Read that work, and give feedback on it | No | Read their own | Yes | Read their own | Read their own |
 
 | Roles | Visitor | Student | Mentor | Admin |
 |---|---|---|---|---|
@@ -223,7 +226,7 @@ Three rules the tables can't show:
 | `/api/health` | The running version, and whether it reaches its database and image storage. Answers 503 when it doesn't | Built |
 | `/courses/12-intro-to-git` | Course | Built |
 | `/courses/12-intro-to-git/34-your-first-commit` | Lesson | Built |
-| `/courses/12-intro-to-git/assignments/5-a-first-repository` | An assignment of a published course, for everyone. Its author gets a link to change it. It works without JavaScript | Built |
+| `/courses/12-intro-to-git/assignments/5-a-first-repository` | An assignment of a published course, for everyone. A member hands in work here, and reads the feedback on it. Its author gets a link to change it. Reading works without JavaScript | Built |
 | `/my-courses` | A mentor's courses, the last changed first. `?show=` keeps one state: `draft`, `published`, `unpublished` or `taken-off`. Nobody signed in goes to `/sign-in` first. A member who isn't a mentor gets status 403, or, when they once wrote something, that list with only the buttons to unpublish and delete | Built |
 | `/admin` | Newest courses, the ones an admin took off, and the topic list. `?q=` searches the newest courses by title or author. A member who isn't an admin gets status 403 | Built |
 | `/api/admin/…` | What the admin page sends: `courses/<id>/taken-off` (PUT takes off, DELETE lets its author publish it again), `topics` (POST adds), `topics/<id>` (PUT renames), `topics/<id>/hidden` (PUT hides, DELETE shows). Admins only, and only from this site | Built |
@@ -239,6 +242,8 @@ Three rules the tables can't show:
 | `/api/auth/callback/google` | Where Google sends people back to after signing in. Nothing else under `/api/auth` is open | Built |
 | `/api/my-courses`, `…/12`, `…/12/34`, `…/12/cover`, `…/12/published` | Make, save, save the cover, delete, publish and unpublish. Only for the site's own pages | Built |
 | `/api/my-courses/12/assignments`, `/api/assignments/5` | The author of the course adds an assignment (POST), changes it (PUT) or deletes it (DELETE). Anyone else gets 403, or 404 when they are a mentor | Built |
+| `/api/assignments/5/work` | A member hands in a link (PUT) or takes it back (DELETE). 404 when the course isn't published, and 409 when its author doesn't look at work now, or answered meanwhile | Built |
+| `/api/work/6` | The author's feedback on it (PUT). 404 for any other mentor | Built |
 | `/onboarding?next=` | What a new member is asked: time zone, learning or teaching, topics. Every sign-in comes here first, and whoever answered or skipped it goes on to `next` at once. Members only. Hidden from search engines | Built |
 | `/api/onboarding` | Keeps those answers (POST), or that they were skipped. Members only, and only from this site | Built |
 | `/settings` | What a member sets for themselves: time zone, topics, who they are for a mentor, and whether they want mail. Their account is deleted here too. Members only. Hidden from search engines | Built |
@@ -253,6 +258,7 @@ Three rules the tables can't show:
 | `/my-learning` | A member's own page. The saved courses they are in the middle of, 3 at most, with the next lesson. Their next 3 sessions, booked ones and seats in a group together (`server/learning-hub.ts`). Their other saved courses, the last saved or read first, 20 more with each `?more=`, and saved mentors. Then up to 4 courses and 4 open mentors they don't know yet, from the topics they picked, or the newest when they picked none. What isn't published or shown any more is left out. Members only: nobody signed in goes to `/sign-in` first. Hidden from search engines | Built |
 | `/my-learning/notes` | A member's notes and bookmarks, the last one first, with a search (`?q=`), one course (`?course=`) or only bookmarks (`?only=bookmarks`), and 20 more with each `?more=`. A lesson that readers don't see is left out. Members only | Built |
 | `/my-learning/questions` | What a member asked under lessons, with the answers, the latest first, and 10 more with each `?more=`. Members only | Built |
+| `/my-learning/work` | What a member handed in, with the feedback on it, what happened last on top, and 10 more with each `?more=`. Members only | Built |
 | `/api/lessons/34/questions` | Asks the author of a lesson that readers see (POST). Members only, and only from this site. 409 when nobody answers there, or when they asked too much | Built |
 | `/api/questions/56` | Takes back a question of one's own that isn't answered (DELETE) | Built |
 | `/api/questions/56/answer` | The author's answer, or a better one (PUT). Anyone else gets 403 | Built |
@@ -263,7 +269,7 @@ Three rules the tables can't show:
 | `/api/my-learning/lessons/34/note` | Saves a member's own note under a lesson of a published course (PUT), with the `revision` it started from. Members only, and only from this site. Any other lesson answers 404 | Built |
 | `/api/my-learning/lessons/34/bookmarked` | Bookmarks a lesson of a published course (PUT) or takes that back (DELETE). Members only, and only from this site. Any other lesson answers 404 | Built |
 | `/mentors` | The mentors who saved their page: who is open first, and of those the newest page. `?topic=`, `?q=`, `?only=open` and `?page=`, and it works without JavaScript | Built |
-| `/mentors/<id>` | A mentor's page: about them, their courses, what students said about their sessions, and booking a session, with `?course=&lesson=` about one lesson of theirs. The id is the member's, as in `?author=`. 404 until they saved it, while it is suspended, and without the role | Built |
+| `/mentors/<id>` | A mentor's page: about them, their courses, what students said about their sessions, and booking a session, with `?course=&lesson=` about one lesson of theirs, or `?work=5` about what was handed in for that assignment. The id is the member's, as in `?author=`. 404 until they saved it, while it is suspended, and without the role | Built |
 | `/sessions` | The group sessions that are ahead, the next first, 20 more with each `?more=`. `?topic=`, `?mentor=` and `?course=` keep some. Linked from `/mentors`, and it works without JavaScript | Built |
 | `/sessions/7-reading-a-plan` | A group session: what it is about, when, its mentor, topic and course, and how many seats are left. A member takes a seat here or gives it up, and with one the link to the call is here. 404 for everyone else while the mentor's page isn't shown | Built |
 | `/my-mentorship/profile` | A mentor edits their page. Only the button saves it, because everyone reads it. Nobody signed in goes to `/sign-in` first, and a member who isn't a mentor gets status 403 | Built |

@@ -17,8 +17,8 @@ const plain = (most: number) => z.string().transform(cleanText).pipe(z.string().
 const question = z.object({ text: plain(limits.question) });
 const reply = z.object({ answer: plain(limits.questionAnswer) });
 
-/** Whether the course's author answers: a mentor, whose page an admin didn't suspend. They don't need a page. */
-const isAnswered = sql<boolean>`exists (select from ${members} left join ${mentorProfiles} on ${mentorProfiles.memberId} = ${members.id} where ${members.id} = ${courses.authorId} and ${members.role} = 'mentor' and ${mentorProfiles.suspendedAt} is null)`;
+/** Whether the course's author answers questions and looks at work: a mentor, whose page an admin didn't suspend. They don't need a page. */
+export const isAnswered = sql<boolean>`exists (select from ${members} left join ${mentorProfiles} on ${mentorProfiles.memberId} = ${members.id} where ${members.id} = ${courses.authorId} and ${members.role} = 'mentor' and ${mentorProfiles.suspendedAt} is null)`;
 /** Only what readers see. */
 const isRead = and(isPublished, hasWords);
 const isPublic = and(isNotNull(lessonQuestions.answeredAt), isNull(lessonQuestions.hiddenAt));

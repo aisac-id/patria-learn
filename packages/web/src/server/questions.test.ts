@@ -189,7 +189,7 @@ describe("reading", () => {
     await hideQuestion(ana, hidden, true);
     expect((await questionsFor(ana)).questions.map(({ text }) => text)).toEqual(["First", "Second", "Hidden", "Answered"]);
     expect([await waitingQuestions(ana), await waitingQuestions(budi), await waitingQuestions(wulan)]).toEqual([2, 1, 0]);
-    expect(await waitingFor(ana)).toEqual({ sessions: 0, questions: 2 });
+    expect(await waitingFor(ana)).toEqual({ sessions: 0, questions: 2, work: 0 });
     for (const who of [undefined, wulan, sari]) await expect(questionsFor(who)).rejects.toThrow(NotAllowed);
     expect((await questionsBy(wulan)).questions.map(({ text }) => text)).toEqual(["For Budi", "Second", "First", "Hidden", "Answered"]);
     expect((await questionsBy(tono)).total).toBe(0);

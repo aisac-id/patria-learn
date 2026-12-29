@@ -15,6 +15,7 @@ import { myGroupSessions, seatsOf, upcomingGroupSessions } from "../server/group
 import { assignmentsOf } from "../server/assignments";
 import { questionsFor } from "../server/questions";
 import { savedMentorsOf } from "../server/saved-mentors";
+import { workFor } from "../server/work";
 import { reviewsOf } from "../server/reviews";
 import { myCourses } from "../server/writing";
 import { clockAt, dateAt, knownZone } from "../time-zone";
@@ -150,4 +151,8 @@ test("the admin sees what was taken off", async () => {
 test("Rina's course has something to build after its first chapter and at its end", async () => {
   const grid = (await myCourses(rina)).find(({ title }) => title === "Responsive layouts with CSS Grid")!;
   expect((await assignmentsOf(grid.id)).map(({ title, chapter }) => [title, chapter?.title])).toEqual([["A page of cards", "The grid"], ["A layout without media queries", undefined]]);
+});
+
+test("Nanda's work waits for Rina, and Wulan has something to change", async () => {
+  expect((await workFor(rina)).work.map(({ student, state, feedback, open }) => [student.name, state, feedback !== null, open])).toEqual([["Nanda", "submitted", false, true], ["Wulan", "needs_revision", true, true]]);
 });

@@ -1,7 +1,7 @@
 import { eq, ne, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { useTestDatabase } from "../server/db/for-tests";
-import { accounts, chapters, courses, groupSessionRsvps, groupSessions, images, lessonQuestions, lessons, members, finishedLessons, lessonNotes, memberInterests, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, savedCourses, savedMentors, sessions, studentProfiles, topics, verifications } from "../server/db/schema";
+import { accounts, assignmentSubmissions, chapters, courseAssignments, courses, groupSessionRsvps, groupSessions, images, lessonQuestions, lessons, members, finishedLessons, lessonNotes, memberInterests, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, savedCourses, savedMentors, sessions, studentProfiles, topics, verifications } from "../server/db/schema";
 import { startTestStorage } from "../server/storage-for-tests";
 import { forgetMember } from "./forget-member";
 
@@ -220,6 +220,19 @@ test("what they asked under lessons goes with them, and what others asked under 
   expect(await forgetMember("ana@example.com")).toContain("Questions under lessons: 1");
   await forgetMember("ana@example.com", "--yes");
   expect((await db.select().from(lessonQuestions)).map(({ askerId }) => askerId)).toEqual(["cita"]);
+});
+
+test("the work they handed in goes with them, and what others handed in for the same assignment stays", async () => {
+  await db.insert(members).values({ id: "cita", name: "Cita", email: "cita@example.com" });
+  const [course] = await db.insert(courses).values({ title: "Grid", level: "Beginner", topicId: 1, authorId: "budi", authorName: "Budi", status: "published", publishedAt: new Date() }).returning();
+  const [assignment] = await db.insert(courseAssignments).values({ courseId: course!.id, title: "Cards", instructions: "Build one.", position: 0 }).returning();
+  await db.insert(assignmentSubmissions).values(["ana", "cita"].map((studentId) => ({ assignmentId: assignment!.id, studentId, link: "https://example.org" })));
+  expect(await forgetMember("ana@example.com")).toContain("Work handed in: 1");
+  await forgetMember("ana@example.com", "--yes");
+  expect((await db.select().from(assignmentSubmissions)).map(({ studentId }) => studentId)).toEqual(["cita"]);
+  // The mentor's course goes with the mentor, and with it what was handed in for it.
+  await forgetMember("budi@example.com", "--yes");
+  expect(await db.select().from(assignmentSubmissions)).toEqual([]);
 });
 
 test("their group sessions and seats go with them, and those of others stay", async () => {

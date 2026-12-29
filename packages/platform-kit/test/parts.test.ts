@@ -32,6 +32,7 @@ import { SearchBox } from "../src/parts/search-box";
 import { QuickFilter } from "../src/parts/quick-filter";
 import { SessionRows, type SessionRow } from "../src/parts/session-rows";
 import { QuestionRows } from "../src/parts/question-rows";
+import { WorkRows } from "../src/parts/work-rows";
 import { AssignmentHeader } from "../src/parts/assignment-header";
 import { GroupSessionHeader } from "../src/parts/group-session-header";
 import { GroupSessionRows } from "../src/parts/group-session-rows";
@@ -363,6 +364,18 @@ test("an assignment says where it belongs, and what somebody typed stays text", 
   expect(text(plain)).toBe("A cardCourseCSS GridAuthorRinaPlaceAt the end of the courseBuild one.\n&lt;b&gt;Small&lt;/b&gt;");
   expect(plain).toContain("whitespace-pre-line");
   expect(plain).toContain('href="/courses/1"');
+});
+
+test("handed-in work says its state in words, and its link gets nothing from this site", () => {
+  const row = { id: 1, title: "A card", state: "waiting" as const, when: "Handed in just now", link: { href: "https://example.org/a", label: "example.org/a" } };
+  const draw = (more: object = {}) => html(h(WorkRows, { label: "My work", rows: [{ ...row, ...more }] }));
+  expect(text(draw())).toBe("A cardWaiting for feedbackHanded in just nowexample.org/a (opens in a new tab)");
+  expect(draw()).toContain('target="_blank" rel="noopener noreferrer nofollow ugc"');
+  expect(["reviewed", "needs-changes"].map((state) => /Done|Not done yet/.exec(text(draw({ state })))?.[0])).toEqual(["Done", "Not done yet"]);
+  const full = draw({ about: { title: "Grid" }, notes: { label: "What you said", text: "<b>Hm</b>" }, feedback: { label: "Rina", when: "1 day ago", text: "Good.\nGo on." }, actions: h("button", null, "Take back") });
+  expect(text(full)).toContain("What you said&lt;b&gt;Hm&lt;/b&gt;Rina1 day agoGood.\nGo on.Take back");
+  expect(full).toContain('role="group" aria-label="A card, Handed in just now"');
+  expect(html(h(WorkRows, { label: "My work", rows: [] }))).toBe("");
 });
 
 test("every state of a session has a word of its own", () => {

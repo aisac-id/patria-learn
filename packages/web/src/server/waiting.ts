@@ -2,9 +2,10 @@
 import { waitingRequests } from "./booking-states";
 import type { Member } from "./permissions";
 import { waitingQuestions } from "./questions";
+import { waitingWork } from "./work";
 
 export async function waitingFor(member: Member, now = new Date()) {
-  const [sessions, questions] = await Promise.all([waitingRequests(member, now), waitingQuestions(member)]);
-  return { sessions, questions };
+  const [sessions, questions, work] = await Promise.all([waitingRequests(member, now), waitingQuestions(member), waitingWork(member)]);
+  return { sessions, questions, work };
 }
 export type Waiting = Awaited<ReturnType<typeof waitingFor>>;

@@ -1,4 +1,4 @@
-import { linkClasses } from "#lib/lesson-classes";
+import { NewTabLink } from "#lib/new-tab-link";
 
 export type ApplicationTextProps = {
   headline: string;
@@ -33,11 +33,7 @@ export function ApplicationText({ headline, bio, expertise, link }: ApplicationT
           <div className="flex min-w-0 flex-col gap-0.5">
             <dt className="text-meta text-muted-foreground">Work</dt>
             <dd className="wrap-anywhere">
-              {/* Anyone can write any address here, so it gets nothing from this site: no window to steer, and no word for search engines. */}
-              <a href={link.href} target="_blank" rel="noopener noreferrer nofollow ugc" className={linkClasses}>
-                {link.label}
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
+              <NewTabLink {...link} />
             </dd>
           </div>
         )}

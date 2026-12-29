@@ -577,6 +577,15 @@ INSERT INTO course_assignments (course_id, chapter_id, title, instructions, posi
     (NULL, 'A layout without media queries', E'Take a page you like and draw its parts on paper. Then build it with named areas.\n\nIt is done when it works on a phone and on a wide screen, and your CSS has no media query.', 1)
   ) AS made (chapter, title, instructions, position)
   JOIN courses ON courses.title = 'Responsive layouts with CSS Grid';
+-- Wulan has something to change, and Nanda waits for an answer.
+INSERT INTO assignment_submissions (assignment_id, student_id, submission_url, notes, status, mentor_feedback, reviewed_at, revision, created_at, updated_at)
+  SELECT course_assignments.id, members.id, handed.link, handed.notes, handed.status, handed.feedback, CASE WHEN handed.feedback IS NOT NULL THEN now() - handed.ago + interval '1 day' END, CASE WHEN handed.feedback IS NULL THEN 1 ELSE 2 END, now() - handed.ago, now() - handed.ago
+  FROM (VALUES
+    ('Wulan', 'https://example.org/wulan/cards', E'The wide card pushes the others out.\nIs there a way around that?', 'needs_revision', E'The space between the cards is right, and the titles are clear.\n\nGive the wide card grid-column: span 2, then the others move by themselves. Send it again when you tried that.', interval '4 days'),
+    ('Nanda', 'https://example.org/nanda/cards', '', 'submitted', NULL, interval '6 hours')
+  ) AS handed (name, link, notes, status, feedback, ago)
+  JOIN members ON members.name = handed.name AND members.id LIKE 'sample-%'
+  JOIN course_assignments ON course_assignments.title = 'A page of cards';
 
 -- When its author last changed it, which orders "My courses".
 UPDATE courses SET created_at = now() - interval '5 days', updated_at = now() - interval '2 hours' WHERE title = 'Animation with CSS';

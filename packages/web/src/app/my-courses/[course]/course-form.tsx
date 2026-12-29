@@ -450,7 +450,7 @@ export function CourseForm({ memberId, author, course, topics }: { memberId: str
             <ConfirmDialog
               trigger={{ label: "Delete course", variant: "destructive" }}
               title={`Delete “${name}”?`}
-              description="The course, its chapters and all its lessons are deleted. This can't be undone."
+              description="The course is deleted with its chapters, lessons and assignments, and with what students handed in. This can't be undone."
               confirmLabel="Delete course"
               busyLabel="Deleting"
               tone="danger"

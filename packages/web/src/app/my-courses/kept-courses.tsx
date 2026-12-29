@@ -40,7 +40,7 @@ export function KeptActions({ id, title, published, last }: { id: number; title:
       <ConfirmDialog
         trigger={{ label: "Delete", variant: "destructive", size: "sm" }}
         title={`Delete “${title}”?`}
-        description="The course, its chapters and all its lessons are deleted. This can't be undone."
+        description="The course is deleted with its chapters, lessons and assignments, and with what students handed in. This can't be undone."
         confirmLabel="Delete course"
         busyLabel="Deleting"
         tone="danger"

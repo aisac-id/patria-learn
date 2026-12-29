@@ -79,6 +79,9 @@ export const limits = {
   assignmentsPerCourse: 20,
   assignmentTitle: 100,
   assignmentText: 5000,
+  /** What a student says about work they hand in, and what its mentor says about it. */
+  workNotes: 1000,
+  workFeedback: 3000,
   /** What a student writes about a session, for everyone. */
   review: 1000,
   /** Topics a member wants to learn about. */

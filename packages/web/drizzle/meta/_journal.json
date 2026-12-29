@@ -232,6 +232,13 @@
       "when": 1798531642440,
       "tag": "0032_course_assignments",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798532191606,
+      "tag": "0033_assignment_submissions",
+      "breakpoints": true
     }
   ]
 }

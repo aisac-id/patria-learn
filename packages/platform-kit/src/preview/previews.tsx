@@ -40,6 +40,7 @@ import { AssignmentHeader } from "#parts/assignment-header";
 import { GroupSessionHeader } from "#parts/group-session-header";
 import { GroupSessionRows } from "#parts/group-session-rows";
 import { ReviewRows } from "#parts/review-rows";
+import { WorkRows } from "#parts/work-rows";
 import { ApplicationText } from "#parts/application-text";
 import { MyCourseRows } from "#parts/my-course-rows";
 import { CourseSketch, CourseSketchRow } from "#parts/course-sketch";
@@ -723,6 +724,28 @@ export const previews: Record<string, ComponentType> = {
           rows={[
             { id: 1, name: "Wulan", when: "2 days ago", text: "Can one area have two cards?", about: { title: "Named areas", href: HERE }, state: "waiting", actions: <><Button size="sm" variant="primary">Answer</Button><Button size="sm">Hide</Button></> },
             { id: 2, name: LONG, when: "3 days ago", text: LONG, about: { title: LONG, href: HERE }, answer: { name: LONG, when: "2 days ago", text: LONG }, state: "hidden", actions: <Button size="sm">Show again</Button> },
+          ]}
+        />
+      </Stack>
+    );
+  },
+
+  "work-rows": () => {
+    const named = useNamed();
+    return (
+      <Stack gap="xl">
+        <WorkRows
+          label={named("My work")}
+          rows={[
+            { id: 1, title: "A page of cards", about: { title: "Responsive layouts with CSS Grid", href: HERE }, state: "needs-changes", when: "Handed in 3 days ago", link: { href: "https://example.org/cards", label: "example.org/cards" }, notes: { label: "What you said", text: "The wide card was hard.\nIs there a shorter way?" }, feedback: { label: "Rina Putri", when: "2 days ago", text: "The gaps are right.\n\nTry span 2 for the wide card, then hand it in again." }, actions: <><Button size="sm">Hand in again</Button><Button size="sm">Take back</Button></> },
+            { id: 2, title: "A first repository", about: { title: "Intro to Git" }, state: "reviewed", when: "Handed in 2 weeks ago", link: { href: "https://example.org/repository", label: "example.org/repository" }, feedback: { label: "Bayu", when: "1 week ago", text: "Small commits with clear messages. Nothing to change." } },
+          ]}
+        />
+        <WorkRows
+          label={named("Work of students")}
+          rows={[
+            { id: 1, title: "محمد الأمين", about: { title: "A page of cards, in Responsive layouts with CSS Grid", href: HERE }, state: "waiting", when: "Handed in just now", link: { href: "https://example.org/cards", label: "example.org/cards" }, notes: { label: "What محمد الأمين says", text: "هذه أول صفحة لي." }, actions: <Button size="sm" variant="primary">Give feedback</Button> },
+            { id: 2, title: LONG, about: { title: LONG, href: HERE }, state: "waiting", when: "Handed in 3 days ago", link: { href: "https://example.org/long", label: `example.org/${"long".repeat(40)}` }, notes: { label: LONG, text: LONG }, feedback: { label: LONG, when: "1 week ago", text: LONG }, actions: <Button size="sm">Give feedback</Button> },
           ]}
         />
       </Stack>

@@ -25,6 +25,7 @@ import { reviewsOf, reviewsPerStep } from "@/server/reviews";
 import { savedMentor } from "@/server/saved-mentors";
 import { offeredBy } from "@/server/session-types";
 import { listTopics } from "@/server/topics";
+import { workToTalkAbout } from "@/server/work";
 import { siteName } from "@/site";
 import { zoneName } from "@/time-zone";
 import { found } from "../../courses/shared";
@@ -37,7 +38,7 @@ import { SaveMentor } from "./save-mentor";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ mentor: string }>; searchParams: Promise<Partial<Record<"reviews" | "course" | "lesson", string | string[]>>> };
+type Props = { params: Promise<{ mentor: string }>; searchParams: Promise<Partial<Record<"reviews" | "course" | "lesson" | "work", string | string[]>>> };
 
 /** The mentor at this address. Suspended, without the role, without a page or nobody at all: each is the same 404. */
 const mentorAt = async ({ params }: Pick<Props, "params">) => found(await publicMentor((await params).mentor));
@@ -55,7 +56,7 @@ export default async function MentorPage(props: Props) {
   const first = (value: string | string[] | undefined) => [value].flat()[0];
   const types = own || !mentor.open ? [] : await offeredBy(mentor.id);
   const lengths = types.length ? types.map(({ minutes }) => minutes) : [mentor.sessionMinutes];
-  const [{ courses, total }, listed, starts, asking, said, about, group, kept] = await Promise.all([
+  const [{ courses, total }, listed, starts, asking, said, about, group, kept, work] = await Promise.all([
     listPublished({ author: mentor.id }),
     listTopics(),
     own ? {} : mentorStarts(mentor.id, lengths),
@@ -65,6 +66,8 @@ export default async function MentorPage(props: Props) {
     lessonBy(mentor.id, idFrom(first(asked.course)), idFrom(first(asked.lesson))),
     upcomingGroupSessions({ mentorId: mentor.id }),
     member && !own ? savedMentor(member, mentor.id) : undefined,
+    // Or from what they handed in.
+    member && !own ? workToTalkAbout(member, mentor.id, idFrom(first(asked.work))) : undefined,
   ]);
   const booking = mentor.open && (
     <ButtonLink href="#book" variant="primary">
@@ -104,7 +107,7 @@ export default async function MentorPage(props: Props) {
       >
         <Stack gap="xl">
           {/* What to write or bring is for members, as what to know before they ask is. */}
-          {!own && <BookSession mentor={{ ...mentor, types: member ? types : types.map((type) => ({ ...type, intake: "" })) }} starts={starts} about={about} member={member && asking && { id: member.id, ...asking }} />}
+          {!own && <BookSession mentor={{ ...mentor, types: member ? types : types.map((type) => ({ ...type, intake: "" })) }} starts={starts} about={about} work={work} member={member && asking && { id: member.id, ...asking }} />}
           <GroupSessions title="Group sessions" found={group} all={groupSessionsPath({ mentor: mentor.id })} zone={mentor.timeZone} />
           {said.total > 0 && (
             <Section id="reviews" title="What students say">

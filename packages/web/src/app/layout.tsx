@@ -44,7 +44,7 @@ async function SignedHeader() {
       const writes = isMentor(found);
       const [hasList, asked] = writes ? [true, true] : await Promise.all([hasCourses(found), wasAsked(found).then((was) => was || plannedAny(found))]);
       const [waiting, moved] = await Promise.all([asked ? waitingFor(found) : undefined, waitingMoves(found)]);
-      member = { name, image, isAdmin, writes, hasList, waiting: waiting && waiting.sessions + waiting.questions, moved, applies: mayApply(found) };
+      member = { name, image, isAdmin, writes, hasList, waiting: waiting && waiting.sessions + waiting.questions + waiting.work, moved, applies: mayApply(found) };
     }
   } catch (error) {
     // An error in the layout would take every page down, so reading goes on as for a visitor.

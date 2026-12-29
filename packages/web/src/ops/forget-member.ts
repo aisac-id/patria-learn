@@ -1,14 +1,14 @@
 /**
  * `ops forget-member <email> [--yes]`: deletes a member with their courses, pictures, files, applications to become a
  * mentor, page as a mentor, sessions with a mentor or a student, reviews of them, group sessions, seats in those of
- * others, questions under lessons, topics to learn about, what they say about themselves as a student, saved courses
+ * others, questions under lessons, work handed in for assignments, topics to learn about, what they say about themselves as a student, saved courses
  * and mentors, finished lessons, notes, bookmarks, and everything about signing in. Without `--yes` it only shows what would go.
  * On a server: `bun run server forget-member …`.
  * How it is deleted, and what finishes it after a crash: `server/forget.ts`.
  */
 import { and, countDistinct, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "../server/db";
-import { courses, finishedLessons, groupSessionRsvps, groupSessions, images, lessonNotes, lessonQuestions, memberInterests, members, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, savedCourses, savedMentors, studentProfiles } from "../server/db/schema";
+import { assignmentSubmissions, courses, finishedLessons, groupSessionRsvps, groupSessions, images, lessonNotes, lessonQuestions, memberInterests, members, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, savedCourses, savedMentors, studentProfiles } from "../server/db/schema";
 import { filesToGo, finishFiles, forget } from "../server/forget";
 
 const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
@@ -49,6 +49,7 @@ export async function forgetMember(address = "", flag?: string): Promise<string>
   const planned = await db().$count(groupSessions, eq(groupSessions.mentorId, member.id));
   const seats = await db().$count(groupSessionRsvps, eq(groupSessionRsvps.memberId, member.id));
   const questions = await db().$count(lessonQuestions, eq(lessonQuestions.askerId, member.id));
+  const work = await db().$count(assignmentSubmissions, eq(assignmentSubmissions.studentId, member.id));
   const [student] = await db().select().from(studentProfiles).where(eq(studentProfiles.memberId, member.id));
   const interests = await db().$count(memberInterests, eq(memberInterests.memberId, member.id));
   const saved = await db().$count(savedCourses, eq(savedCourses.memberId, member.id));
@@ -72,6 +73,7 @@ export async function forgetMember(address = "", flag?: string): Promise<string>
     `Reviews: ${wrote} by them, ${about} about them`,
     `Group sessions: ${planned} as their mentor, ${many(seats, "seat")} in those of others`,
     `Questions under lessons: ${questions}`,
+    `Work handed in: ${work}`,
     `Time zone: ${member.timeZone ?? "not given"}`,
     `Topics to learn about: ${interests}`,
     `About them as a student: ${student && [student.roleNow, student.goals, student.github, student.linkedin, student.portfolio].some(Boolean) ? "yes" : "no"}`,

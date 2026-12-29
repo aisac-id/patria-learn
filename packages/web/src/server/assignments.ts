@@ -8,7 +8,7 @@ import { limits } from "../limits";
 import { cleanLine, cleanText } from "../text";
 import { hasWords, isPublished } from "./courses";
 import { db } from "./db";
-import { chapters, courseAssignments, courses, lessons } from "./db/schema";
+import { assignmentSubmissions, chapters, courseAssignments, courses, lessons } from "./db/schema";
 import { isMine, mentorOnly, type Member } from "./permissions";
 import { saving } from "./writing";
 
@@ -67,7 +67,7 @@ export async function changeAssignment(member: Member, id: number, input: unknow
   });
 }
 
-/** Deletes one of theirs, for good. */
+/** Deletes one of theirs, with the work that was handed in for it, for good. */
 export async function deleteAssignment(member: Member, id: number): Promise<{ ok: true } | No<"gone">> {
   mentorOnly(member);
   const own = db().select({ id: courses.id }).from(courses).where(isMine(member));
@@ -79,11 +79,11 @@ const row = { id: courseAssignments.id, title: courseAssignments.title };
 /** In the order of the chapters, and at last what comes at the end of the course. */
 const inOrder = [sql`${chapters.position} nulls last`, asc(chapters.id), asc(courseAssignments.position), asc(courseAssignments.id)];
 
-/** All of one course of theirs. */
+/** All of one course of theirs, and how many students handed in work for each. */
 export async function myAssignments(member: Member, courseId: number) {
   mentorOnly(member);
   return db()
-    .select({ ...row, chapter: { id: chapters.id, title: chapters.title } })
+    .select({ ...row, chapter: { id: chapters.id, title: chapters.title }, handedIn: db().$count(assignmentSubmissions, eq(assignmentSubmissions.assignmentId, courseAssignments.id)) })
     .from(courseAssignments)
     .innerJoin(courses, eq(courses.id, courseAssignments.courseId))
     .leftJoin(chapters, eq(chapters.id, courseAssignments.chapterId))

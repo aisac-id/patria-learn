@@ -43,6 +43,11 @@ export const seatPath = (session: number) => `${groupSessionApi(session)}/seat`;
 export const assignmentPath = (course: Named, assignment: Named) => `${coursePath(course)}/assignments/${segment(assignment)}`;
 /** Where its author changes or deletes one. */
 export const assignmentApi = (assignment: number) => `/api/assignments/${assignment}`;
+/** Where a student hands in work for an assignment or takes it back, and where the author of the course says what they think of it. */
+export const workApi = (assignment: number) => `${assignmentApi(assignment)}/work`;
+export const feedbackApi = (work: number) => `/api/work/${work}`;
+/** Where a session with the author about that work is asked for. */
+export const askAboutWorkPath = (memberId: string, assignment: number) => `${mentorPath(memberId)}?work=${assignment}`;
 /** Where a member saves a mentor, and forgets them again. */
 export const savedMentorApi = (mentor: string) => `/api/my-learning/mentors/${encodeURIComponent(mentor)}`;
 

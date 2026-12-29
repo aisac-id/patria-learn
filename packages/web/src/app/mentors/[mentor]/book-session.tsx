@@ -22,9 +22,11 @@ import { lettersLeft, limits } from "@/limits";
 import type { Asking } from "@/server/bookings";
 import type { LessonBy } from "@/server/courses";
 import type { Offered } from "@/server/session-types";
+import type { WorkToTalkAbout } from "@/server/work";
 import { zoneName } from "@/time-zone";
 import { findUnsaved, forgetUnsaved, keepUnsaved } from "@/unsaved";
 import { useZone } from "@/use-zone";
+import { purposeWith } from "../../work/words";
 import { daysOf, momentSaid, sessionTime } from "./times";
 import { bookingNo, missing, noType, paused, tooMany, waitingFor, type Why } from "./words";
 
@@ -34,6 +36,8 @@ export type BookSessionProps = {
   starts: Record<number, number[]>;
   /** The lesson they came from, to talk about. */
   about?: LessonBy;
+  /** What they handed in for an assignment of this mentor, to talk about. */
+  work?: WorkToTalkAbout;
   /** Only for someone who is signed in. */
   member?: { id: string } & Asking;
 };
@@ -46,7 +50,7 @@ const noCourse = "none";
 const thisLesson = "lesson";
 
 /** What a member asked this mentor for before, and asking for another session. The times are those of whoever looks. */
-export function BookSession({ mentor, starts, about, member }: BookSessionProps) {
+export function BookSession({ mentor, starts, about, work, member }: BookSessionProps) {
   const zone = useZone(mentor.timeZone);
   const { sessions = [], full = false, pausedUntil } = member ?? {};
   return (
@@ -85,7 +89,7 @@ export function BookSession({ mentor, starts, about, member }: BookSessionProps)
               {pausedUntil ? paused(momentSaid(+pausedUntil, zone)) : tooMany} <TextLink href="/my-sessions">My sessions</TextLink> has them all.
             </Text>
           ) : (
-            <Asks key={member?.id} mentor={mentor} starts={starts} about={about} member={member} zone={zone} />
+            <Asks key={member?.id} mentor={mentor} starts={starts} about={about} work={work} member={member} zone={zone} />
           )}
         </Section>
       )}
@@ -93,12 +97,12 @@ export function BookSession({ mentor, starts, about, member }: BookSessionProps)
   );
 }
 
-function Asks({ mentor, starts, about, member, zone }: BookSessionProps & { zone: string }) {
+function Asks({ mentor, starts, about, work, member, zone }: BookSessionProps & { zone: string }) {
   const router = useRouter();
   /** Where the tab keeps what is typed until it is sent. */
   const path = mentorPath(mentor.id);
   const [slot, setSlot] = useState<string | null>(null);
-  const [fields, setFields] = useState({ purpose: "", course: about ? thisLesson : noCourse, type: "" });
+  const [fields, setFields] = useState({ purpose: work ? purposeWith(work, "", limits.purpose) : "", course: about ? thisLesson : work ? String(work.course) : noCourse, type: "" });
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refreshing, startTransition] = useTransition();
@@ -107,11 +111,14 @@ function Asks({ mentor, starts, about, member, zone }: BookSessionProps & { zone
   const sent = useRef(false);
   const memberId = member?.id;
   const fromLesson = about !== undefined;
+  const fromWork = useRef(work);
   // Read after the first drawing, because the server doesn't know about it.
   useEffect(() => {
     const kept = memberId && findUnsaved<typeof fields>(memberId, path)?.value;
-    // The lesson they come from now says more than what they picked before.
-    if (kept) setFields(fromLesson ? { ...kept, course: thisLesson } : kept);
+    if (!kept) return;
+    // The lesson or the work they come from now says more than what they picked before.
+    const { title, link, course } = fromWork.current ?? {};
+    setFields(fromLesson ? { ...kept, course: thisLesson } : title && link ? { ...kept, course: String(course), purpose: purposeWith({ title, link }, kept.purpose, limits.purpose) } : kept);
   }, [memberId, path, fromLesson]);
 
   function set(part: Partial<typeof fields>) {

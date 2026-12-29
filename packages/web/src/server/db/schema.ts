@@ -553,6 +553,35 @@ export const courseAssignments = pgTable(
   (table) => [index("course_assignments_course").on(table.courseId, table.position), index("course_assignments_chapter").on(table.chapterId)],
 );
 
+/** What became of handed-in work. "submitted" waits for its mentor. */
+export const workStates = ["submitted", "reviewed", "needs_revision"] as const;
+/** What a student handed in for an assignment, and what the author of the course said about it. Only the two of them see it. */
+export const assignmentSubmissions = pgTable(
+  "assignment_submissions",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    assignmentId: integer("assignment_id").notNull().references(() => courseAssignments.id, { onDelete: "cascade" }),
+    studentId: text("student_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    /** Where the work is: an http or https address. */
+    link: text("submission_url").notNull(),
+    notes: text().notNull().default(""),
+    state: text("status", { enum: workStates }).notNull().default("submitted"),
+    /** It stays when the student hands in again, until there is a newer one. */
+    feedback: text("mentor_feedback"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    ...saved,
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** When the student handed it in last. */
+    handedInAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("assignment_submissions_once").on(table.assignmentId, table.studentId),
+    index("assignment_submissions_student").on(table.studentId, table.handedInAt),
+    check("assignment_submissions_status", sql`${table.state} in ('submitted', 'reviewed', 'needs_revision')`),
+    check("assignment_submissions_answered", sql`(${table.feedback} is null) = (${table.reviewedAt} is null) and (${table.state} = 'submitted' or ${table.feedback} is not null)`),
+  ],
+);
+
 export const groupSessionStates = ["scheduled", "cancelled", "completed"] as const;
 /** One mentor and many who take a seat, at a set time: `server/group-sessions.ts`. Everyone reads about it, and only who has a seat gets the link. docs/decisions/021-group-sessions.md */
 export const groupSessions = pgTable(
