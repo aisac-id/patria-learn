@@ -283,6 +283,9 @@ export const mentorProfiles = pgTable(
     /** The shortest notice, and how far ahead a student can ask. */
     noticeHours: integer("min_notice_hours").notNull().default(24),
     daysAhead: integer("max_advance_days").notNull().default(30),
+    /** The most sessions in a day and in a week, Monday to Sunday, in their time zone. Empty: as many as fit. */
+    perDay: integer("max_sessions_per_day"),
+    perWeek: integer("max_sessions_per_week"),
     /** Their usual link to the call: an http or https address, or empty. Not for everyone. */
     meetingUrl: text("meeting_url").notNull().default(""),
     /** For a student who is about to book. Not for everyone. */
@@ -298,6 +301,7 @@ export const mentorProfiles = pgTable(
   (table) => [
     check("mentor_profiles_session_minutes", sql`${table.sessionMinutes} in (30, 45, 60)`),
     check("mentor_profiles_buffer_minutes", sql`${table.pauseMinutes} between 0 and 60`),
+    check("mentor_profiles_most_sessions", sql`${table.perDay} between 1 and 10 and ${table.perWeek} between 1 and 30`),
     // Longer than the shortest notice, or there would never be a time to ask for.
     check("mentor_profiles_notice_and_advance", sql`${table.noticeHours} between 1 and 168 and ${table.daysAhead} between 1 and 90 and ${table.daysAhead} * 24 > ${table.noticeHours}`),
   ],

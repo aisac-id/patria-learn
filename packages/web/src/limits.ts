@@ -36,6 +36,9 @@ export const limits = {
   pauseMinutes: 60,
   noticeHours: 168,
   daysAhead: 90,
+  /** The most a mentor can set for their sessions in a day and in a week. Without either, as many as fit. */
+  sessionsPerDay: 10,
+  sessionsPerWeek: 30,
   /** What a student writes when they ask for a session, and how many of theirs may lie ahead. */
   purpose: 1000,
   bookingsAhead: 3,

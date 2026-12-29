@@ -446,6 +446,9 @@ INSERT INTO mentor_topics (mentor_id, topic_id)
   JOIN (VALUES ('Rina', 'Frontend'), ('Rina', 'Design'), ('Sekar', 'Design'), ('Bayu', 'Backend')) AS picked (name, topic) ON picked.name = members.name
   JOIN topics ON topics.name = picked.topic;
 
+-- Rina takes four sessions in a week at most, and two in a day.
+UPDATE mentor_profiles SET max_sessions_per_day = 2, max_sessions_per_week = 4 FROM members WHERE members.id = member_id AND name = 'Rina';
+
 -- When they have time. Rina has a day off soon, and one with other hours. Bayu has hours too, but is closed.
 INSERT INTO mentor_availability (mentor_id, day_of_week, start_minute, end_minute)
   SELECT member_id, given.day, given.first * 60, given.last * 60 FROM mentor_profiles JOIN members ON members.id = member_id

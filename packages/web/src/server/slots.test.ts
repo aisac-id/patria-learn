@@ -20,6 +20,8 @@ const hours = ({ week = never, days = {}, ...more }: Partial<Omit<Hours, "week" 
   pauseMinutes: 15,
   noticeHours: 1,
   daysAhead: 90,
+  perDay: null,
+  perWeek: null,
   ...more,
   week: week.map(ranges),
   days: new Map(Object.entries(days).map(([date, text]) => [date, ranges(text)])),
@@ -187,6 +189,39 @@ describe("too soon, too far ahead, and booked", () => {
     expect(free(["09:29", "10:00"])).toEqual(["08:00", "10:15", "11:00"]);
     expect(free(["06:00", "07:45"], ["11:45", "12:00"])).toEqual(["08:00", "08:45", "09:30", "10:15", "11:00"]);
     expect(free(["00:00", "23:59"])).toEqual([]);
+  });
+});
+
+describe("the most sessions in a day and in a week", () => {
+  // 4 January 2027 is a Monday, so the 10th is a Sunday.
+  const days = (more: Partial<Hours>, counted: string[], zone = "UTC") =>
+    starts(freeSlots({ ...hours({ timeZone: zone, sessionMinutes: 60, pauseMinutes: 0, week: every("20:00-22:00") }), ...more }, { now: at("2027-01-01T00:00Z"), from: at("2027-01-04T00:00Z"), to: at("2027-01-13T00:00Z"), counted: counted.map(at) }));
+  const on = (found: string[]) => [...new Set(found.map((start) => start.slice(8, 10)))].map(Number);
+
+  test("a day with that many has no free times, and one with fewer has all of them", () => {
+    const booked = ["2027-01-05T20:00Z", "2027-01-05T21:00Z", "2027-01-06T20:00Z"];
+    expect(on(days({ perDay: 2 }, booked))).toEqual([4, 6, 7, 8, 9, 10, 11, 12]);
+    expect(on(days({ perDay: 1 }, booked))).toEqual([4, 7, 8, 9, 10, 11, 12]);
+    expect(days({ perDay: 1 }, [])).toHaveLength(18);
+    expect(days({}, booked)).toHaveLength(18);
+  });
+
+  test("a week with that many has none from Monday to Sunday, and the next one isn't touched", () => {
+    expect(on(days({ perWeek: 2 }, ["2027-01-04T20:00Z", "2027-01-10T21:00Z"]))).toEqual([11, 12]);
+    // The Sunday before and the Monday after belong to other weeks.
+    expect(on(days({ perWeek: 1 }, ["2027-01-03T23:59Z", "2027-01-11T00:00Z"]))).toEqual([4, 5, 6, 7, 8, 9, 10]);
+    expect(on(days({ perWeek: 2, perDay: 1 }, ["2027-01-05T20:00Z"]))).toEqual([4, 6, 7, 8, 9, 10, 11, 12]);
+  });
+
+  test("days and weeks are the mentor's: Sunday night in Jakarta is still Sunday, and early Monday there is Sunday in UTC", () => {
+    const jakarta = (counted: string) => on(days({ perWeek: 1 }, [counted], "Asia/Jakarta"));
+    // Sunday the 10th, 23:30 in Jakarta, and half an hour later, when it is Monday there and still Sunday in UTC.
+    expect(jakarta("2027-01-10T16:30Z")).toEqual([11, 12]);
+    expect(jakarta("2027-01-10T17:00Z")).toEqual([4, 5, 6, 7, 8, 9, 10]);
+    // And the other way round, west of UTC: Monday 02:00 in UTC is Sunday in New York. Their 20:00 is 01:00 UTC a day later.
+    expect(days({ perWeek: 1 }, ["2027-01-11T02:00Z"], "America/New_York").at(0)).toBe("2027-01-04T01:00");
+    expect(on(days({ perWeek: 1 }, ["2027-01-11T02:00Z"], "America/New_York"))).toEqual([4, 12]);
+    expect(on(days({ perDay: 1 }, ["2027-01-04T17:30Z"], "Asia/Jakarta"))).toEqual([4, 6, 7, 8, 9, 10, 11, 12]);
   });
 });
 

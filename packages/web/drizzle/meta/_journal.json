@@ -134,6 +134,13 @@
       "when": 1798525273578,
       "tag": "0018_mentor_setup",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798525580024,
+      "tag": "0019_session_caps",
+      "breakpoints": true
     }
   ]
 }

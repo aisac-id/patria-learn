@@ -32,6 +32,12 @@ const choices = (offered: number[], own: number, label: (amount: number) => stri
 export const pauses = (own: number) => choices([0, 5, 10, 15, 30, 45, limits.pauseMinutes], own, (minutes) => (minutes ? many(minutes, "minute") : "No pause"));
 export const notices = (own: number) => choices([1, 2, 4, 12, 24, 48, 72, limits.noticeHours], own, long);
 export const aheads = (own: number) => choices([7, 14, 30, 60, limits.daysAhead], own, (days) => long(days * 24));
+/** As a value that a list can hold: "none" for as many as fit. */
+export const asChoice = (most: number | null) => (most === null ? "none" : String(most));
+export const fromChoice = (value: string) => (value === "none" ? null : Number(value));
+const most = (offered: number[], own: number | null) => [{ value: asChoice(null), label: "As many as fit" }, ...choices(offered, own ?? offered[0]!, (amount) => many(amount, "session"))];
+export const perDays = (own: number | null) => most([1, 2, 3, 4, 5, 6, 8, limits.sessionsPerDay], own);
+export const perWeeks = (own: number | null) => most([1, 2, 3, 4, 5, 6, 8, 10, 15, 20, limits.sessionsPerWeek], own);
 
 /** With less, there would never be a time to ask for. */
 export const aheadProblem = ({ daysAhead, noticeHours }: Pick<MyHours, "daysAhead" | "noticeHours">) => (daysAhead * 24 > noticeHours ? undefined : "This has to be longer than the shortest notice.");

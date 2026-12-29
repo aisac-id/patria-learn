@@ -150,6 +150,41 @@ test("what isn't saved isn't lost, and a second tab never overwrites it", async 
   expect(run(`SELECT string_agg(day_of_week::text, ',') FROM mentor_availability WHERE mentor_id = '${id}'`).trim()).toBe("0");
 });
 
+test("a day and a week that are full have no free times, until a session is called off", async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  const id = await newMentor(page);
+  const visitor = await browser.newContext();
+  const starts = async () => {
+    const { slots } = (await (await visitor.request.get(`/api/mentors/${id}/slots`)).json()) as { slots: { startsAt: string }[] };
+    return slots.map(({ startsAt }) => startsAt);
+  };
+  /** The date in Jakarta. */
+  const day = (start: string) => new Date(Date.parse(start) + 7 * 3_600_000).toISOString().slice(0, 10);
+  await add(page, "Monday");
+  await add(page, "Tuesday");
+  await pick(page, "At most in a day", "1 session");
+  await save(page).click();
+  await expect(saved(page)).toBeVisible();
+  const all = await starts();
+  // A Monday with its Tuesday behind it.
+  const monday = all.find((start) => new Date(`${day(start)}T12:00Z`).getUTCDay() === 1)!;
+  const tuesday = new Date(Date.parse(`${day(monday)}T12:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
+  run(`INSERT INTO mentorship_bookings (mentor_id, student_id, starts_at, ends_at, purpose) SELECT '${id}', id, '${monday}', '${monday}'::timestamptz + interval '30 minutes', 'My grid' FROM members WHERE name = 'Wulan' LIMIT 1`);
+  expect(await starts()).toEqual(all.filter((start) => day(start) !== day(monday)));
+  // By the week, its Tuesday is full too, and the weeks after it aren't.
+  await pick(page, "At most in a week", "1 session");
+  await save(page).click();
+  const left = all.filter((start) => ![day(monday), tuesday].includes(day(start)));
+  await expect.poll(starts).toEqual(left);
+  expect(left.length).toBeGreaterThan(5);
+  await page.reload();
+  await expect(page.getByRole("combobox", { name: "At most in a week" })).toContainText("1 session");
+  run(`UPDATE mentorship_bookings SET status = 'cancelled' WHERE mentor_id = '${id}'`);
+  expect(await starts()).toEqual(all);
+  await visitor.close();
+});
+
 test("the page is sound in light, in dark and on a phone", async ({ page }) => {
   test.slow();
   await signIn(page, "Rina", address);

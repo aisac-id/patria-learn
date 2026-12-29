@@ -146,6 +146,40 @@ describe("asking", () => {
   });
 });
 
+describe("the most a mentor takes", () => {
+  const most = (perDay: number | null, perWeek: number | null) => db.update(mentorProfiles).set({ perDay, perWeek }).where(eq(mentorProfiles.memberId, "ana"));
+
+  test("in a day: the next one is refused, and its times are gone, until one is declined or cancelled", async () => {
+    await most(1, null);
+    expect((await createBooking(wulan, asks(at("12:00")))).ok).toBe(true);
+    expect(await free()).toEqual(["11T12:00", "11T12:45", "11T13:30"]);
+    expect(await createBooking(tono, asks(at("12:45")))).toEqual(no("slot-taken"));
+    // Another mentor's day isn't touched.
+    expect(await free("budi")).toHaveLength(6);
+    for (const status of ["declined", "cancelled"] as const) {
+      await db.update(mentorshipBookings).set({ status });
+      expect((await free())!.slice(0, 3)).toEqual(["04T12:00", "04T12:45", "04T13:30"]);
+    }
+    expect((await createBooking(tono, asks(at("12:45")))).ok).toBe(true);
+  });
+
+  test("in a week: what is over since Monday counts too, whether it is marked as completed or not", async () => {
+    await most(null, 2);
+    // Ana also has time on Friday.
+    await db.insert(mentorAvailability).values({ mentorId: "ana", day: 4, from: 12 * 60, to: 12 * 60 + 30 });
+    const [first, second] = [await put(at("12:00"), { status: "confirmed" }), await put(at("12:45"), { status: "completed" })];
+    vi.setSystemTime(at("09:00", 7));
+    expect((await free())![0]).toBe("11T12:00");
+    expect(await createBooking(wulan, asks(at("12:00", 8)))).toEqual(no("slot-taken"));
+    // One that nobody answered didn't take place.
+    await db.update(mentorshipBookings).set({ status: "pending" }).where(eq(mentorshipBookings.id, first.id));
+    expect((await free())![0]).toBe("08T12:00");
+    await db.update(mentorshipBookings).set({ status: "confirmed" }).where(eq(mentorshipBookings.id, first.id));
+    await db.delete(mentorshipBookings).where(eq(mentorshipBookings.id, second.id));
+    expect((await createBooking(wulan, asks(at("12:00", 8)))).ok).toBe(true);
+  });
+});
+
 describe("whose page can't be booked", () => {
   test.each([
     ["closed", { open: false }, "closed"],

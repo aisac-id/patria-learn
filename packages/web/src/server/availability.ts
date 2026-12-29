@@ -17,6 +17,8 @@ export const settings = {
   pauseMinutes: mentorProfiles.pauseMinutes,
   noticeHours: mentorProfiles.noticeHours,
   daysAhead: mentorProfiles.daysAhead,
+  perDay: mentorProfiles.perDay,
+  perWeek: mentorProfiles.perWeek,
 };
 
 /** The database, or a change that is under way in it. */
@@ -63,6 +65,9 @@ const hours = saving
     pauseMinutes: z.int().min(0).max(limits.pauseMinutes),
     noticeHours: z.int().min(1).max(limits.noticeHours),
     daysAhead: z.int().min(1).max(limits.daysAhead),
+    // Null, or left out by a page from before there was one: as many as fit.
+    perDay: z.int().min(1).max(limits.sessionsPerDay).nullable().default(null),
+    perWeek: z.int().min(1).max(limits.sessionsPerWeek).nullable().default(null),
     week: z.array(ranges).length(7),
     days: z.array(z.object({ date, ranges })).max(limits.daysThatDiffer),
   })
@@ -110,12 +115,13 @@ type Asked = { from?: Date; to?: Date; now: Date };
 export async function freeTimes(from: From, mentor: Omit<Hours, "week" | "days"> & { id: string }, asked: Asked): Promise<Slot[]> {
   const { now } = asked;
   const hours = await hoursOf(from, mentor.id, dateAt(mentor.timeZone, now.getTime()));
-  // The shortest notice is as long as the longest pause, so one that is over is never too close to a free time.
-  const busy = await from
-    .select({ startsAt: mentorshipBookings.startsAt, endsAt: mentorshipBookings.endsAt })
+  // From more than a week ago on, because the sessions since Monday count for the most in this week.
+  const booked = await from
+    .select({ startsAt: mentorshipBookings.startsAt, endsAt: mentorshipBookings.endsAt, status: mentorshipBookings.status })
     .from(mentorshipBookings)
-    .where(and(eq(mentorshipBookings.mentorId, mentor.id), holdsTime(now), gt(mentorshipBookings.endsAt, now)));
-  return freeSlots({ ...mentor, ...hours }, { ...asked, busy });
+    .where(and(eq(mentorshipBookings.mentorId, mentor.id), or(holdsTime(now), eq(mentorshipBookings.status, "completed")), gt(mentorshipBookings.endsAt, new Date(+now - 8 * 86_400_000))));
+  // The shortest notice is as long as the longest pause, so one that is over is never too close to a free time.
+  return freeSlots({ ...mentor, ...hours }, { ...asked, busy: booked.filter(({ status }) => status !== "completed"), counted: booked.map(({ startsAt }) => startsAt) });
 }
 
 /**

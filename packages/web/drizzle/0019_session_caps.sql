@@ -1,0 +1,3 @@
+ALTER TABLE "mentor_profiles" ADD COLUMN "max_sessions_per_day" integer;--> statement-breakpoint
+ALTER TABLE "mentor_profiles" ADD COLUMN "max_sessions_per_week" integer;--> statement-breakpoint
+ALTER TABLE "mentor_profiles" ADD CONSTRAINT "mentor_profiles_most_sessions" CHECK ("mentor_profiles"."max_sessions_per_day" between 1 and 10 and "mentor_profiles"."max_sessions_per_week" between 1 and 30);

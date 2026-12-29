@@ -230,7 +230,7 @@ Three rules the tables can't show:
 | `/my-mentorship/profile` | A mentor edits their page. Only the button saves it, because everyone reads it. Nobody signed in goes to `/sign-in` first, and a member who isn't a mentor gets status 403 | Built |
 | `/api/my-mentorship/profile` | Saves that page (PUT), with the `revision` it started from. Mentors only, and only from this site | Built |
 | `/api/my-mentorship/checklist/dismiss` | Hides that list for good (POST). Mentors only, and only from this site | Built |
-| `/my-mentorship/availability` | A mentor says when they have time: the hours of each weekday, the days that differ, the pause, the shortest notice and how far ahead. Before they made their page it leads there. Only the button saves. Mentors only, as for their page | Built |
+| `/my-mentorship/availability` | A mentor says when they have time: the hours of each weekday, the days that differ, the pause, the shortest notice, how far ahead, and the most sessions in a day and in a week. Before they made their page it leads there. Only the button saves. Mentors only, as for their page | Built |
 | `/api/my-mentorship/availability` | Saves all of that at once (PUT), with the `revision` of their page. Mentors only, and only from this site | Built |
 | `/api/mentors/<id>/slots?from=&to=` | A mentor's free slots, as moments in UTC. For everyone. None while they are closed, and 404 when their page is | Built |
 | `/api/mentorship/bookings` | Books a session (POST). Members only, and only from this site. The same request twice is stored once. A time that isn't free, a fourth session ahead and a second one at the same time get 409 | Built |

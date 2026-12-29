@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { MyHours } from "../../../server/availability";
-import { aheadProblem, aheads, fromSchedule, notices, pauses, toSchedule } from "./words";
+import { aheadProblem, aheads, asChoice, fromChoice, fromSchedule, notices, pauses, perDays, perWeeks, toSchedule } from "./words";
 
 const hours: MyHours = {
   timeZone: "Asia/Jakarta",
@@ -8,6 +8,8 @@ const hours: MyHours = {
   pauseMinutes: 15,
   noticeHours: 24,
   daysAhead: 30,
+  perDay: null,
+  perWeek: null,
   week: [[{ from: 1140, to: 1440 }], [], [{ from: 0, to: 65 }, { from: 600, to: 660 }], [], [], [], []],
   days: [{ date: "2027-01-14", ranges: [] }, { date: "2027-02-01", ranges: [{ from: 545, to: 600 }] }],
 };
@@ -35,6 +37,13 @@ test("the choices are said in the largest unit that fits, and one that is set st
   expect(aheads(30).map(({ label }) => label)).toEqual(["1 week", "2 weeks", "30 days", "60 days", "90 days"]);
   expect(notices(36)[5]).toEqual({ value: "36", label: "36 hours" });
   expect(pauses(1)[1]).toEqual({ value: "1", label: "1 minute" });
+});
+
+test("the most sessions can be none at all, and one that isn't offered stays", () => {
+  expect(perDays(null).slice(0, 3)).toEqual([{ value: "none", label: "As many as fit" }, { value: "1", label: "1 session" }, { value: "2", label: "2 sessions" }]);
+  expect(perDays(7).map(({ value }) => value)).toEqual(["none", "1", "2", "3", "4", "5", "6", "7", "8", "10"]);
+  expect(perWeeks(null).at(-1)).toEqual({ value: "30", label: "30 sessions" });
+  for (const own of [null, 1, 30]) expect(fromChoice(asChoice(own))).toBe(own);
 });
 
 test("how far ahead has to be longer than the notice", () => {

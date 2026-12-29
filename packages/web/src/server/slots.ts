@@ -15,6 +15,9 @@ export type Hours = {
   /** The shortest notice, and how far ahead someone can ask. */
   noticeHours: number;
   daysAhead: number;
+  /** The most sessions in one of the mentor's days, and in one of their weeks, Monday to Sunday. Null: as many as fit. */
+  perDay: number | null;
+  perWeek: number | null;
   /** Seven lists, Monday first. */
   week: Range[][];
   /** The days that differ, by their date, such as "2027-01-14". Without a range it is a day off. */
@@ -28,23 +31,29 @@ type Asked = {
   to?: Date;
   /** What holds a time already. */
   busy?: Slot[];
+  /** When the sessions start that count for the most in a day and in a week. */
+  counted?: Date[];
 };
 
 const minute = 60_000;
 const hour = 60 * minute;
 const day = 24 * hour;
 
-export function freeSlots(hours: Hours, { now, from = now, to, busy = [] }: Asked): Slot[] {
-  const { timeZone, sessionMinutes, pauseMinutes, week, days } = hours;
+export function freeSlots(hours: Hours, { now, from = now, to, busy = [], counted = [] }: Asked): Slot[] {
+  const { timeZone, sessionMinutes, pauseMinutes, perDay, perWeek, week, days } = hours;
   const first = Math.max(from.getTime(), now.getTime() + hours.noticeHours * hour);
   const last = Math.min(to ? to.getTime() - 1 : Infinity, now.getTime() + hours.daysAhead * day);
   if (!(first <= last)) return [];
   const pause = pauseMinutes * minute;
   const free = (start: number, end: number) => busy.every(({ startsAt, endsAt }) => endsAt.getTime() + pause <= start || end + pause <= startsAt.getTime());
+  const dates = counted.map((start) => dateAt(timeZone, start.getTime()));
+  const full = (date: string) =>
+    (perDay !== null && dates.filter((other) => other === date).length >= perDay) || (perWeek !== null && dates.filter((other) => mondayOf(other) === mondayOf(date)).length >= perWeek);
 
   const found: Slot[] = [];
   const end = dateAt(timeZone, last);
   for (let date = dateAt(timeZone, first); date <= end; date = nextDate(date)) {
+    if (full(date)) continue;
     for (const range of joined(days.get(date) ?? week[weekdayOf(date)]!)) {
       for (let at = range.from; at + sessionMinutes <= range.to; at += sessionMinutes + pauseMinutes) {
         const start = momentOf(timeZone, date, at);
@@ -62,6 +71,7 @@ export function freeSlots(hours: Hours, { now, from = now, to, busy = [] }: Aske
 
 /** Monday is 0. */
 const weekdayOf = (date: string) => (new Date(Date.parse(date)).getUTCDay() + 6) % 7;
+const mondayOf = (date: string) => new Date(Date.parse(date) - weekdayOf(date) * day).toISOString().slice(0, 10);
 const nextDate = (date: string) => new Date(Date.parse(date) + day).toISOString().slice(0, 10);
 
 /** In order, and two that overlap as one. Two that only touch stay two: the second one starts with a slot of its own. */

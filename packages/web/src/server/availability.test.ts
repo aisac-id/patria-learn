@@ -24,6 +24,8 @@ const hours = {
   pauseMinutes: 0,
   noticeHours: 2,
   daysAhead: 14,
+  perDay: null as number | null,
+  perWeek: null as number | null,
   week: week([range(19, 21)]),
   days: [
     { date: "2027-01-06", ranges: [range(8, 9), range(10, 11)] },
@@ -55,7 +57,7 @@ const everything = async () => ({
 
 describe("saving", () => {
   test("a mentor starts without hours and with the usual rules, and gets back what they saved", async () => {
-    expect(await myHours(ana, now)).toEqual({ hours: { timeZone: "UTC", sessionMinutes: 30, pauseMinutes: 15, noticeHours: 24, daysAhead: 30, week: week(), days: [] }, open: true, suspended: false, revision: 1 });
+    expect(await myHours(ana, now)).toEqual({ hours: { timeZone: "UTC", sessionMinutes: 30, pauseMinutes: 15, noticeHours: 24, daysAhead: 30, perDay: null, perWeek: null, week: week(), days: [] }, open: true, suspended: false, revision: 1 });
     expect(await saveHours(ana, from(1))).toEqual({ ok: true, revision: 2 });
     expect(await myHours(ana, now)).toEqual({ hours, open: true, suspended: false, revision: 2 });
     // All of them at once: what isn't in the next save is gone.
@@ -145,6 +147,10 @@ describe("saving", () => {
       "too far ahead": { daysAhead: limits.daysAhead + 1 },
       "less far ahead than the notice": { noticeHours: 48, daysAhead: 2 },
       "no week": { week: undefined },
+      "no session in a day": { perDay: 0 },
+      "too many in a day": { perDay: limits.sessionsPerDay + 1 },
+      "too many in a week": { perWeek: limits.sessionsPerWeek + 1 },
+      "half a session": { perWeek: 1.5 },
     };
     for (const [name, more] of Object.entries(wrong)) expect(await saveHours(ana, from(2, more)), name).toEqual(invalid);
     for (const nothing of [undefined, null, 5, {}, []]) expect(await saveHours(ana, nothing)).toEqual(invalid);
@@ -173,6 +179,16 @@ describe("the free times", () => {
     // One day later the next Monday is near enough.
     expect(await starts("ana", { now: new Date("2027-01-05T00:00Z") })).toEqual(["2027-01-06T01:00", "2027-01-06T03:00", "2027-01-18T12:00", "2027-01-18T13:00"]);
     expect(await starts("budi")).toEqual([]);
+  });
+
+  test("the most in a day and in a week is kept, and can be taken away again", async () => {
+    expect((await myHours(ana, now))!.hours).toMatchObject({ perDay: null, perWeek: null });
+    await saveHours(ana, from(1, { perDay: limits.sessionsPerDay, perWeek: limits.sessionsPerWeek }));
+    expect((await myHours(ana, now))!.hours).toMatchObject({ perDay: 10, perWeek: 30 });
+    // A page from before there was one leaves them out.
+    await saveHours(ana, from(2, { perDay: undefined, perWeek: undefined }));
+    expect((await myHours(ana, now))!.hours).toMatchObject({ perDay: null, perWeek: null });
+    for (const more of [{ perDay: 0 }, { perWeek: 31 }]) await expect(db.update(mentorProfiles).set(more)).rejects.toThrow();
   });
 
   test("a mentor who is closed has none. One who is suspended, has no role, no page or isn't there at all is the same nobody", async () => {

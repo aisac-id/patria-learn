@@ -46,6 +46,7 @@ The constraint needs `btree_gist`. It comes with Postgres, and the owner of a da
 
 - **In each range** the first slot starts where the range starts, and every next one a session and a pause later. With 30 minutes, a pause of 15 and "Monday, 19:00 to 21:00" that is 19:00, 19:45 and 20:30, and all three can be booked. The last session has to end inside the range, the pause after it doesn't.
 - **A slot is free** when it is neither too soon nor too far ahead, and no booking that holds its time is closer to it than the pause. So a booking from before the mentor changed the length or the pause counts too.
+- **A mentor can set the most sessions they take in a day and in a week.** Once a day or a week has that many, it has no free times. Days and weeks are those of the mentor's time zone, and a week goes from Monday to Sunday. `pending`, `confirmed` and `completed` count, so a session that took place this week does too. Declining and cancelling give the place back, and so does a request that nobody answered in time. The server checks it under the lock on the mentor's profile, with the rest.
 - **A range stays inside one day,** from 00:00 to 24:00 at most. Who has time from 22:00 to 01:00 gives two ranges, and no session lies across midnight.
 - **How far ahead has to be longer than the shortest notice.** The page and the server refuse anything else, because then there would never be a slot.
 - `server/slots.ts` works the slots out, from the weekly hours, the days that differ, and what is booked. It reads no clock and no database by itself, so every case can be tested.
@@ -100,6 +101,7 @@ They move into `packages/web/src/limits.ts` with the feature that uses them. A m
 | Pause between two sessions | 0 to 60 minutes. 15 to start with |
 | Shortest notice | 1 hour to 7 days. 24 hours to start with |
 | How far ahead | 1 to 90 days, and longer than the shortest notice. 30 to start with |
+| Most sessions in a day, in a week | 1 to 10, 1 to 30. As many as fit to start with |
 | Weekly hours of one mentor | 28 ranges |
 | Days that differ | 100 |
 | Bookings of one student that hold a time and lie ahead | 3 |

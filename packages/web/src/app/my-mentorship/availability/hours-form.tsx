@@ -25,7 +25,7 @@ import { LeaveGuard } from "../../my-courses/leave-guard";
 import { useAskingAgain } from "../../my-courses/use-asking-again";
 import { useSaving } from "../../my-courses/use-saving";
 import { leaving, saveWords, signingOutLoses } from "../../my-courses/words";
-import { aheadProblem, aheads, fromSchedule, notices, pauses, toSchedule } from "./words";
+import { aheadProblem, aheads, asChoice, fromChoice, fromSchedule, notices, pauses, perDays, perWeeks, toSchedule } from "./words";
 
 type Props = {
   memberId: string;
@@ -38,10 +38,10 @@ type Props = {
   now: number;
   zones: SearchOption[];
 };
-type Rules = Pick<MyHours, "pauseMinutes" | "noticeHours" | "daysAhead">;
+type Rules = Pick<MyHours, "pauseMinutes" | "noticeHours" | "daysAhead" | "perDay" | "perWeek">;
 type Fields = { schedule: Schedule; rules: Rules };
 
-const toFields = (hours: MyHours): Fields => ({ schedule: toSchedule(hours), rules: { pauseMinutes: hours.pauseMinutes, noticeHours: hours.noticeHours, daysAhead: hours.daysAhead } });
+const toFields = (hours: MyHours): Fields => ({ schedule: toSchedule(hours), rules: { pauseMinutes: hours.pauseMinutes, noticeHours: hours.noticeHours, daysAhead: hours.daysAhead, perDay: hours.perDay ?? null, perWeek: hours.perWeek ?? null } });
 /** In the order in which the server gives them, so two of them can be compared as text. */
 const toHours = ({ schedule, rules }: Fields): MyHours => {
   const { timeZone, sessionMinutes, week, days } = fromSchedule(schedule);
@@ -127,6 +127,14 @@ export function HoursForm({ memberId, hours, revision, open, suspended, now, zon
               </Field>
               <Field label="How far ahead" error={tooSoon}>
                 <Select options={aheads(rules.daysAhead)} value={String(rules.daysAhead)} onValueChange={(days) => setRule({ daysAhead: Number(days) })} />
+              </Field>
+            </Section>
+            <Section title="How many sessions you take" description="On a day or in a week that is full, students see no free times. What is asked for, confirmed or done counts. What is declined or cancelled doesn't.">
+              <Field label="At most in a day">
+                <Select options={perDays(rules.perDay)} value={asChoice(rules.perDay)} onValueChange={(most) => setRule({ perDay: fromChoice(most) })} />
+              </Field>
+              <Field label="At most in a week" help="From Monday to Sunday, where you are.">
+                <Select options={perWeeks(rules.perWeek)} value={asChoice(rules.perWeek)} onValueChange={(most) => setRule({ perWeek: fromChoice(most) })} />
               </Field>
             </Section>
           </Stack>
