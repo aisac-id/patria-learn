@@ -92,6 +92,8 @@ test("a new mentor makes their page, and everyone sees it from then on", async (
   for (const topic of ["Mobile", "Design", "English"]) await page.getByRole("checkbox", { name: topic }).uncheck();
   await expect(page.getByRole("checkbox", { name: "Other" })).toBeEnabled();
   await page.getByRole("combobox", { name: "Your time zone" }).click();
+  // The list takes a moment to open. Until then the keys go to the button.
+  await expect(page.getByRole("option", { selected: true })).toBeFocused();
   await page.keyboard.type("Jayapura");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("combobox", { name: "Your time zone" })).toContainText("Jayapura (UTC+9)");
