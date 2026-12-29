@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { limits } from "../limits";
 import { wordsFor } from "./booking-mail";
+import { moveBooking } from "./booking-moves";
 import { changeBooking } from "./booking-states";
 import { createBooking } from "./bookings";
 import { useTestDatabase } from "./db/for-tests";
@@ -96,6 +97,23 @@ test("a student who cancels tells the mentor, and one who is declined is told", 
   await db.execute(sql`update mentorship_bookings set status = 'pending', revision = 0, last_save = null`);
   await change(rina, "declined", 0, { note: secret.note });
   expect(await sent()).toEqual([{ to: "wulan@example.com", subject: expect.stringMatching(/^rina .* declined your session/), text: expect.not.stringContaining("secret") }]);
+});
+
+test("a new time is told to the other person, and so is their yes to it", async () => {
+  await ask();
+  await sent();
+  const move = (who: Member, startsAt: string, revision: number, more = {}) => moveBooking(who, 1, { startsAt, revision, save: `move-from-${revision}`, by: "hand", ...more });
+  for (const _ of [1, 2]) expect(await move(rina, "2027-01-14T12:45:00Z", 0, { link })).toEqual({ ok: true });
+  const moved = await sent();
+  expect(moved).toEqual([{ to: "wulan@example.com", subject: expect.stringMatching(/^rina .* moved your session to Thursday, 14 January 2027$/), text: expect.stringMatching(/19:45 to 20:15[^]*Say whether that suits you:\nhttps:\/\/learn.example.org\/my-sessions/) }]);
+  // The link comes with the yes, not before.
+  expect(moved[0]!.text).not.toContain(link);
+  for (const _ of [1, 2]) await change(wulan, "agreed", 1);
+  expect(await sent()).toEqual([{ to: "rina@example.com", subject: expect.stringMatching(/^wulan .* confirmed your session/), text: expect.stringContaining("https://learn.example.org/my-mentorship") }]);
+  expect(await move(wulan, "2027-01-14T12:00:00Z", 2)).toEqual({ ok: true });
+  expect(await sent()).toEqual([{ to: "rina@example.com", subject: expect.stringMatching(/^wulan .* moved your session/), text: expect.stringContaining("/my-mentorship") }]);
+  await move(wulan, "2027-01-14T03:00:00Z", 3);
+  expect(later).toEqual([]);
 });
 
 test("nothing is told about a no, about a session that is completed, or without a mail server", async () => {

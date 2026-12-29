@@ -25,7 +25,7 @@ import { zoneName } from "@/time-zone";
 import { findUnsaved, forgetUnsaved, keepUnsaved } from "@/unsaved";
 import { useZone } from "@/use-zone";
 import { daysOf, sessionTime } from "./times";
-import { bookingNo, missing, noType, tooMany, type Why } from "./words";
+import { bookingNo, missing, noType, tooMany, waitingFor, type Why } from "./words";
 
 export type BookSessionProps = {
   mentor: { id: string; name: string; open: boolean; timeZone: string; sessionMinutes: number; /** What they offer. Without any, a session has their usual length. */ types: Offered[] };
@@ -51,7 +51,7 @@ export function BookSession({ mentor, starts, member }: BookSessionProps) {
         <Section
           id={sessionsId}
           title={`Your sessions with ${mentor.name}`}
-          description={sessions.some(({ confirmed }) => !confirmed) ? `${mentor.name} confirms or declines what is pending. The answer shows here.` : undefined}
+          description={waitingFor(mentor.name, sessions)}
           action={
             <TextLink alone href="/my-sessions">
               All my sessions

@@ -135,7 +135,7 @@ Then:
 | `mentor_profiles`, `mentor_topics` | A mentor's page: headline, about, languages, time zone, topics, how long a session is, the pause, the shortest notice and how far ahead, whether they are open, their usual link to the call and note for students, and whether an admin suspended it. There is a row from the first time they save it. Goes with the member | Built |
 | `mentor_availability`, `mentor_availability_overrides` | The hours a mentor gives each week in their own time zone, and the days that differ: a row for each range, or one that says it is a day off. Only the mentor sees them. Every save replaces them. Goes with their page | Built |
 | `mentor_session_types` | What a mentor offers: name, length, what they do in it, what a student should write or bring, the order, and whether students can pick it. Everyone sees the ones that can be picked. Goes with their page. Deleting one leaves the sessions that were booked for it | Built |
-| `mentorship_bookings` | Who booked whom, when, what for, its state, the link to the call and the notes. No two that hold a time of the same mentor can overlap. A request that nobody answered before it started stays `pending`, and holds nothing any more. Goes with either of the two. [Decision 19](decisions/019-mentorship-booking.md) | Built. Only its two people see it: `server/bookings.ts` |
+| `mentorship_bookings` | Who booked whom, when, what for, its state, the link to the call and the notes, and who moved it from when. No two that hold a time of the same mentor can overlap. A request that nobody answered before it started stays `pending`, and holds nothing any more. Goes with either of the two. [Decision 19](decisions/019-mentorship-booking.md) | Built. Only its two people see it: `server/bookings.ts` |
 
 Rules:
 
@@ -178,7 +178,8 @@ State: courses are built. A public page reads only published courses, a mentor o
 | Suspend a mentor's page | No | No | No | No | Yes |
 | Book a session | No | Yes | No | Yes | No |
 | Read a booking, and get its calendar file once it is confirmed | No | The one who booked it | Yes | No | No |
-| Confirm a booking | No | No | Yes, unless their page is suspended | No | No |
+| Confirm a booking | No | A time its mentor picked | A time the student picked, unless their page is suspended | No | No |
+| Move a booking | No | The one who booked it | Yes | No | No |
 | Decline or complete a booking | No | No | Yes | No | No |
 | Cancel a booking | No | The one who booked it | Yes | No | No |
 
@@ -240,7 +241,9 @@ Three rules the tables can't show:
 | `/my-mentorship/session-types` | A mentor says what they offer, in the order in which students see it. Only the button saves. Mentors only | Built |
 | `/api/my-mentorship/session-types` | Saves all of that at once (PUT), with the `revision` of their page. Mentors only, and only from this site | Built |
 | `/my-mentorship` | The requests and sessions a mentor has: they confirm with the link to the call, decline, cancel, and mark one as completed. Links to their page and hours, and lists what a new mentor does first. Also for someone who was a mentor and still has some, and 403 for other members | Built |
-| `/api/mentorship/bookings/<id>` | Confirms, declines, cancels or completes a session (PUT), with the `revision` the page showed. Only for its two people, each what they may, and only from this site. 409 when it changed since | Built |
+| `/move-session/<id>` | One of a session's two people picks another free time for it. Whoever didn't pick it says yes to it on `/my-sessions` or `/my-mentorship`. For everyone else 404 | Built |
+| `/api/mentorship/bookings/<id>/time` | Moves it (PUT), with the `revision` the page showed, and with the link to the call from its mentor. Only for its two people, and only from this site. 409 when that time isn't free, or when it changed since | Built |
+| `/api/mentorship/bookings/<id>` | Confirms, declines, cancels or completes a session, or says yes to the time it was moved to (PUT), with the `revision` the page showed. Only for its two people, each what they may, and only from this site. 409 when it changed since | Built |
 
 Public pages give their one address (canonical) and tags for link previews, all from `SITE_ADDRESS`. A topic, a level and a page of the catalog have their own. A search or another order has the one of the same list without it. While `OPEN_TO_SEARCH` is `no`, every page says `noindex`.
 

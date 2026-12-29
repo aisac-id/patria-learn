@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { limits } from "../../../limits";
 import { daysOf, sessionTime } from "./times";
-import { bookingNo, missing, noPurpose, noTime, noType, type Why } from "./words";
+import { bookingNo, missing, noPurpose, noTime, noType, waitingFor, type Why } from "./words";
 
 const starts = ["2027-01-14T12:00Z", "2027-01-14T16:45Z", "2027-01-14T17:30Z"].map(Date.parse);
 
@@ -40,4 +40,11 @@ test("each no says what happened and what to do", () => {
   // Without an answer nobody knows whether it was sent.
   expect(said.filter((text) => !text.startsWith("Not sent."))).toEqual([bookingNo("offline", "Rina")]);
   expect(bookingNo("too-many", "Rina")).toContain(`${limits.bookingsAhead} sessions`);
+});
+
+test("what the sessions with this mentor wait for, and a new time first", () => {
+  const [asked, moved, confirmed] = [{ confirmed: false, asksYou: false }, { confirmed: false, asksYou: true }, { confirmed: true, asksYou: false }];
+  expect([waitingFor("Rina", []), waitingFor("Rina", [confirmed])]).toEqual([undefined, undefined]);
+  expect(waitingFor("Rina", [confirmed, asked])).toMatch(/^Rina confirms or declines/);
+  expect(waitingFor("Rina", [asked, moved])).toMatch(/^Rina moved a session/);
 });

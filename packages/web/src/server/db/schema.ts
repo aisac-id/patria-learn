@@ -394,6 +394,10 @@ export const mentorshipBookings = pgTable(
     mentorNote: text("mentor_note").notNull().default(""),
     cancelReason: text("cancel_reason").notNull().default(""),
     cancelledBy: text("cancelled_by").references(() => members.id, { onDelete: "set null" }),
+    /** Who moved it to its time, how often that was done, and when it was before. Empty while it has the time the student asked for. */
+    movedBy: text("moved_by").references(() => members.id, { onDelete: "set null" }),
+    movedFrom: timestamp("moved_from", { withTimezone: true }),
+    moves: integer().notNull().default(0),
     ...saved,
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -404,6 +408,7 @@ export const mentorshipBookings = pgTable(
     index("mentorship_bookings_course").on(table.courseId),
     index("mentorship_bookings_type").on(table.typeId),
     index("mentorship_bookings_cancelled_by").on(table.cancelledBy),
+    index("mentorship_bookings_moved_by").on(table.movedBy),
     check("mentorship_bookings_range", sql`${table.endsAt} > ${table.startsAt}`),
     check("mentorship_bookings_two_people", sql`${table.mentorId} <> ${table.studentId}`),
     check("mentorship_bookings_status", sql`${table.status} in ('pending', 'confirmed', 'declined', 'cancelled', 'completed')`),

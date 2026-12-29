@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Booked } from "../../server/booking-states";
-import { changeNo, rowOf, stepsPath } from "./words";
+import { changeNo, rowOf, stepsPath, waitingFor } from "./words";
 
 const session: Booked = {
   id: 7,
@@ -14,6 +14,10 @@ const session: Booked = {
   note: "Bring your code",
   reason: "",
   cancelledBy: null,
+  movedBy: null,
+  movedFrom: null,
+  moves: 0,
+  pickedBy: "student",
   mentor: { id: "rina", name: "Rina" },
   student: { id: "wulan", name: "Wulan" },
   course: "CSS Grid",
@@ -74,6 +78,28 @@ test("a student reads that the mentor can't confirm now, not why, and only while
   expect(notes(waits, "mentor")).toEqual([]);
   expect(notes(waits, "student", session.startsAt)).toEqual([]);
   expect(notes({ ...waits, status: "confirmed" })).toEqual([]);
+});
+
+test("who moved it, when it was before, and whose turn it is", () => {
+  const moved = { note: "", course: null, status: "pending", movedFrom: new Date("2027-01-12T03:00Z") } as const;
+  const before = "It was on Tuesday, 12 January 2027, 10:00 to 10:30.";
+  const byMentor = { ...moved, movedBy: "rina", pickedBy: "mentor" } as const;
+  expect(notes(byMentor)).toEqual([`Rina moved it: ${before} Say whether the new time suits you.`]);
+  expect(notes(byMentor, "mentor")).toEqual([`You moved it: ${before}`]);
+  const byStudent = { ...moved, movedBy: "wulan", pickedBy: "student" } as const;
+  expect(notes(byStudent)).toEqual([`You moved it: ${before}`]);
+  expect(notes(byStudent, "mentor")).toEqual([`Wulan moved it: ${before} Say whether the new time suits you.`]);
+  // Nobody is asked for a yes that can't be given.
+  for (const more of [{ status: "confirmed" }, { shown: false }] as const) expect(notes({ ...byMentor, ...more })[0]).toBe(`Rina moved it: ${before}`);
+  expect(notes(byMentor, "student", session.startsAt)[0]).toBe(`Rina moved it: ${before}`);
+});
+
+test("what the sessions ahead wait for", () => {
+  const [asked, moved, confirmed] = [{ status: "pending", pickedBy: "student" }, { status: "pending", pickedBy: "mentor" }, { status: "confirmed", pickedBy: "mentor" }] as const;
+  expect(waitingFor([])).toBeUndefined();
+  expect(waitingFor([confirmed])).toBeUndefined();
+  expect(waitingFor([confirmed, asked])).toMatch(/^Your mentor confirms/);
+  expect(waitingFor([asked, moved])).toMatch(/^A mentor moved/);
 });
 
 test("each no has its own words", () => {

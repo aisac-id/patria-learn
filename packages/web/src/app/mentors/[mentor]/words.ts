@@ -13,6 +13,12 @@ export const missing = ({ picks, type, slot, purpose }: { picks: boolean; type: 
 
 export const tooMany = `You have ${limits.bookingsAhead} sessions ahead, which is the most one member can have. You can ask for another when one of them is over or cancelled.`;
 
+/** What the sessions with this mentor wait for, if anything. */
+export function waitingFor(mentor: string, sessions: { confirmed: boolean; asksYou: boolean }[]) {
+  if (sessions.some(({ asksYou }) => asksYou)) return `${mentor} moved a session. Say on “All my sessions” whether the new time suits you.`;
+  return sessions.some(({ confirmed }) => !confirmed) ? `${mentor} confirms or declines what is pending. The answer shows here.` : undefined;
+}
+
 /** Why nothing was sent. What was typed is still there. */
 export function bookingNo(why: Why, mentor: string) {
   switch (why) {

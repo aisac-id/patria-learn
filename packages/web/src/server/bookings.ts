@@ -22,7 +22,7 @@ import { lengthOf } from "./session-types";
  */
 export type BookingRefusal = "invalid" | "self-booking" | "gone" | "closed" | "slot-taken" | "type-gone" | "own-session" | "too-many";
 
-const moment = z.iso.datetime({ offset: true }).transform((text) => new Date(text));
+export const moment = z.iso.datetime({ offset: true }).transform((text) => new Date(text));
 const request = z.object({
   mentor: z.string().transform(authorFrom).pipe(z.string()),
   /** The time as the page showed it, both ends: the mentor may have changed how long a session is since. */
@@ -36,7 +36,7 @@ const request = z.object({
 });
 
 /** Postgres refused it, because another booking of this mentor holds a part of that time. */
-const overlaps = (error: unknown) => (error as { cause?: { code?: unknown } } | undefined)?.cause?.code === "23P01";
+export const overlaps = (error: unknown) => (error as { cause?: { code?: unknown } } | undefined)?.cause?.code === "23P01";
 
 /**
  * Asks a mentor for one of their free times, and holds it from then on. The same request again, such as after an answer
@@ -115,7 +115,7 @@ export async function askingFor(student: Member, mentorId: string, now = new Dat
   const [about, sessions, total] = await Promise.all([
     db().select({ id: courses.id, title: courses.title }).from(courses).where(and(isPublished, eq(courses.authorId, mentorId))).orderBy(asc(courses.title), asc(courses.id)),
     db()
-      .select({ id: mentorshipBookings.id, startsAt: mentorshipBookings.startsAt, endsAt: mentorshipBookings.endsAt, purpose: mentorshipBookings.purpose, kind: mentorSessionTypes.title, status: mentorshipBookings.status, link: mentorshipBookings.meetingUrl })
+      .select({ id: mentorshipBookings.id, startsAt: mentorshipBookings.startsAt, endsAt: mentorshipBookings.endsAt, purpose: mentorshipBookings.purpose, kind: mentorSessionTypes.title, status: mentorshipBookings.status, link: mentorshipBookings.meetingUrl, movedBy: mentorshipBookings.movedBy })
       .from(mentorshipBookings)
       .leftJoin(mentorSessionTypes, eq(mentorSessionTypes.id, mentorshipBookings.typeId))
       .where(and(eq(mentorshipBookings.studentId, student.id), eq(mentorshipBookings.mentorId, mentorId), holdsTime(now), gt(mentorshipBookings.endsAt, now)))
@@ -126,7 +126,7 @@ export async function askingFor(student: Member, mentorId: string, now = new Dat
     note: mentor.note,
     courses: about,
     // The link is only for a session that will take place.
-    sessions: sessions.map(({ status, link, ...session }) => ({ ...session, confirmed: status === "confirmed", link: status === "confirmed" ? link : "" })),
+    sessions: sessions.map(({ status, link, movedBy, ...session }) => ({ ...session, confirmed: status === "confirmed", /** The mentor moved it, and the student says yes or no. */ asksYou: status === "pending" && movedBy === mentorId, link: status === "confirmed" ? link : "" })),
     full: total >= limits.bookingsAhead,
   };
 }

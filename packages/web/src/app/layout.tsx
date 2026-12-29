@@ -8,7 +8,7 @@ import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { signInIsSetUp } from "@/server/auth";
-import { waitingRequests, wasAsked } from "@/server/booking-states";
+import { waitingMoves, waitingRequests, wasAsked } from "@/server/booking-states";
 import { sendsMail } from "@/server/mail";
 import { currentMember } from "@/server/member";
 import { isMentor, mayApply } from "@/server/permissions";
@@ -41,7 +41,8 @@ async function SignedHeader() {
       const { name, image, isAdmin } = found;
       const writes = isMentor(found);
       const [hasList, asked] = writes ? [true, true] : await Promise.all([hasCourses(found), wasAsked(found)]);
-      member = { name, image, isAdmin, writes, hasList, waiting: asked ? await waitingRequests(found) : undefined, applies: mayApply(found) };
+      const [waiting, moved] = await Promise.all([asked ? waitingRequests(found) : undefined, waitingMoves(found)]);
+      member = { name, image, isAdmin, writes, hasList, waiting, moved, applies: mayApply(found) };
     }
   } catch (error) {
     // An error in the layout would take every page down, so reading goes on as for a visitor.

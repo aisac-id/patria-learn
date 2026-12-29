@@ -14,7 +14,7 @@ import { sendMail, sendsMail } from "./mail";
 import type { Member } from "./permissions";
 import { settings } from "./settings";
 
-export type Told = "asked" | "confirmed" | "declined" | "cancelled";
+export type Told = "asked" | "confirmed" | "declined" | "cancelled" | "moved";
 
 type Session = { startsAt: Date; endsAt: Date; timeZone: string; link: string };
 /** The words of one mail. `by` did it, and `to` reads it. */
@@ -27,6 +27,7 @@ export function wordsFor(what: Told, { by, to, toMentor, session, site }: { by: 
     asked: { subject: `${by} asks you for a session on ${day}`, next: `Read what it is about, and confirm or decline it:\n${page}\n\nThe time is held until you answer, or until it starts.` },
     confirmed: { subject: `${by} confirmed your session on ${day}`, next: `The call:\n${link}\n\nAdd it to your calendar, or cancel it:\n${page}` },
     declined: { subject: `${by} declined your session on ${day}`, next: `Look whether they left a note:\n${page}` },
+    moved: { subject: `${by} moved your session to ${day}`, next: `Say whether that suits you:\n${page}\n\nThe time is held until you answer, or until it starts. The one before is free for others.` },
     cancelled: { subject: `${by} cancelled the session on ${day}`, next: `Read why:\n${page}` },
   }[what];
   const when = `${day}\n${clockAt(timeZone, +startsAt)} to ${clockAt(timeZone, +endsAt)}, as the clocks in ${zoneName(timeZone, startsAt)} show it`;

@@ -42,7 +42,7 @@ const put = async (startsAt = at("12:00"), more: Partial<typeof mentorshipBookin
   (await db.insert(mentorshipBookings).values({ mentorId: "ana", studentId: "wulan", startsAt, endsAt: new Date(+startsAt + 1_800_000), purpose: "Mine", ...more }).returning())[0]!;
 const stored = async (id: number) => (await db.select().from(mentorshipBookings).where(eq(mentorshipBookings.id, id)))[0]!;
 
-const parts = { confirmed: { link, note: "" }, declined: { note: "" }, cancelled: { reason: "I'm ill" }, completed: {} };
+const parts = { confirmed: { link, note: "" }, declined: { note: "" }, cancelled: { reason: "I'm ill" }, completed: {}, agreed: {} };
 const input = (to: BookingChange["to"], more: object = {}) => ({ to, revision: 0, save: `save-of-${to}`, by: "hand", ...parts[to], ...more });
 const change = (who: Member, { id }: Row, to: BookingChange["to"], more?: object) => changeBooking(who, id, input(to, more));
 
@@ -95,6 +95,27 @@ describe("changing a session", () => {
         else if ((got as { ok: boolean }).ok) done.push(to);
         else expect(got).toEqual(no("changed"));
         if (!done.includes(to)) expect(await stored(row.id)).toEqual(row);
+        await db.delete(mentorshipBookings);
+      }
+      expect(done).toEqual(can);
+    }
+  });
+
+  // The same, with a time that the mentor picked: the student's yes or no comes next.
+  test.each([
+    ["pending", "11:59", ["cancelled"], ["agreed", "cancelled"]],
+    ["pending", "12:00", [], []],
+    ["confirmed", "11:59", ["cancelled"], ["cancelled"]],
+    ["cancelled", "11:59", [], []],
+  ] as const)("%s at %s, moved by the mentor: the mentor can make it %j, and the student %j", async (status, time, mentorCan, studentCan) => {
+    vi.setSystemTime(at(time));
+    for (const [who, can] of [[ana, mentorCan], [wulan, studentCan]] as const) {
+      const done: string[] = [];
+      for (const to of ["agreed", "confirmed", "declined", "cancelled", "completed"] as const) {
+        const row = await put(undefined, { status, movedBy: "ana" });
+        const got = await change(who, row, to).catch(() => no("not-allowed"));
+        if (got.ok) done.push(to);
+        else expect(await stored(row.id)).toEqual(row);
         await db.delete(mentorshipBookings);
       }
       expect(done).toEqual(can);

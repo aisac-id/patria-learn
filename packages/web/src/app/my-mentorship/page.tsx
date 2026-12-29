@@ -41,7 +41,8 @@ export default async function MyMentorshipPage({ searchParams }: { searchParams:
   const list = { side: "mentor", zone: page?.timeZone ?? "UTC", link: page?.link, confirms: page?.confirms ?? false, now } as const;
   // Nothing they do makes a suspended page bookable.
   const steps = setup && !setup.hidden && !isSetUp(setup) && !page?.suspended ? setupSteps(setup) : undefined;
-  const requests = ahead.sessions.filter(({ status }) => status === "pending");
+  const pending = ahead.sessions.filter(({ status }) => status === "pending");
+  const [requests, moved] = [pending.filter(({ pickedBy }) => pickedBy === "student"), pending.filter(({ pickedBy }) => pickedBy === "mentor")];
   const confirmed = ahead.sessions.filter(({ status }) => status !== "pending");
   return (
     <Page name="my-mentorship" width="medium" gap="md">
@@ -59,6 +60,11 @@ export default async function MyMentorshipPage({ searchParams }: { searchParams:
             <Section title="Waiting for your answer" description={requests.length ? "The time is held until you answer, or until it starts." : undefined}>
               {requests.length ? <BookedSessions label="Requests" sessions={requests} {...list} /> : <Text tone="muted">Nobody is waiting.</Text>}
             </Section>
+            {moved.length > 0 && (
+              <Section title="Waiting for the student" description="You moved these. They say whether the new time suits them.">
+                <BookedSessions label="Sessions you moved" sessions={moved} {...list} />
+              </Section>
+            )}
             {confirmed.length > 0 && (
               <Section title="Confirmed">
                 <BookedSessions label="Confirmed sessions" sessions={confirmed} {...list} />

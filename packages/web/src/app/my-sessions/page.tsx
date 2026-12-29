@@ -12,7 +12,7 @@ import { sessionsPerStep, studentSessions } from "@/server/booking-states";
 import { memberOrSignIn } from "@/server/member";
 import { More } from "../more";
 import { BookedSessions } from "./booked-sessions";
-import { stepsPath } from "./words";
+import { stepsPath, waitingFor } from "./words";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "My sessions", robots: { index: false, follow: false } };
@@ -40,7 +40,7 @@ export default async function MySessionsPage({ searchParams }: { searchParams: P
           <StateMessage kind="empty" headingLevel={2} title="You have not asked for a session yet" description="Open the page of a mentor, pick a free time and say what you would like to talk about. Then you find it here." action={find} />
         ) : (
           <Stack gap="xl">
-            <Section title="Ahead" description={ahead.sessions.some(({ status }) => status === "pending") ? "Your mentor confirms or declines what is pending. The answer shows here." : undefined}>
+            <Section title="Ahead" description={waitingFor(ahead.sessions)}>
               {ahead.total ? <BookedSessions label="Sessions ahead" sessions={ahead.sessions} {...list} /> : <Text tone="muted">You have no session ahead.</Text>}
               <More shown={ahead.sessions.length} found={ahead.total} perStep={sessionsPerStep} href={stepsPath("/my-sessions", { ahead: ahead.steps + 1, past: past.steps })} />
             </Section>

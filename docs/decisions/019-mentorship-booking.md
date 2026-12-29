@@ -10,9 +10,9 @@ Any member can book, a mentor too, but never with themselves. In a booking, "stu
 
 | State | Means | Who can bring it there | From |
 |---|---|---|---|
-| `pending` | Asked for, and the time is held | The student, by booking | |
-| `confirmed` | It will happen. The student sees the link | The mentor, with the role and a page that isn't suspended | `pending`, before it starts |
-| `declined` | The mentor can't or won't | The mentor | `pending`, before it starts |
+| `pending` | Asked for or moved, and the time is held | The student, by booking. Either of the two, by moving it | `pending`, `confirmed`, before it starts |
+| `confirmed` | It will happen. The student sees the link | The mentor, with the role and a page that isn't suspended. After the mentor moved it, the student | `pending`, before it starts |
+| `declined` | The mentor can't or won't | The mentor, about a time the student picked | `pending`, before it starts |
 | `cancelled` | Called off, with a reason | The mentor or the student | `pending`, before it starts. `confirmed`, before it ends |
 | `completed` | It took place | The mentor | `confirmed`, after it started |
 
@@ -22,6 +22,18 @@ Any member can book, a mentor too, but never with themselves. In a booking, "stu
 - Every change carries the revision it started from, like a save of a course. [Decision 11](011-saving.md)
 - Who may do what goes by the booking: its mentor and its student. For everyone else it doesn't exist, and the answer is 404.
 - **Confirming asks for more,** because it shows the student the link to the call: the mentor still has the role, and their page isn't suspended. Otherwise a request that waits can only be declined or cancelled. The student reads that the mentor can't confirm it now, not why.
+
+## Moving a session
+
+Either of the two can move a session to another free time of the mentor, before it starts. It stays the same booking: its purpose, course and length, and its entry in a calendar, which goes by the revision.
+
+- **Whoever didn't pick the time says yes to it.** A moved session is `pending` again, also one that was confirmed. When the student moved it, the mentor confirms or declines, as for a request. When the mentor moved it, the student says yes, and the mentor can only wait, move it again or cancel. `moved_by` says which of the two it is.
+- **The old time is free at once,** and the new one is held. Holding both until there is a yes would take two times from everyone else for one session.
+- **The new time is a free one in every way:** the mentor's hours, notice, pause and most in a day and in a week. Only the booking itself doesn't count against it. A mentor who is closed for new sessions can still be moved to, because it isn't a new one. While their page is suspended nothing can be moved.
+- **The mentor gives the link when they move it,** because the student sees it as soon as they say yes.
+- **At most 3 times for one session,** by both together. Otherwise one request could hold one time after another, and send a mail each time.
+- The page leaves out the times at which the student has another session. The mentor isn't told that this is why.
+- The server takes the locks of a new booking, in the same order, and then the booking itself.
 
 ## No time is booked twice
 
@@ -78,7 +90,7 @@ When it is lifted again, the page is back as it was.
 | A mentor's usual link to the call, and their note for students | The link: students with a confirmed booking. The note: everyone who can book | The mentor changes it, or their account is deleted |
 | What a mentor offers | Everyone, what students can pick. Members, what to write or bring for it. Only the mentor, the rest | The mentor deletes it, or their account is deleted |
 | Availability | Everyone sees the free times. Only the mentor sees the hours behind them | The mentor changes it, or their account is deleted |
-| A booking: who, when, purpose, course, state, link, note and reason | Its student and its mentor. Not admins | One of the two accounts is deleted |
+| A booking: who, when, purpose, course, state, link, note and reason, and who moved it from when | Its student and its mentor. Not admins | One of the two accounts is deleted |
 | The email address | Nobody. The site itself writes to it when mail is set up | The account is deleted |
 
 - A mentor's page and card show the letters of their name, not their Google picture. `/privacy` promises that only the member sees that one, and every visitor's browser would ask Google for it.
@@ -108,5 +120,6 @@ They move into `packages/web/src/limits.ts` with the feature that uses them. A m
 | Weekly hours of one mentor | 28 ranges |
 | Days that differ | 100 |
 | Bookings of one student that hold a time and lie ahead | 3 |
+| Moves of one session | 3 |
 
 **The price.** A mentor who never answers holds a time until it passes. Reminders would help. They aren't planned yet (issue 38).

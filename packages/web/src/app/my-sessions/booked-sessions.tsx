@@ -1,11 +1,12 @@
 "use client";
 
 import { SessionRows } from "@patria/platform-kit/parts/session-rows";
+import type { Side } from "@/booking-state";
 import type { Booked } from "@/server/booking-states";
 import { zoneName } from "@/time-zone";
 import { useZone } from "@/use-zone";
 import { SessionActions } from "./session-actions";
-import { rowOf, type Side } from "./words";
+import { rowOf } from "./words";
 
 type Props = {
   label: string;

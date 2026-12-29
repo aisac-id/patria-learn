@@ -46,6 +46,8 @@ export const limits = {
   /** What a student writes when they ask for a session, and how many of theirs may lie ahead. */
   purpose: 1000,
   bookingsAhead: 3,
+  /** How often one session can be moved to another time, by its two people together. */
+  sessionMoves: 3,
   /** How many requests of one student to one mentor go out by mail in a day. Asking and cancelling again and again would fill an inbox. */
   requestsMailedPerDay: 5,
   /** What a mentor writes with an answer, and either of the two when they cancel. */

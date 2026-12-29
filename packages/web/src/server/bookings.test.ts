@@ -272,8 +272,8 @@ describe("what a student sees on the mentor's page", () => {
       courses: [{ id: published, title: "Grid" }],
       sessions: [
         // The link only shows once the mentor confirmed.
-        { id: 1, startsAt: at("12:00"), endsAt: at("12:30"), kind: null, purpose: "Mine", confirmed: false, link: "" },
-        { id: 2, startsAt: at("12:45"), endsAt: at("13:15"), kind: null, purpose: "Mine", confirmed: true, link: "https://meet.example.org/room" },
+        { id: 1, startsAt: at("12:00"), endsAt: at("12:30"), kind: null, purpose: "Mine", confirmed: false, asksYou: false, link: "" },
+        { id: 2, startsAt: at("12:45"), endsAt: at("13:15"), kind: null, purpose: "Mine", confirmed: true, asksYou: false, link: "https://meet.example.org/room" },
       ],
       full: true,
     });

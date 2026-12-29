@@ -1,5 +1,5 @@
 /** When a mentor has time: the hours they give, which only they see, and the free times that come out of them and of what is booked. */
-import { and, asc, eq, gt, gte, or } from "drizzle-orm";
+import { and, asc, eq, gt, gte, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { authorFrom } from "../address";
 import { limits, sessionLengths } from "../limits";
@@ -113,14 +113,14 @@ export const holdsTime = (now: Date) => or(eq(mentorshipBookings.status, "confir
 
 type Rules = Omit<Hours, "week" | "days"> & { id: string };
 type Window = { from?: Date; to?: Date };
-/** Reads all that the free times of a mentor come out of, and then works them out for any length of a session. */
-async function freeTimesOf(from: From, mentor: Rules, now: Date) {
+/** Reads all that the free times of a mentor come out of, and then works them out for any length of a session. `moving`: a booking that gives its own time back. */
+async function freeTimesOf(from: From, mentor: Rules, now: Date, moving?: number) {
   const hours = await hoursOf(from, mentor.id, dateAt(mentor.timeZone, now.getTime()));
   // From more than a week ago on, because the sessions since Monday count for the most in this week.
   const booked = await from
     .select({ startsAt: mentorshipBookings.startsAt, endsAt: mentorshipBookings.endsAt, status: mentorshipBookings.status })
     .from(mentorshipBookings)
-    .where(and(eq(mentorshipBookings.mentorId, mentor.id), or(holdsTime(now), eq(mentorshipBookings.status, "completed")), gt(mentorshipBookings.endsAt, new Date(+now - 8 * 86_400_000))));
+    .where(and(eq(mentorshipBookings.mentorId, mentor.id), or(holdsTime(now), eq(mentorshipBookings.status, "completed")), gt(mentorshipBookings.endsAt, new Date(+now - 8 * 86_400_000)), moving === undefined ? undefined : ne(mentorshipBookings.id, moving)));
   // The shortest notice is as long as the longest pause, so one that is over is never too close to a free time.
   const busy = booked.filter(({ status }) => status !== "completed");
   const counted = booked.map(({ startsAt }) => startsAt);
@@ -128,7 +128,7 @@ async function freeTimesOf(from: From, mentor: Rules, now: Date) {
 }
 
 /** Whether someone may see them, and whether the mentor is open, is for whoever asks. */
-export const freeTimes = async (from: From, mentor: Rules, { now, minutes = mentor.sessionMinutes, ...asked }: Window & { now: Date; minutes?: number }) => (await freeTimesOf(from, mentor, now))(minutes, asked);
+export const freeTimes = async (from: From, mentor: Rules, { now, minutes = mentor.sessionMinutes, moving, ...asked }: Window & { now: Date; minutes?: number; moving?: number }) => (await freeTimesOf(from, mentor, now, moving))(minutes, asked);
 
 /** What the free times of a mentor go by. Undefined when everyone gets a 404 for their page. */
 async function rulesOf(id: string) {

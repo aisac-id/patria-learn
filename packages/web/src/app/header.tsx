@@ -14,8 +14,8 @@ import { signIn } from "./sign-in/actions";
 
 export type HeaderProps = {
   siteName: string;
-  /** Who is signed in, or nothing for a visitor. `writes`: may write courses. `hasList`: has a page "My courses". `waiting`: how many students wait for their answer, and undefined without a page "My mentorship". `applies`: may ask to become a mentor. */
-  member?: { name: string; image: string | null; isAdmin: boolean; writes: boolean; hasList: boolean; waiting?: number; applies: boolean };
+  /** Who is signed in, or nothing for a visitor. `writes`: may write courses. `hasList`: has a page "My courses". `waiting`: how many students wait for their answer, and undefined without a page "My mentorship". `moved`: how many of their own sessions have a new time that waits for their yes. `applies`: may ask to become a mentor. */
+  member?: { name: string; image: string | null; isAdmin: boolean; writes: boolean; hasList: boolean; waiting?: number; moved: number; applies: boolean };
   /** False until the site can sign anyone in. */
   signInReady: boolean;
   /** Whether it sends mail, which a visitor reads before they sign in. */

@@ -23,6 +23,7 @@ const does = [
   /mentor-hours/,
   /mentor-checklist/,
   /session-types/,
+  /move-session/,
   /book-session/,
   /mentorship/,
   /mentors\.spec/,

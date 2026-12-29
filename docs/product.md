@@ -35,7 +35,7 @@ The features and their order are in [progress.md](progress.md).
 
 - Roles: student, mentor and admin, and a way to ask to become a mentor.
 - A page for each mentor, and a list of mentors to filter by topic. A new mentor sees what is left to do before a student can book them.
-- Sessions of one mentor and one student: the mentor's availability and the most sessions they take in a day and in a week, what they offer, such as a code review of 30 minutes, booking a slot, confirming, cancelling, a file for the calendar, and mail when the server has a mail server.
+- Sessions of one mentor and one student: the mentor's availability and the most sessions they take in a day and in a week, what they offer, such as a code review of 30 minutes, booking a slot, confirming, moving it to another time, cancelling, a file for the calendar, and mail when the server has a mail server.
 - On a course's page: what a reader will learn.
 - For students: saved courses, the lessons they finished, and notes only they can read.
 - For a new member: a few questions at the first sign-in, which they can skip: their time zone, whether they want to learn or to teach, and topics to learn about.

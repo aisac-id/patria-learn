@@ -1,19 +1,16 @@
 /** A booked session in words, for the student and for the mentor, and why one wasn't changed. */
 import type { SessionRow } from "@patria/platform-kit/parts/session-rows";
 import { calendarPath, mentorPath } from "../../address";
-import { isLate } from "../../booking-state";
+import { isLate, type Side } from "../../booking-state";
 import type { Changed } from "../../change";
 import type { Booked } from "../../server/booking-states";
 import { sessionTime } from "../mentors/[mentor]/times";
-
-/** Which of its two people looks at it. */
-export type Side = "student" | "mentor";
 
 export const otherOf = ({ mentor, student }: Booked, side: Side) => (side === "student" ? mentor : student);
 
 /** What a row says. Its buttons come from the page. */
 export function rowOf(session: Booked, side: Side, zone: string, now: Date): SessionRow {
-  const { id, status, mentor, student, startsAt, endsAt, kind, purpose, link, note, reason, cancelledBy, course, shown } = session;
+  const { id, status, mentor, student, startsAt, endsAt, kind, purpose, link, note, reason, cancelledBy, movedBy, movedFrom, pickedBy, course, shown } = session;
   const late = isLate(session, now);
   const willBe = status === "confirmed" && endsAt > now;
   const me = side === "student" ? student : mentor;
@@ -26,6 +23,7 @@ export function rowOf(session: Booked, side: Side, zone: string, now: Date): Ses
     kind: kind ?? undefined,
     purpose,
     notes: [
+      ...(movedFrom ? [moved(session, { by: movedBy === me.id ? "You" : otherOf(session, side).name, from: movedFrom, zone, asks: status === "pending" && !late && shown && pickedBy !== side })] : []),
       ...(course ? [{ label: "About the course", text: course }] : []),
       ...(note ? [{ label: side === "mentor" ? "Your note" : `Note from ${mentor.name}`, text: note }] : []),
       ...(reason ? [{ label: cancelledBy === me.id ? "Why you cancelled" : `Why ${otherOf(session, side).name} cancelled`, text: reason }] : []),
@@ -35,6 +33,19 @@ export function rowOf(session: Booked, side: Side, zone: string, now: Date): Ses
     callHref: (willBe && link) || undefined,
     calendarHref: willBe ? calendarPath(id) : undefined,
   };
+}
+
+/** That it has another time than before, and what comes next. */
+function moved({ startsAt, endsAt }: Booked, { by, from, zone, asks }: { by: string; from: Date; zone: string; asks: boolean }) {
+  const { day, time } = sessionTime(+from, +from + (+endsAt - +startsAt), zone);
+  return { label: `${by} moved it`, text: `It was on ${day}, ${time}.${asks ? " Say whether the new time suits you." : ""}` };
+}
+
+/** What a student's sessions ahead wait for, if anything. */
+export function waitingFor(sessions: Pick<Booked, "status" | "pickedBy">[]) {
+  const pending = sessions.filter(({ status }) => status === "pending");
+  if (pending.some(({ pickedBy }) => pickedBy === "mentor")) return "A mentor moved a session. Say whether the new time suits you.";
+  return pending.length ? "Your mentor confirms or declines what is pending. The answer shows here." : undefined;
 }
 
 type Why = Extract<Changed<object>, { ok: false }>["why"];

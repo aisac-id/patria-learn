@@ -2,9 +2,9 @@
  * What becomes of a session after someone asked for it, and the lists of its two people. For everyone else, an admin
  * too, it doesn't exist. The states and who may bring a session there: docs/decisions/019-mentorship-booking.md
  */
-import { aliasedTable, and, asc, desc, eq, gt, not, sql, type SQL } from "drizzle-orm";
+import { aliasedTable, and, asc, desc, eq, gt, isNull, ne, not, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { canBecome } from "../booking-state";
+import { canBecome, onlyFor, type Side } from "../booking-state";
 import { limits } from "../limits";
 import { cleanText } from "../text";
 import { webAddress } from "../web-address";
@@ -23,9 +23,16 @@ const change = z.discriminatedUnion("to", [
   saving.extend({ to: z.literal("declined"), note: words(0) }),
   saving.extend({ to: z.literal("cancelled"), reason: words(1) }),
   saving.extend({ to: z.literal("completed") }),
+  // The student says yes to a time the mentor picked. The link is there already.
+  saving.extend({ to: z.literal("agreed") }),
 ]);
 type Change = z.output<typeof change>;
 export type BookingChange = z.input<typeof change>;
+
+/** Which of a session's two people a member is. Undefined for everyone else, and for them it doesn't exist. */
+export const sideOf = (member: Member, { mentorId, studentId }: { mentorId: string; studentId: string }): Side | undefined => (mentorId === member.id ? "mentor" : studentId === member.id ? "student" : undefined);
+/** Who picked its time. */
+export const pickedBy = ({ mentorId, movedBy }: { mentorId: string; movedBy: string | null }): Side => (movedBy === mentorId ? "mentor" : "student");
 
 /** What a change writes. */
 function written(change: Change, member: Member) {
@@ -35,8 +42,8 @@ function written(change: Change, member: Member) {
 }
 
 /**
- * Confirms, declines, cancels or completes a session. Only its mentor and its student find it, and a student can only
- * cancel. "changed": it isn't as the page showed it any more, or it can't be brought there now.
+ * Confirms, declines, cancels or completes a session, or agrees to the time it was moved to. Only its mentor and its
+ * student find it. "changed": it isn't as the page showed it any more, or it can't be brought there now.
  */
 export async function changeBooking(member: Member, id: number, input: unknown): Promise<{ ok: true } | { ok: false; why: "gone" | "invalid" | "changed" }> {
   const { success, data } = change.safeParse(input);
@@ -44,24 +51,25 @@ export async function changeBooking(member: Member, id: number, input: unknown):
   let isNew = false;
   const result = await db().transaction(async (tx): Promise<{ ok: true } | { ok: false; why: "gone" | "changed" }> => {
     const [found] = await tx.select().from(mentorshipBookings).where(eq(mentorshipBookings.id, id)).for("update");
-    const isMentorOf = found?.mentorId === member.id;
-    if (!found || (!isMentorOf && found.studentId !== member.id)) return { ok: false, why: "gone" };
-    if (!isMentorOf && data.to !== "cancelled") throw new NotAllowed();
+    const by = found && sideOf(member, found);
+    if (!by) return { ok: false, why: "gone" };
+    if ((onlyFor(data.to) ?? by) !== by) throw new NotAllowed();
     // Changed before, and only the answer got lost.
     if (found.lastSave === data.save) return { ok: true };
     const now = new Date();
-    if (found.revision !== data.revision || !canBecome(data.to, found, now)) return { ok: false, why: "changed" };
+    if (found.revision !== data.revision || !canBecome(data.to, { ...found, pickedBy: pickedBy(found) }, by, now)) return { ok: false, why: "changed" };
     // It shows the student the link to the call.
     if (data.to === "confirmed" && !(await hasMentorPage(member.id, tx))) throw new NotAllowed();
+    if (data.to === "agreed" && !(await hasMentorPage(found.mentorId, tx))) return { ok: false, why: "changed" };
     await tx
       .update(mentorshipBookings)
-      .set({ ...written(data, member), status: data.to, revision: data.revision + 1, lastSave: data.save, updatedAt: now })
+      .set({ ...written(data, member), status: data.to === "agreed" ? "confirmed" : data.to, revision: data.revision + 1, lastSave: data.save, updatedAt: now })
       .where(eq(mentorshipBookings.id, id));
     isNew = true;
     return { ok: true };
   });
   // Both were there when it is completed.
-  if (isNew && data.to !== "completed") tellOther(member, id, data.to);
+  if (isNew && data.to !== "completed") tellOther(member, id, data.to === "agreed" ? "confirmed" : data.to);
   return result;
 }
 
@@ -85,6 +93,9 @@ async function listed(which: SQL | undefined, order: SQL[], steps: number) {
       note: mentorshipBookings.mentorNote,
       reason: mentorshipBookings.cancelReason,
       cancelledBy: mentorshipBookings.cancelledBy,
+      movedBy: mentorshipBookings.movedBy,
+      movedFrom: mentorshipBookings.movedFrom,
+      moves: mentorshipBookings.moves,
       mentor: { id: mentor.id, name: mentor.name },
       student: { id: student.id, name: student.name },
       /** Only while everyone can read it: after that its name may say something new. */
@@ -101,7 +112,7 @@ async function listed(which: SQL | undefined, order: SQL[], steps: number) {
     .orderBy(...order, asc(mentorshipBookings.id))
     .limit(shown * sessionsPerStep);
   // Only what can still take place has a link.
-  return { sessions: sessions.map((session) => ({ ...session, link: session.status === "confirmed" ? session.link : "" })), total, steps: shown };
+  return { sessions: sessions.map((session) => ({ ...session, pickedBy: pickedBy({ mentorId: session.mentor.id, movedBy: session.movedBy }), link: session.status === "confirmed" ? session.link : "" })), total, steps: shown };
 }
 
 type Steps = { ahead?: number; past?: number };
@@ -133,5 +144,9 @@ export async function answering(member: Member) {
   return { ...rest, suspended: suspendedAt !== null, confirms: isMentor(member) && suspendedAt === null };
 }
 
-/** How many requests wait for their answer. */
-export const waitingRequests = (member: Member, now = new Date()) => db().$count(mentorshipBookings, and(eq(mentorshipBookings.mentorId, member.id), eq(mentorshipBookings.status, "pending"), gt(mentorshipBookings.startsAt, now)));
+const waits = (now: Date) => and(eq(mentorshipBookings.status, "pending"), gt(mentorshipBookings.startsAt, now));
+/** How many requests wait for their answer as a mentor. */
+export const waitingRequests = (member: Member, now = new Date()) =>
+  db().$count(mentorshipBookings, and(eq(mentorshipBookings.mentorId, member.id), waits(now), or(isNull(mentorshipBookings.movedBy), ne(mentorshipBookings.movedBy, member.id))));
+/** How many sessions their mentors moved, and wait for them to say yes. */
+export const waitingMoves = (member: Member, now = new Date()) => db().$count(mentorshipBookings, and(eq(mentorshipBookings.studentId, member.id), waits(now), eq(mentorshipBookings.movedBy, mentorshipBookings.mentorId)));

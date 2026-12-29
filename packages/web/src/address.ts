@@ -22,8 +22,12 @@ export const lessonPath = (course: Named, lesson: Named) => `${coursePath(course
 /** A mentor's page. It names them as `?author=` does. */
 export const mentorPath = (memberId: string) => `/mentors/${memberId}`;
 
-/** Where a session is confirmed, declined, cancelled or completed. */
+/** Where a session is confirmed, declined, cancelled, completed or agreed to. */
 export const bookingPath = (booking: number) => `/api/mentorship/bookings/${booking}`;
+
+/** Where a session gets another time, and the page to pick one. */
+export const bookingTimePath = (booking: number) => `${bookingPath(booking)}/time`;
+export const movePath = (booking: number) => `/move-session/${booking}`;
 
 /** A confirmed session as a file for a calendar. */
 export const calendarPath = (booking: number) => `${bookingPath(booking)}/calendar.ics`;

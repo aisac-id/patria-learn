@@ -61,14 +61,14 @@ export default async function PrivacyPage() {
           the page, and then only you see any of this.
         </Text>
         <Text>
-          If you ask a mentor for a session, we keep with whom and when it is, what you want to talk about, the course if you named one, and what became of it: whether it was confirmed,
-          the link to the call, and what either of you wrote when you answered or cancelled.
+          If you ask a mentor for a session, we keep with whom and when it is, what you want to talk about, the course if you named one, and what became of it: whether it was confirmed, whether one of
+          you moved it and from when, the link to the call, and what either of you wrote when you answered or cancelled.
           Only the two of you can read that, not other members or the admins. Neither of you sees the other's email address. Everyone can see that the mentor
           isn't free at that time any more, but not why.
         </Text>
         {mailServer && (
           <Text>
-            We send you a mail when someone asks you for a session, or when the other person confirms, declines or cancels one. It says who, when, and the link to the
+            We send you a mail when someone asks you for a session, or when the other person confirms, declines, moves or cancels one. It says who, when, and the link to the
             call once it is confirmed, but nothing else that either of you wrote. We send no other mail.
           </Text>
         )}

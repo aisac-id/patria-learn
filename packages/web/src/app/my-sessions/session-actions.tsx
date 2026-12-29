@@ -2,7 +2,7 @@
 
 import { Alert } from "@patria/platform-kit/parts/alert";
 import { useAnswer } from "@patria/platform-kit/parts/answer-line";
-import { Button } from "@patria/platform-kit/parts/button";
+import { Button, ButtonLink } from "@patria/platform-kit/parts/button";
 import { ConfirmDialog } from "@patria/platform-kit/parts/confirm-dialog";
 import { Dialog } from "@patria/platform-kit/parts/dialog";
 import { Field } from "@patria/platform-kit/parts/field";
@@ -11,15 +11,15 @@ import { Input } from "@patria/platform-kit/parts/input";
 import { Row } from "@patria/platform-kit/parts/row";
 import { Textarea } from "@patria/platform-kit/parts/textarea";
 import { useRef, useState } from "react";
-import { bookingPath } from "@/address";
-import { canBecome } from "@/booking-state";
+import { bookingPath, movePath } from "@/address";
+import { canBecome, type Side, type Step } from "@/booking-state";
 import { lettersLeft, limits } from "@/limits";
 import { newSave } from "@/saving";
 import type { Booked, BookingChange } from "@/server/booking-states";
 import { cleanText } from "@/text";
 import { useChange } from "@/use-change";
 import { webAddress } from "@/web-address";
-import { changeNo, noLink, noReason, otherOf, type Side } from "./words";
+import { changeNo, noLink, noReason, otherOf } from "./words";
 
 type Props = {
   session: Booked;
@@ -36,16 +36,21 @@ type Props = {
 /** What one of the two people can do with a session now. */
 export function SessionActions(props: Props) {
   const { session, side, confirms, now } = props;
-  const waits = session.status === "pending";
-  const may = (to: BookingChange["to"]) => canBecome(to, session, now);
-  if (side === "student") return may("cancelled") && <Answering {...props} to="cancelled" />;
+  const may = (step: Step) => canBecome(step, session, side, now);
   return (
     <>
       {confirms && may("confirmed") && <Answering {...props} to="confirmed" />}
+      {session.shown && may("agreed") && <Agreeing {...props} />}
+      {/* Without a page that others see, nobody can agree on a new time. */}
+      {session.shown && may("moved") && (
+        <ButtonLink href={movePath(session.id)} size="sm">
+          Move
+        </ButtonLink>
+      )}
       {may("declined") && <Answering {...props} to="declined" />}
       {may("completed") && <Completing {...props} />}
-      {/* A mentor declines what waits. Both free the time. */}
-      {!waits && may("cancelled") && <Answering {...props} to="cancelled" />}
+      {/* A mentor declines what waits for them. Both free the time. */}
+      {!may("declined") && may("cancelled") && <Answering {...props} to="cancelled" />}
     </>
   );
 }
@@ -140,6 +145,31 @@ function Answering({ session, side, when, link: usual = "", to }: Props & { to: 
         </Row>
       </Form>
     </Dialog>
+  );
+}
+
+/** The student says yes to the time their mentor picked. */
+function Agreeing({ session, side, when }: Props) {
+  const { name } = otherOf(session, side);
+  const { change } = useSessionChange(session);
+  const { say } = useAnswer();
+  const [problem, setProblem] = useState<string>();
+  return (
+    <ConfirmDialog
+      trigger={{ label: "Say yes", variant: "primary", size: "sm" }}
+      title={`Does the new time with ${name} suit you?`}
+      description={`${when}. The session is confirmed then, and you see the link to the call.`}
+      confirmLabel="Yes, it does"
+      busyLabel="Confirming"
+      errorMessage={problem}
+      onConfirm={async () => {
+        const got = await change({ to: "agreed" });
+        if (got.ok) return say({ text: `The session with ${name} is confirmed.` });
+        if (got.why === "changed" || got.why === "gone") return say({ text: changeNo(got.why), bad: true });
+        setProblem(changeNo(got.why));
+        throw new Error(got.why);
+      }}
+    />
   );
 }
 
