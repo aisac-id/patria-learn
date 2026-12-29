@@ -125,8 +125,8 @@ describe("what everyone sees", () => {
   // Kept for one request on the site. Outside of one, React asks each time.
   test("is the page without the link to the call and the note", async () => {
     await saveMentorPage(ana, from(0));
-    const { headline, bio, languages, timeZone, open } = words;
-    expect(await publicMentor("ana")).toEqual({ id: "ana", name: "ana", headline, bio, languages, timeZone, open, topics: [{ id: 2, name: "DevOps" }, { id: 1, name: "Backend" }] });
+    const { headline, bio, languages, timeZone, sessionMinutes, open } = words;
+    expect(await publicMentor("ana")).toEqual({ id: "ana", name: "ana", headline, bio, languages, timeZone, sessionMinutes, open, topics: [{ id: 2, name: "DevOps" }, { id: 1, name: "Backend" }] });
     expect(await hasMentorPage("ana")).toBe(true);
   });
 

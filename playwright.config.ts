@@ -20,6 +20,7 @@ const does = [
   /my-notes/,
   /mentor-page/,
   /mentor-hours/,
+  /book-session/,
   /mentors\.spec/,
 ];
 const looks = { testIgnore: [...alone, ...does], dependencies: ["load"] };

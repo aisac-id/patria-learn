@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
+import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import * as schema from "./schema";
@@ -28,7 +29,7 @@ export async function askedInside(database: Awaited<ReturnType<typeof useTestDat
 
 /** A real Postgres inside the test, with this version's migrations. `db()` uses it from then on. */
 export async function useTestDatabase() {
-  const database = drizzle(new PGlite(), { schema });
+  const database = drizzle(new PGlite({ extensions: { btree_gist } }), { schema });
   await migrate(database, { migrationsFolder: join(import.meta.dirname, "../../../drizzle") });
   (globalThis as { patriaDb?: unknown }).patriaDb = database;
   return database;

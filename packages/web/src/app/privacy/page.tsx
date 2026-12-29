@@ -33,7 +33,7 @@ export default async function PrivacyPage() {
       </Section>
 
       <Section title="If you sign in">
-        <Text>You need an account to write, and to save a course for later, mark a lesson as finished, bookmark it or keep a note. You sign in with Google, so we never see or keep a password. From Google we keep:</Text>
+        <Text>You need an account to write, to book a session with a mentor, and to save a course for later, mark a lesson as finished, bookmark it or keep a note. You sign in with Google, so we never see or keep a password. From Google we keep:</Text>
         <BulletList
           items={[
             "your name, which readers see on your courses",
@@ -52,9 +52,14 @@ export default async function PrivacyPage() {
         </Text>
         <Text>
           If you are a mentor and save a page about yourself, everyone can read it, also without an account: your name, what you write about yourself, your
-          topics, languages and time zone, and whether you take new sessions. We also keep how long your sessions are, your usual link to the call and what
-          a student should know before they ask. Only you see those. If you say when you have time, everyone can see the free times that come out of it, but only you see the hours you gave. An admin can suspend
+          topics, languages and time zone, how long your sessions are and whether you take new ones. Every member can read what a student should know before
+          they ask. We also keep your usual link to the call, which only you see. If you say when you have time, everyone can see the free times that come out of it, but only you see the hours you gave. An admin can suspend
           the page, and then only you see any of this.
+        </Text>
+        <Text>
+          If you ask a mentor for a session, we keep with whom and when it is, what you want to talk about, the course if you named one, and what became of it.
+          Only the two of you can read that, not other members or the admins. Neither of you sees the other's email address. Everyone can see that the mentor
+          isn't free at that time any more, but not why.
         </Text>
         <Text>
           If you save a course, or mark a lesson as finished or bookmark it, we keep which one and when, so you find it on each of your devices. The same goes for a note you write
@@ -82,7 +87,7 @@ export default async function PrivacyPage() {
         <BulletList
           items={[
             "While you sign in, a cookie lives for a few minutes. After that, one keeps you signed in for 30 days, or until you sign out.",
-            "While you write a course, a note or your page as a mentor, text that isn't saved yet is also kept in that browser tab. Signing out or closing the tab clears it.",
+            "While you write a course, a note, your page as a mentor or a request for a session, text that isn't saved yet is also kept in that browser tab. Signing out or closing the tab clears it.",
             "When you switch between light and dark, your browser remembers which one you chose. It isn't sent to us.",
             "The catalog remembers whether you chose covers or a list. Your browser also remembers the last lesson you opened, so the catalog can offer to go on there. Neither is sent to us.",
           ]}
@@ -129,6 +134,7 @@ export default async function PrivacyPage() {
             "Your account and your courses: until you delete a course, or ask us to delete everything.",
             "What you sent to become a mentor, with its answer: as long as your account.",
             "Your page and your hours as a mentor: as long as your account. While you aren't a mentor, nobody sees them.",
+            "A session you asked for, or that someone asked you for: until one of the two accounts is deleted. Then it is gone for the other person too.",
             "Which courses you saved, and which lessons you finished or bookmarked: until you take that back, or as long as your account.",
             "Your notes: until you clear them, or as long as your account. When a lesson is deleted, the notes under it are deleted too.",
             "A picture or a file that none of your lessons uses: at least a week, then a nightly clean-up removes it. When your space for pictures and files is full, it can go after a day.",

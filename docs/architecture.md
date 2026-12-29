@@ -113,7 +113,7 @@ Then:
 | `pictures/` | The pictures and files as the site has them now |
 | `deleted/<date>/` | Pictures and files that were removed that day, 30 days |
 
-`ops forget-member <email>` deletes a member with their courses, pictures, files, applications to become a mentor, page as a mentor, sessions and sign-ins. Without `--yes` it only shows them.
+`ops forget-member <email>` deletes a member with their courses, pictures, files, applications to become a mentor, page as a mentor, sessions with others and sign-ins. Without `--yes` it only shows them.
 
 ## Data
 
@@ -132,7 +132,7 @@ Then:
 | `lesson_notes` | What a member wrote for themselves under a lesson, and whether they bookmarked it. Only they see it. An emptied one keeps its row, without the words, so a second tab notices. Goes with the lesson or the member | Built |
 | `mentor_profiles`, `mentor_topics` | A mentor's page: headline, about, languages, time zone, topics, how long a session is, the pause, the shortest notice and how far ahead, whether they are open, their usual link to the call and note for students, and whether an admin suspended it. There is a row from the first time they save it. Goes with the member | Built |
 | `mentor_availability`, `mentor_availability_overrides` | The hours a mentor gives each week in their own time zone, and the days that differ: a row for each range, or one that says it is a day off. Only the mentor sees them. Every save replaces them. Goes with their page | Built |
-| `mentorship_bookings` | Who booked whom, when, what for, its state, the link to the call and the notes. No two that hold a time of the same mentor can overlap. [Decision 19](decisions/019-mentorship-booking.md) | Planned: B4 |
+| `mentorship_bookings` | Who booked whom, when, what for, its state, the link to the call and the notes. No two that hold a time of the same mentor can overlap. A request that nobody answered before it started stays `pending`, and holds nothing any more. Goes with either of the two. [Decision 19](decisions/019-mentorship-booking.md) | Built. Only its two people see it: `server/bookings.ts` |
 
 Rules:
 
@@ -222,14 +222,14 @@ Three rules the tables can't show:
 | `/api/my-learning/lessons/34/note` | Saves a member's own note under a lesson of a published course (PUT), with the `revision` it started from. Members only, and only from this site. Any other lesson answers 404 | Built |
 | `/api/my-learning/lessons/34/bookmarked` | Bookmarks a lesson of a published course (PUT) or takes that back (DELETE). Members only, and only from this site. Any other lesson answers 404 | Built |
 | `/mentors` | The mentors who saved their page: who is open first, and of those the newest page. `?topic=`, `?q=`, `?only=open` and `?page=`, and it works without JavaScript | Built |
-| `/mentors/<id>` | A mentor's page: about them, their courses, and booking a session. The id is the member's, as in `?author=`. 404 until they saved it, while it is suspended, and without the role | Built, booking in B4 |
+| `/mentors/<id>` | A mentor's page: about them, their courses, and booking a session. The id is the member's, as in `?author=`. 404 until they saved it, while it is suspended, and without the role | Built |
 | `/my-mentorship/profile` | A mentor edits their page. Only the button saves it, because everyone reads it. Nobody signed in goes to `/sign-in` first, and a member who isn't a mentor gets status 403 | Built |
 | `/api/my-mentorship/profile` | Saves that page (PUT), with the `revision` it started from. Mentors only, and only from this site | Built |
 | `/my-mentorship/availability` | A mentor says when they have time: the hours of each weekday, the days that differ, the pause, the shortest notice and how far ahead. Before they made their page it leads there. Only the button saves. Mentors only, as for their page | Built |
 | `/api/my-mentorship/availability` | Saves all of that at once (PUT), with the `revision` of their page. Mentors only, and only from this site | Built |
 | `/api/mentors/<id>/slots?from=&to=` | A mentor's free slots, as moments in UTC. For everyone. None while they are closed, and 404 when their page is | Built |
-| `/api/mentorship/bookings` | Books a session. Members only, and only from the site's own pages | Planned: B4 |
-| `/api/mentorship/bookings/<id>/calendar.ics` | A confirmed session for a calendar, and 404 for any other. Only for its two people | Planned: B4 |
+| `/api/mentorship/bookings` | Books a session (POST). Members only, and only from this site. The same request twice is stored once. A time that isn't free, a fourth session ahead and a second one at the same time get 409 | Built |
+| `/api/mentorship/bookings/<id>/calendar.ics` | A confirmed session for a calendar, and 404 for any other. Only for its two people | Built |
 | `/my-sessions` | The sessions a member booked, ahead and past | Planned: B5 |
 | `/my-mentorship` | The requests and sessions a mentor has. Also for someone who was a mentor and still has some | Planned: B5 |
 | `/api/mentorship/bookings/<id>/…` | Confirm, decline, cancel and complete. Only for its two people, each what they may | Planned: B5 |

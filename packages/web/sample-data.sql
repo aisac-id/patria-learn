@@ -449,6 +449,16 @@ INSERT INTO mentor_availability_overrides (mentor_id, date, available, start_min
   SELECT member_id, current_date + differs.ahead, differs.first IS NOT NULL, differs.first * 60, differs.last * 60 FROM mentor_profiles JOIN members ON members.id = member_id
   JOIN (VALUES (9, NULL, NULL), (12, 10, 12)) AS differs (ahead, first, last) ON members.name = 'Rina';
 
+-- Wulan asked for two sessions. Sekar confirmed hers for the first Tuesday after this week, and Rina has yet to answer for that Monday.
+INSERT INTO mentorship_bookings (mentor_id, student_id, course_id, starts_at, ends_at, purpose, status, meeting_url, revision)
+  SELECT mentor.id, student.id, (SELECT min(courses.id) FROM courses WHERE courses.title = asked.course AND courses.author_id = mentor.id), asked.starts_at, asked.starts_at + asked.length, asked.purpose, asked.status, asked.link, asked.revision
+  FROM (VALUES
+    ('Rina', 'Responsive layouts with CSS Grid', (date_trunc('week', now() AT TIME ZONE 'Asia/Jakarta') + interval '7 days 19 hours') AT TIME ZONE 'Asia/Jakarta', interval '30 minutes', E'My grid breaks on a phone.\n\nThe page: https://example.org/shop', 'pending', '', 0),
+    ('Sekar', NULL, (date_trunc('week', now() AT TIME ZONE 'Asia/Makassar') + interval '8 days 8 hours') AT TIME ZONE 'Asia/Makassar', interval '45 minutes', 'From a sketch to a first prototype.', 'confirmed', 'https://meet.example.org/sekar', 1)
+  ) AS asked (name, course, starts_at, length, purpose, status, link, revision)
+  JOIN members AS mentor ON mentor.name = asked.name AND mentor.id IN (SELECT member_id FROM mentor_profiles)
+  JOIN members AS student ON student.name = 'Wulan' AND student.id LIKE 'sample-%';
+
 -- Wulan saved three courses. One of them was unpublished since, so her list shows two.
 INSERT INTO saved_courses (member_id, course_id, created_at)
   SELECT members.id, courses.id, now() - saved.ago

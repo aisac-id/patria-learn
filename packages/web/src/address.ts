@@ -22,6 +22,9 @@ export const lessonPath = (course: Named, lesson: Named) => `${coursePath(course
 /** A mentor's page. It names them as `?author=` does. */
 export const mentorPath = (memberId: string) => `/mentors/${memberId}`;
 
+/** A confirmed session as a file for a calendar. */
+export const calendarPath = (booking: number) => `/api/mentorship/bookings/${booking}/calendar.ics`;
+
 /** The list of mentors, with only what isn't the default in its address. */
 export function mentorsPath({ topic, q, open, page = 1 }: { topic?: number; q?: string; open?: boolean; page?: number } = {}) {
   const query = new URLSearchParams();

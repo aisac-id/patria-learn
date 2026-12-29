@@ -29,6 +29,7 @@ export const publicMentor = cache(async (id: string) => {
       bio: mentorProfiles.bio,
       languages: mentorProfiles.languages,
       timeZone: mentorProfiles.timeZone,
+      sessionMinutes: mentorProfiles.sessionMinutes,
       open: mentorProfiles.open,
     })
     .from(mentorProfiles)

@@ -36,6 +36,9 @@ export const limits = {
   pauseMinutes: 60,
   noticeHours: 168,
   daysAhead: 90,
+  /** What a student writes when they ask for a session, and how many of theirs may lie ahead. */
+  purpose: 1000,
+  bookingsAhead: 3,
   /** What a member writes for themselves under a lesson. */
   note: 5000,
   /** What an admin writes with the answer. */

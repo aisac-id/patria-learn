@@ -10,7 +10,7 @@ import { coverPicture, type CoverPicture } from "./cover";
 import { db } from "./db";
 import { chapters, courses, finishedLessons, lessonNotes, lessons, savedCourses, topics } from "./db/schema";
 
-const isPublished = eq(courses.status, "published");
+export const isPublished = eq(courses.status, "published");
 /** Its author has started a lesson and not written anything yet. Readers don't see it. */
 const hasWords = eq(lessons.empty, false);
 

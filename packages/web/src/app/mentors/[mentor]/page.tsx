@@ -1,22 +1,30 @@
 import { Breadcrumb } from "@patria/platform-kit/parts/breadcrumb";
+import { ButtonLink } from "@patria/platform-kit/parts/button";
 import { CourseCard } from "@patria/platform-kit/parts/course-card";
 import { CourseGrid } from "@patria/platform-kit/parts/course-grid";
 import { CourseLayout } from "@patria/platform-kit/parts/course-layout";
 import { MentorHeader } from "@patria/platform-kit/parts/mentor-header";
 import { Page } from "@patria/platform-kit/parts/page";
 import { Section } from "@patria/platform-kit/parts/section";
+import { Stack } from "@patria/platform-kit/parts/stack";
 import { StateMessage } from "@patria/platform-kit/parts/state-message";
 import { TextLink } from "@patria/platform-kit/parts/text-link";
 import type { Metadata } from "next";
+import { unstable_rethrow } from "next/navigation";
 import { catalogPath, coursePath, mentorPath, mentorsPath } from "@/address";
+import { mentorSlots } from "@/server/availability";
+import { askingFor } from "@/server/bookings";
 import { listPublished } from "@/server/courses";
 import { pageTags } from "@/server/link-tags";
+import { currentMember } from "@/server/member";
 import { publicMentor } from "@/server/mentors";
 import { listTopics } from "@/server/topics";
+import { whatWentWrong } from "@/server/what-went-wrong";
 import { siteName } from "@/site";
 import { zoneName } from "@/time-zone";
 import { found } from "../../courses/shared";
 import { coverKind } from "../../cover";
+import { BookSession } from "./book-session";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +33,17 @@ type Props = { params: Promise<{ mentor: string }> };
 /** The mentor at this address. Suspended, without the role, without a page or nobody at all: each is the same 404. */
 const mentorAt = async ({ params }: Props) => found(await publicMentor((await params).mentor));
 
+/** Who looks at the page. When that can't be told it is shown as to a visitor. */
+async function reader() {
+  try {
+    return await currentMember();
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("A mentor's page couldn't tell who reads it:", whatWentWrong(error));
+    return undefined;
+  }
+}
+
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { id, name, headline } = await mentorAt(props);
   return pageTags({ path: mentorPath(id), title: name, description: `A mentor on ${siteName}. ${headline}` });
@@ -32,7 +51,14 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function MentorPage(props: Props) {
   const mentor = await mentorAt(props);
-  const [{ courses, total }, listed] = await Promise.all([listPublished({ author: mentor.id }), listTopics()]);
+  const member = await reader();
+  const own = member?.id === mentor.id;
+  const [{ courses, total }, listed, slots, asking] = await Promise.all([
+    listPublished({ author: mentor.id }),
+    listTopics(),
+    own ? [] : mentorSlots(mentor.id),
+    member && !own ? askingFor(member, mentor.id) : undefined,
+  ]);
   return (
     <Page name="mentor" width="full" gap="sm">
       <Breadcrumb parents items={[{ label: "Mentors", href: mentorsPath() }]} />
@@ -47,9 +73,22 @@ export default async function MentorPage(props: Props) {
             languages={mentor.languages}
             timeZone={zoneName(mentor.timeZone)}
             open={mentor.open}
+            action={
+              own ? (
+                <ButtonLink href="/my-mentorship/profile">Change my page</ButtonLink>
+              ) : (
+                mentor.open && (
+                  <ButtonLink href="#book" variant="primary">
+                    Book a session
+                  </ButtonLink>
+                )
+              )
+            }
           />
         }
       >
+        <Stack gap="xl">
+        {!own && <BookSession mentor={mentor} starts={(slots ?? []).map(({ startsAt }) => +startsAt)} member={member && asking && { id: member.id, ...asking }} />}
         <Section title="Courses" action={total > courses.length && <TextLink alone href={catalogPath({ author: mentor.id })}>{`All ${total} courses`}</TextLink>}>
           {courses.length > 0 ? (
             <CourseGrid fill rows={courses.length <= 3}>
@@ -75,6 +114,7 @@ export default async function MentorPage(props: Props) {
             <StateMessage kind="empty" headingLevel={3} title="No courses yet" description={`When ${mentor.name} publishes one, it shows here.`} />
           )}
         </Section>
+        </Stack>
       </CourseLayout>
     </Page>
   );

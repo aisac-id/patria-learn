@@ -10,6 +10,9 @@ import { cn } from "#lib/utils";
 import { IconButton } from "#parts/button";
 import { StateMessage } from "#parts/state-message";
 
+/** "Thursday, 14 January 2027", as the picker says it. */
+export { dateSaid };
+
 export type Slot = {
   /** What tells it from every other one, such as the moment it starts. */
   value: string;

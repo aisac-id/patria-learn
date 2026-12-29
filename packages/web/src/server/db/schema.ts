@@ -327,6 +327,48 @@ export const mentorAvailabilityOverrides = pgTable(
   ],
 );
 
+export const bookingStates = ["pending", "confirmed", "declined", "cancelled", "completed"] as const;
+
+/**
+ * Who asked whom for a session, and what became of it: `server/bookings.ts`. Only its two people see it.
+ * drizzle/0016 also has a rule that drizzle can't write down here: no two of one mentor that are `pending` or
+ * `confirmed` overlap.
+ */
+export const mentorshipBookings = pgTable(
+  "mentorship_bookings",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    mentorId: text("mentor_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    /** Whoever asked. A mentor can ask another mentor. */
+    studentId: text("student_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    /** The course it is about, if they said so. */
+    courseId: integer("course_id").references(() => courses.id, { onDelete: "set null" }),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    /** What the student wants to talk about. */
+    purpose: text().notNull(),
+    status: text({ enum: bookingStates }).notNull().default("pending"),
+    /** The link to the call: an http or https address, or empty. The student sees it once the session is confirmed. */
+    meetingUrl: text("meeting_url").notNull().default(""),
+    /** What the mentor writes to the student. */
+    mentorNote: text("mentor_note").notNull().default(""),
+    cancelReason: text("cancel_reason").notNull().default(""),
+    cancelledBy: text("cancelled_by").references(() => members.id, { onDelete: "set null" }),
+    ...saved,
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("mentorship_bookings_mentor").on(table.mentorId, table.startsAt),
+    index("mentorship_bookings_student").on(table.studentId, table.startsAt),
+    index("mentorship_bookings_course").on(table.courseId),
+    index("mentorship_bookings_cancelled_by").on(table.cancelledBy),
+    check("mentorship_bookings_range", sql`${table.endsAt} > ${table.startsAt}`),
+    check("mentorship_bookings_two_people", sql`${table.mentorId} <> ${table.studentId}`),
+    check("mentorship_bookings_status", sql`${table.status} in ('pending', 'confirmed', 'declined', 'cancelled', 'completed')`),
+  ],
+);
+
 /** What a mentor can help with, from the admin's list of topics. */
 export const mentorTopics = pgTable(
   "mentor_topics",

@@ -1,17 +1,17 @@
-/** When a mentor has time: the hours they give, which only they see, and the free times that come out of them. */
-import { and, asc, eq, gte } from "drizzle-orm";
+/** When a mentor has time: the hours they give, which only they see, and the free times that come out of them and of what is booked. */
+import { and, asc, eq, gt, gte, or } from "drizzle-orm";
 import { z } from "zod";
 import { authorFrom } from "../address";
 import { limits, sessionLengths } from "../limits";
 import { dateAt, knownZone } from "../time-zone";
 import { db } from "./db";
-import { members, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles } from "./db/schema";
+import { members, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorshipBookings } from "./db/schema";
 import { isShown } from "./mentors";
 import { mentorOnly, type Member } from "./permissions";
-import { freeSlots, type Range, type Slot } from "./slots";
+import { freeSlots, type Hours, type Range, type Slot } from "./slots";
 import { saving, type Refusal } from "./writing";
 
-const settings = {
+export const settings = {
   timeZone: mentorProfiles.timeZone,
   sessionMinutes: mentorProfiles.sessionMinutes,
   pauseMinutes: mentorProfiles.pauseMinutes,
@@ -19,16 +19,17 @@ const settings = {
   daysAhead: mentorProfiles.daysAhead,
 };
 
+/** The database, or a change that is under way in it. */
+type From = Pick<ReturnType<typeof db>, "select">;
+
 /** The week, Monday first, and the days that differ from a date on. */
-async function hoursOf(mentorId: string, since: string) {
-  const [weekly, differ] = await Promise.all([
-    db().select().from(mentorAvailability).where(eq(mentorAvailability.mentorId, mentorId)).orderBy(asc(mentorAvailability.from)),
-    db()
-      .select()
-      .from(mentorAvailabilityOverrides)
-      .where(and(eq(mentorAvailabilityOverrides.mentorId, mentorId), gte(mentorAvailabilityOverrides.date, since)))
-      .orderBy(asc(mentorAvailabilityOverrides.date), asc(mentorAvailabilityOverrides.from)),
-  ]);
+async function hoursOf(from: From, mentorId: string, since: string) {
+  const weekly = await from.select().from(mentorAvailability).where(eq(mentorAvailability.mentorId, mentorId)).orderBy(asc(mentorAvailability.from));
+  const differ = await from
+    .select()
+    .from(mentorAvailabilityOverrides)
+    .where(and(eq(mentorAvailabilityOverrides.mentorId, mentorId), gte(mentorAvailabilityOverrides.date, since)))
+    .orderBy(asc(mentorAvailabilityOverrides.date), asc(mentorAvailabilityOverrides.from));
   const week = Array.from({ length: 7 }, (_, day) => weekly.filter((row) => row.day === day).map(({ from, to }): Range => ({ from, to })));
   const days = new Map<string, Range[]>();
   for (const { date, from, to } of differ) days.set(date, [...(days.get(date) ?? []), ...(from !== null && to !== null ? [{ from, to }] : [])]);
@@ -41,7 +42,7 @@ export async function myHours(member: Member, now = new Date()) {
   const [found] = await db().select({ ...settings, open: mentorProfiles.open, suspendedAt: mentorProfiles.suspendedAt, revision: mentorProfiles.revision }).from(mentorProfiles).where(eq(mentorProfiles.memberId, member.id));
   if (!found) return undefined;
   const { open, suspendedAt, revision, ...own } = found;
-  const { week, days } = await hoursOf(member.id, dateAt(own.timeZone, now.getTime()));
+  const { week, days } = await hoursOf(db(), member.id, dateAt(own.timeZone, now.getTime()));
   return { hours: { ...own, week, days: [...days].map(([date, ranges]) => ({ date, ranges })) }, open, suspended: suspendedAt !== null, revision };
 }
 export type MyHours = NonNullable<Awaited<ReturnType<typeof myHours>>>["hours"];
@@ -101,11 +102,27 @@ export async function saveHours(member: Member, input: unknown): Promise<{ ok: t
   });
 }
 
+/** Which bookings hold their time. A request that nobody answered before it started holds nothing any more. */
+export const holdsTime = (now: Date) => or(eq(mentorshipBookings.status, "confirmed"), and(eq(mentorshipBookings.status, "pending"), gt(mentorshipBookings.startsAt, now)));
+
+type Asked = { from?: Date; to?: Date; now: Date };
+/** Whether someone may see them, and whether the mentor is open, is for whoever asks. */
+export async function freeTimes(from: From, mentor: Omit<Hours, "week" | "days"> & { id: string }, asked: Asked): Promise<Slot[]> {
+  const { now } = asked;
+  const hours = await hoursOf(from, mentor.id, dateAt(mentor.timeZone, now.getTime()));
+  // The shortest notice is as long as the longest pause, so one that is over is never too close to a free time.
+  const busy = await from
+    .select({ startsAt: mentorshipBookings.startsAt, endsAt: mentorshipBookings.endsAt })
+    .from(mentorshipBookings)
+    .where(and(eq(mentorshipBookings.mentorId, mentor.id), holdsTime(now), gt(mentorshipBookings.endsAt, now)));
+  return freeSlots({ ...mentor, ...hours }, { ...asked, busy });
+}
+
 /**
  * The free times of a mentor, for everyone: none while they are closed. Undefined when everyone gets a 404 for their
  * page. It never says why a time isn't in it.
  */
-export async function mentorSlots(id: string, asked: { from?: Date; to?: Date; now?: Date } = {}): Promise<Slot[] | undefined> {
+export async function mentorSlots(id: string, asked: Partial<Asked> = {}): Promise<Slot[] | undefined> {
   const { now = new Date() } = asked;
   const [mentor] = await db()
     .select({ ...settings, id: members.id, open: mentorProfiles.open })
@@ -114,5 +131,5 @@ export async function mentorSlots(id: string, asked: { from?: Date; to?: Date; n
     .where(and(isShown, eq(members.id, authorFrom(id) ?? "")));
   if (!mentor) return undefined;
   if (!mentor.open) return [];
-  return freeSlots({ ...mentor, ...(await hoursOf(mentor.id, dateAt(mentor.timeZone, now.getTime()))) }, { ...asked, now });
+  return freeTimes(db(), mentor, { ...asked, now });
 }

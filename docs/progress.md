@@ -188,6 +188,7 @@ A student finds a mentor and books a session. [Decision 19](decisions/019-mentor
 - [x] **B3** Availability, and the free slots worked out from it (issue 32)
   - Proof: `bun run test:site` passes with 328 tests, 2 skipped. In it a mentor gives the hours of a week, the free times come out of them, and a day off takes them away. Hours that can't be are said where they are, and a second tab never overwrites them. The quick tests cover the days on which the clocks change, in both directions. Of 17 faults planted in the hours and the free times, one at a time, they found all 17. `bun run test:migrations` keeps every row of 0.2.0 with sample data. The page was looked at in light at 1280 pixels and in dark at 390.
 - [ ] **B4** Booking a session, never twice the same time, and a file for the calendar once it is confirmed (issue 33)
+  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it. It can only go online together with B5, or no mentor can answer.
 - [ ] **B5** The sessions of a student and of a mentor, and mail when the server has a mail server (issue 34)
 
 ## M10. Learning

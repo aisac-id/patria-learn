@@ -36,6 +36,9 @@ export function offsetAt(zone: string, moment: number) {
   return Math.round((Date.UTC(shown.year!, shown.month! - 1, shown.day, shown.hour, shown.minute) - Math.floor(moment / minute) * minute) / minute);
 }
 
+/** What the clocks there show at a moment, such as "19:00". */
+export const clockAt = (zone: string, moment: number) => new Date(moment + offsetAt(zone, moment) * minute).toISOString().slice(11, 16);
+
 /** The date there at a moment, such as "2027-01-14". */
 export const dateAt = (zone: string, moment: number) => new Date(moment + offsetAt(zone, moment) * minute).toISOString().slice(0, 10);
 
