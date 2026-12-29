@@ -2,7 +2,7 @@
  * Mentors' pages. Everything here that is for everyone starts from `isShown`, so none of it returns a page that an admin
  * suspended, or one of somebody who isn't a mentor any more. Changing a page is only for the mentor themselves.
  */
-import { and, asc, count, desc, eq, exists, inArray, isNull, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { cache } from "react";
 import { z } from "zod";
 import { authorFrom } from "../address";
@@ -56,24 +56,34 @@ export const mentorsPerPage = 24;
 /** What a search looks in: everything on the card and on the page, except the time zone. */
 const written = searchable(sql`concat_ws(chr(10), ${members.name}, ${mentorProfiles.headline}, ${mentorProfiles.bio}, array_to_string(${mentorProfiles.languages}, chr(10)),
   (select string_agg(${topics.name}, chr(10)) from ${mentorTopics} join ${topics} on ${topics.id} = ${mentorTopics.topicId} where ${mentorTopics.mentorId} = ${mentorProfiles.memberId}))`);
-const isFound = (search: string) => and(isShown, everyWord(wordsOf(search), (word) => has(written, word)));
+/** `with found as (…)`: the shown pages with every word. As for the catalog, the words of each page are gathered once, however many are looked for. */
+function gathered(search: string) {
+  const words = wordsOf(search);
+  return sql`
+    with texts as materialized (
+      select ${members.id} as id, ${members.name} as name, ${mentorProfiles.headline} as headline, ${mentorProfiles.open} as open, ${mentorProfiles.createdAt} as created,
+        ${words.length ? written : sql`''`} as written
+      from ${mentorProfiles} join ${members} on ${members.id} = ${mentorProfiles.memberId}
+      where ${isShown}
+    ), found as (
+      select id, name, headline, open, created from texts where ${everyWord(words, (word) => has(sql`written`, word)) ?? sql`true`}
+    )`;
+}
 
 /** One page of the list: who is open first, and of those the newest page. A page past the end shows the last one. */
 export async function listMentors({ topicId, openOnly = false, search = "", page = 1 }: { topicId?: number; openOnly?: boolean; search?: string; page?: number } = {}) {
-  const helpsWith = (topic: number) => exists(db().select({ id: mentorTopics.topicId }).from(mentorTopics).where(and(eq(mentorTopics.mentorId, mentorProfiles.memberId), eq(mentorTopics.topicId, topic))));
-  const where = and(isFound(search), openOnly ? mentorProfiles.open : undefined, topicId === undefined ? undefined : helpsWith(topicId));
-  const [found] = await db().select({ total: count() }).from(mentorProfiles).innerJoin(members, eq(members.id, mentorProfiles.memberId)).where(where);
-  const total = found?.total ?? 0;
+  const asked = Math.min(Math.max(1, Number.isInteger(page) ? page : 1), Number.MAX_SAFE_INTEGER);
+  const helpsWith = topicId === undefined ? sql`true` : sql`exists (select from ${mentorTopics} where ${mentorTopics.mentorId} = found.id and ${mentorTopics.topicId} = ${topicId})`;
+  const { rows: found } = await db().execute<{ id: string; name: string; headline: string; open: boolean; total: number }>(sql`
+    ${gathered(search)}, kept as materialized (
+      select * from found where ${openOnly ? sql`open` : sql`true`} and ${helpsWith}
+    )
+    select id, name, headline, open, (select count(*) from kept)::int as total from kept
+    order by open desc, created desc, id
+    limit ${mentorsPerPage} offset (select least(${asked - 1}::bigint, greatest(count(*) - 1, 0) / ${mentorsPerPage}::int) * ${mentorsPerPage}::int from kept)`);
+  const total = found[0]?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / mentorsPerPage));
-  const shown = Math.min(Math.max(1, Number.isInteger(page) ? page : 1), pageCount);
-  const rows = await db()
-    .select({ id: members.id, name: members.name, headline: mentorProfiles.headline, open: mentorProfiles.open })
-    .from(mentorProfiles)
-    .innerJoin(members, eq(members.id, mentorProfiles.memberId))
-    .where(where)
-    .orderBy(desc(mentorProfiles.open), desc(mentorProfiles.createdAt), asc(members.id))
-    .limit(mentorsPerPage)
-    .offset((shown - 1) * mentorsPerPage);
+  const rows = found.map(({ total: _, ...mentor }) => mentor);
   const ids = rows.map(({ id }) => id);
   const [named, amounts] = await Promise.all([
     db()
@@ -85,23 +95,19 @@ export async function listMentors({ topicId, openOnly = false, search = "", page
     publishedAmounts(ids),
   ]);
   const mentors = rows.map((mentor) => ({ ...mentor, topics: named.filter(({ mentorId }) => mentorId === mentor.id).map(({ name }) => name), courseCount: amounts.get(mentor.id) ?? 0 }));
-  return { mentors, total, page: shown, pageCount };
+  return { mentors, total, page: Math.min(asked, pageCount), pageCount };
 }
 
 /** How many mentors a search finds, and how many of them are open: altogether, and for each topic that has any. */
 export async function countMentors(search = "") {
-  const amounts = { total: count(), open: sql<number>`(count(*) filter (where ${mentorProfiles.open}))::int` };
-  const [[all], each] = await Promise.all([
-    db().select(amounts).from(mentorProfiles).innerJoin(members, eq(members.id, mentorProfiles.memberId)).where(isFound(search)),
-    db()
-      .select({ topicId: mentorTopics.topicId, ...amounts })
-      .from(mentorProfiles)
-      .innerJoin(members, eq(members.id, mentorProfiles.memberId))
-      .innerJoin(mentorTopics, eq(mentorTopics.mentorId, mentorProfiles.memberId))
-      .where(isFound(search))
-      .groupBy(mentorTopics.topicId),
-  ]);
-  return { all: all!, topics: new Map(each.map(({ topicId, ...amount }) => [topicId, amount])) };
+  const amounts = sql`count(*)::int as total, (count(*) filter (where open))::int as open`;
+  const { rows } = await db().execute<{ topicId: number | null; total: number; open: number }>(sql`
+    ${gathered(search)}
+    select null::int as "topicId", ${amounts} from found
+    union all
+    select ${mentorTopics.topicId}, ${amounts} from found join ${mentorTopics} on ${mentorTopics.mentorId} = found.id group by 1`);
+  const of = ({ total, open }: { total: number; open: number }) => ({ total, open });
+  return { all: of(rows.find(({ topicId }) => topicId === null)!), topics: new Map(rows.flatMap((row) => (row.topicId === null ? [] : [[row.topicId, of(row)] as const]))) };
 }
 
 /** Whose pages a sitemap lists. */

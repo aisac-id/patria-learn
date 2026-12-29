@@ -140,5 +140,11 @@ test("on a phone, where the header has no links, the footer leads there", async 
   await expect(page.getByRole("navigation", { name: "Site" })).toBeHidden();
   await page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "Mentors" }).tap();
   await expect(page.getByRole("heading", { level: 1, name: "Mentors", exact: true })).toBeVisible();
+  // Beside the search, the longest choice still fits on the narrowest phone.
+  await page.setViewportSize({ width: 320, height: 800 });
+  await show(page, "Only open");
+  await expect(page).toHaveURL(/only=open/);
+  const chosen = page.locator("summary").getByText("Only open", { exact: true });
+  expect(await chosen.evaluate((words) => words.scrollWidth <= words.clientWidth)).toBe(true);
   await page.close();
 });

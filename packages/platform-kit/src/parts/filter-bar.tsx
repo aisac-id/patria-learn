@@ -19,7 +19,7 @@ export function FilterBar({ topics, search, picks }: FilterBarProps) {
     <div className="sticky top-0 z-20 -mx-[clamp(1rem,2.5vw,3rem)] flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 border-b bg-background px-[clamp(1rem,2.5vw,3rem)] py-2 print:static">
       <div className="max-w-full min-w-0 flex-none max-sm:w-full">{topics}</div>
       <div className="ml-auto flex min-w-0 items-center gap-3 max-sm:ml-0 max-sm:w-full">
-        {search && <div className="flex min-w-0 max-sm:flex-[1.4] sm:w-56">{search}</div>}
+        {search && <div className="flex min-w-0 max-sm:flex-[1.25] sm:w-56">{search}</div>}
         {picks}
       </div>
     </div>
