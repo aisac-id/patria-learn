@@ -80,6 +80,14 @@ Patria Learn sent this because of a session you have there. Answers to this mail
   expect(JSON.stringify([asked, confirmed, cancelled])).not.toMatch(/secret/);
 });
 
+test("a student reads the time of their own zone, when they gave one, and the mentor of theirs", async () => {
+  await db.execute(sql`update members set time_zone = 'Asia/Tokyo'`);
+  await ask();
+  expect((await sent())[0]!.text).toContain("19:00 to 19:30, as the clocks in Jakarta (UTC+7) show it");
+  await change(rina, "confirmed", 0, { link, note: "" });
+  expect((await sent())[0]!.text).toContain("21:00 to 21:30, as the clocks in Tokyo (UTC+9) show it");
+});
+
 test("a student who cancels tells the mentor, and one who is declined is told", async () => {
   await ask();
   await sent();

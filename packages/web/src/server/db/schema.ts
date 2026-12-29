@@ -32,10 +32,24 @@ export const members = pgTable(
     image: text(),
     /** Ours, not Better Auth's. An admin isn't a role: `ADMIN_EMAILS` names them. docs/decisions/018-roles-student-mentor-admin.md */
     role: text({ enum: ["student", "mentor"] }).notNull().default("student"),
+    /** When they answered `/onboarding`, or skipped it. Empty: signing in leads there first. */
+    onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
+    /** An IANA name, such as "Asia/Jakarta". Empty when they never gave one. */
+    timeZone: text("time_zone"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [check("members_role", sql`${table.role} in ('student', 'mentor')`)],
+);
+
+/** The topics a member wants to learn about. Only they see them. */
+export const memberInterests = pgTable(
+  "member_interests",
+  {
+    memberId: text("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    topicId: integer("topic_id").notNull().references(() => topics.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.memberId, table.topicId] }), index("member_interests_topic").on(table.topicId)],
 );
 
 /**

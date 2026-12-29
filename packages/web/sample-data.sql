@@ -368,7 +368,7 @@ BEGIN
   SELECT member_id INTO found FROM accounts WHERE provider_id = 'google' AND account_id = 'practice-' || _person;
   IF found IS NULL THEN
     found := 'sample-' || _person;
-    INSERT INTO members (id, name, email, email_verified) VALUES (found, _name, _person || '@example.com', true);
+    INSERT INTO members (id, name, email, email_verified, onboarded_at) VALUES (found, _name, _person || '@example.com', true, now());
     INSERT INTO accounts (id, account_id, provider_id, member_id) VALUES ('sample-account-' || _person, 'practice-' || _person, 'google', found);
   END IF;
   RETURN found;
@@ -416,11 +416,16 @@ CREATE TEMPORARY TABLE sample_authors (person text, name text) ON COMMIT DROP;
 INSERT INTO sample_authors VALUES
   ('sekar', 'Sekar'), ('bayu', 'Bayu'), ('nadia', 'Nadia'), ('yoga', 'Yoga'), ('maya', 'Maya'), ('dewi', 'Dewi'), ('putri', 'Putri'),
   ('haryo', 'A member with a rather long name, Raden Mas Haryo Kusumaningrat'), ('sato', '佐藤'), ('obrien', 'O''Brien <i>');
-INSERT INTO members (id, name, email, email_verified) SELECT 'sample-' || person, name, person || '@example.com', true FROM sample_authors ON CONFLICT DO NOTHING;
+INSERT INTO members (id, name, email, email_verified, onboarded_at) SELECT 'sample-' || person, name, person || '@example.com', true, now() FROM sample_authors ON CONFLICT DO NOTHING;
 UPDATE courses SET author_id = members.id FROM sample_authors JOIN members ON members.email = sample_authors.person || '@example.com'
   WHERE courses.author_name = sample_authors.name AND courses.author_id IS NULL;
 -- Only a mentor can have written a course.
 UPDATE members SET role = 'mentor' WHERE id IN (SELECT author_id FROM courses);
+
+-- What Wulan answered on her first visit. Someone who signs in with another name is asked.
+UPDATE members SET time_zone = 'Asia/Jakarta' WHERE name = 'Wulan' AND id LIKE 'sample-%';
+INSERT INTO member_interests (member_id, topic_id)
+  SELECT members.id, topics.id FROM members, topics WHERE members.name = 'Wulan' AND members.id LIKE 'sample-%' AND topics.name IN ('Frontend', 'Backend');
 
 -- Wulan asks to become a mentor, so an admin has something to answer.
 INSERT INTO mentor_applications (member_id, headline, bio, expertise, portfolio_url, created_at)

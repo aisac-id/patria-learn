@@ -61,7 +61,7 @@ async function mailAbout(by: Member, booking: number, what: Told) {
       link: mentorshipBookings.meetingUrl,
       timeZone: mentorProfiles.timeZone,
       mentor: { id: mentor.id, name: mentor.name, email: mentor.email },
-      student: { id: student.id, name: student.name, email: student.email },
+      student: { id: student.id, name: student.name, email: student.email, timeZone: student.timeZone },
     })
     .from(mentorshipBookings)
     .innerJoin(mentor, eq(mentor.id, mentorshipBookings.mentorId))
@@ -73,7 +73,9 @@ async function mailAbout(by: Member, booking: number, what: Told) {
   const toMentor = by.id === asked.id;
   if (toMentor && (await askedToday(teaches.id, asked.id)) > limits.requestsMailedPerDay) return undefined;
   const [from, to] = toMentor ? [asked, teaches] : [teaches, asked];
-  return { to: to.email, ...wordsFor(what, { by: from.name, to: to.name, toMentor, session, site: settings().SITE_ADDRESS }) };
+  // In the zone of who reads it, when they gave one.
+  const timeZone = (!toMentor && asked.timeZone) || session.timeZone;
+  return { to: to.email, ...wordsFor(what, { by: from.name, to: to.name, toMentor, session: { ...session, timeZone }, site: settings().SITE_ADDRESS }) };
 }
 
 async function askedToday(mentorId: string, studentId: string) {

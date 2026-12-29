@@ -3,7 +3,7 @@
  * of one that is its own.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { courseId, isSound, lessonId, openAccountMenu, signIn, watchErrors } from "./helpers";
+import { courseId, isSound, lessonId, openAccountMenu, signIn, skipOnboarding, watchErrors } from "./helpers";
 
 const errors = watchErrors();
 const button = (page: Page) => page.getByRole("button", { name: "Continue with Google" });
@@ -21,6 +21,8 @@ async function signInAs(page: Page, name: string, as = "") {
   await page.getByLabel(/name you had before/).fill(as);
   await page.getByRole("button", { name: "Sign in with this name" }).click();
   await expect(page.getByRole("button", { name: `Account menu for ${name}` })).toBeVisible();
+  // Only the first time.
+  if (new URL(page.url()).pathname === "/onboarding") await skipOnboarding(page);
 }
 
 async function signOut(page: Page) {

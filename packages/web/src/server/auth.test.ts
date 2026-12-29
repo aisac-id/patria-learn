@@ -87,7 +87,8 @@ async function who() {
 test("signing in asks for a verified identity, with a nonce and PKCE", async () => {
   browser = new Map();
   const { asked, location } = await signIn({ person: "rina" }, "/my-courses/4");
-  expect(location).toBe("/my-courses/4");
+  // Through the page for new members, which sends everyone else on.
+  expect(location).toBe("/onboarding?next=%2Fmy-courses%2F4");
   expect(asked.searchParams.get("redirect_uri")).toBe(`${site}/api/auth/callback/google`);
   expect(asked.searchParams.get("scope")!.split(" ").sort()).toEqual(["email", "openid", "profile"]);
   expect(asked.searchParams.get("prompt")).toBe("select_account");

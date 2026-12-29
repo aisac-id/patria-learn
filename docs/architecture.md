@@ -213,6 +213,8 @@ Three rules the tables can't show:
 | `/files/<id>?name=` | A file of a lesson, always as a download, called what `name` says: for everyone when a published course shows it, otherwise only for the member who uploaded it | Built |
 | `/api/auth/callback/google` | Where Google sends people back to after signing in. Nothing else under `/api/auth` is open | Built |
 | `/api/my-courses`, `…/12`, `…/12/34`, `…/12/cover`, `…/12/published` | Make, save, save the cover, delete, publish and unpublish. Only for the site's own pages | Built |
+| `/onboarding?next=` | What a new member is asked: time zone, learning or teaching, topics. Every sign-in comes here first, and whoever answered or skipped it goes on to `next` at once. Members only. Hidden from search engines | Built |
+| `/api/onboarding` | Keeps those answers (POST), or that they were skipped. Members only, and only from this site | Built |
 | `/become-a-mentor` | A student asks to become a mentor, and sees the answer. Members only: nobody signed in goes to `/sign-in` first. A mentor reads that they are one. Hidden from search engines | Built |
 | `/api/mentor-applications` | Sends an application (POST). Students only, and only from this site. The same one twice is stored once, and another one while the first waits gets 409 | Built |
 | `/admin/mentors` | Who waits for an answer, whoever asked first on top, and the members to give the role to or take it from. A mentor's page is suspended here, and shown again. `?q=` searches members by name; without it only mentors are listed. A member who isn't an admin gets status 403 | Built |

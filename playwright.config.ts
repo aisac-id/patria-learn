@@ -14,6 +14,7 @@ const does = [
   /reading/,
   /roles/,
   /become-a-mentor/,
+  /onboarding/,
   /admin-mentors/,
   /my-learning/,
   /lesson-notes/,

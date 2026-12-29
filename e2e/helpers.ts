@@ -115,13 +115,23 @@ export async function signIn(page: Page, name: string, next = "/") {
   await expect(page.getByRole("button", { name: `Account menu for ${name}` })).toBeVisible();
 }
 
-/** Signs in as someone the practice server hasn't heard of, so they are new here: a student who wrote nothing. */
+/** Signs in as someone the practice server hasn't heard of, so they are new here: a student who wrote nothing. They skip what a new member is asked. Also on another device, where they aren't asked again. */
 export async function signInAsNew(page: Page, name: string) {
   await page.goto("/sign-in");
   await page.getByRole("button", { name: "Continue with Google" }).click();
   await page.getByLabel("Another name").fill(name);
   await page.getByRole("button", { name: "Sign in with this name" }).click();
+  await skipOnboarding(page);
   await expect(page.getByRole("button", { name: `Account menu for ${name}` })).toBeVisible();
+}
+
+/** Goes past what a new member is asked first, if they are asked. A press before the page's script is ready does nothing. */
+export async function skipOnboarding(page: Page) {
+  await expect(async () => {
+    if (new URL(page.url()).pathname === "/onboarding") await page.getByRole("button", { name: "Skip for now" }).click({ timeout: 1_000 });
+    await expect(page).not.toHaveURL(/\/onboarding/, { timeout: 3_000 });
+    await expect(page.getByRole("button", { name: /^Account menu for / })).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 20_000 });
 }
 
 /** Asks or changes the database of the site that is tested. */

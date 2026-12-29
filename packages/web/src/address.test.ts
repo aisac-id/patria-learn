@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { authorFrom, catalogPath, coursePath, filePath, idFrom, imagePath, lessonPath, mentorsPath, safeNext, signInPath } from "./address";
+import { authorFrom, catalogPath, coursePath, filePath, idFrom, imagePath, lessonPath, mentorsPath, onboardingPath, safeNext, signInPath } from "./address";
 
 test.each([
   ["Intro to Git", "/courses/12-intro-to-git"],
@@ -106,6 +106,13 @@ test.each([
   7,
 ])("%j leads to the catalog, never off the site", (next) => {
   expect(safeNext(next)).toBe("/");
+});
+
+test("the page for new members keeps it too, never leads off the site, and never to itself", () => {
+  expect(onboardingPath("/mentors/abc?a=b&c=d")).toBe("/onboarding?next=%2Fmentors%2Fabc%3Fa%3Db%26c%3Dd");
+  for (const next of ["/", undefined, "//evil.example"]) expect(onboardingPath(next)).toBe("/onboarding");
+  for (const next of ["/onboarding", "/onboarding?next=%2Fmentors"]) expect(onboardingPath(next)).toBe(next);
+  expect(onboardingPath("/onboarding-notes")).toBe("/onboarding?next=%2Fonboarding-notes");
 });
 
 test("the sign-in page keeps where someone wanted to go", () => {

@@ -1,11 +1,11 @@
-import { eq } from "drizzle-orm";
+import { eq, isNull } from "drizzle-orm";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { adminCourses, allTopics, waitingApplications } from "../server/admin";
 import { listPublished, notesOf, savedBy } from "../server/courses";
 import { useTestDatabase } from "../server/db/for-tests";
-import { accounts, lessons, members, savedCourses } from "../server/db/schema";
+import { accounts, lessons, memberInterests, members, savedCourses } from "../server/db/schema";
 import { mentorSlots, myHours } from "../server/availability";
 import { studentSessions } from "../server/booking-states";
 import { askingFor, sessionForCalendar } from "../server/bookings";
@@ -76,6 +76,8 @@ test("Wulan saved two courses that can be read, and one that can't", async () =>
   expect((await savedBy("sample-wulan")).courses.map((course) => [course.title, course.finished, course.next?.number])).toEqual([["Figma auto layout", 2, 3], ["Responsive layouts with CSS Grid", 0, 1]]);
   expect((await notesOf("sample-wulan")).notes.map((note) => [note.lesson.title, note.text.split("\n")[0], note.bookmarkedAt !== null])).toEqual([["Hug, fill and fixed", "", true], ["Padding and spacing", "Padding is inside the frame, spacing is between the children.", false]]);
   expect(await database.$count(savedCourses)).toBe(3);
+  expect(await database.$count(memberInterests)).toBe(2);
+  expect(await database.$count(members, isNull(members.onboardedAt))).toBe(0);
 });
 
 test("the catalog's numbers are what the page tests count on, without Intro to Git", async () => {

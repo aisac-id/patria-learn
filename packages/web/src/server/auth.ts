@@ -12,7 +12,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { genericOAuth } from "better-auth/plugins/generic-oauth";
 import { and, eq, ne } from "drizzle-orm";
-import { signInPath } from "../address";
+import { onboardingPath, signInPath } from "../address";
 import { cleanLine } from "../text";
 import { db } from "./db";
 import { accounts, courses, members, sessions, verifications } from "./db/schema";
@@ -130,4 +130,4 @@ export async function canReachSignIn(patience = 5_000) {
 }
 
 /** What starts a sign-in that leads on to `next`, which the caller has made safe. A failed one comes back with `?error=`. */
-export const signInRequest = (next: string) => ({ provider: "google", callbackURL: next, errorCallbackURL: signInPath(next) });
+export const signInRequest = (next: string) => ({ provider: "google", callbackURL: onboardingPath(next), errorCallbackURL: signInPath(next) });

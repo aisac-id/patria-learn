@@ -15,7 +15,7 @@ const pages: { path: string; name: string }[] = [
   { path: "/privacy", name: "privacy" },
 ];
 /** Pages for members only, one of each kind. Nobody is signed in here, so each has to send us to sign in. */
-const membersOnly = ["/my-courses/1/cover", "/my-sessions"];
+const membersOnly = ["/my-courses/1/cover", "/my-sessions", "/onboarding"];
 
 /** Opens each page until it works, or gives up after `patience` milliseconds. */
 export async function smoke(address: string, patience = 30_000): Promise<string> {

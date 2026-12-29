@@ -196,10 +196,15 @@ A student finds a mentor and books a session. [Decision 19](decisions/019-mentor
 
 A course says what it teaches, and a student keeps their place in it. C1 needs nothing of M8 or M9.
 
-Issues 35 to 39, 41 to 45 and 47 ask for more. Each gets a line here when [product.md](product.md) describes it.
-
 - [ ] **C1** What a reader will learn, on the course page (issue 29)
 - [ ] **C2** Saved courses, and the lessons a student finished (issue 40)
   - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
 - [ ] **C3** A student's own notes and marked lessons (issue 46)
   - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
+
+## M11. More of roles, mentorship and learning
+
+What came up after M8 to M10 were planned. Issues 36 to 39, 41 to 45 and 47 ask for more. Each gets a line here when [product.md](product.md) describes it.
+
+- [ ] **E1** The first visit of a member: their time zone, learning or teaching, and topics (issue 35)
+  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it. The topics show nothing yet: `/my-learning` uses them with issue 44.

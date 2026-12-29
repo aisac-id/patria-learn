@@ -47,6 +47,10 @@ export default async function PrivacyPage() {
           when you first signed in and how many of your courses are published, but not your email address.
         </Text>
         <Text>
+          The first time, we ask for your time zone and for topics you would like to learn about. You can skip both. We keep what you answer, for the times of your
+          sessions and to show you what fits you. Only you see it.
+        </Text>
+        <Text>
           If you ask to become a mentor, we keep what you write there: who you are, what you can teach and a link to your work. Only you and the admins can read
           it. With it we keep the answer, the note an admin may write to you, and which admin answered. You see the note, but not who wrote it.
         </Text>
@@ -140,6 +144,7 @@ export default async function PrivacyPage() {
         <BulletList
           items={[
             "Your account and your courses: until you delete a course, or ask us to delete everything.",
+            "What you answered when you first signed in: as long as your account.",
             "What you sent to become a mentor, with its answer: as long as your account.",
             "Your page and your hours as a mentor: as long as your account. While you aren't a mentor, nobody sees them.",
             "A session you asked for, or that someone asked you for: until one of the two accounts is deleted. Then it is gone for the other person too.",

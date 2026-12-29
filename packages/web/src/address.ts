@@ -92,6 +92,13 @@ export function signInPath(next?: unknown) {
   return to === "/" ? "/sign-in" : `/sign-in?next=${encodeURIComponent(to)}`;
 }
 
+/** Where signing in leads: to `next` at once, or for a new member after a few questions. */
+export function onboardingPath(next?: unknown) {
+  const to = safeNext(next);
+  if (/^\/onboarding(?=[?#]|$)/.test(to)) return to;
+  return to === "/" ? "/onboarding" : `/onboarding?next=${encodeURIComponent(to)}`;
+}
+
 /** An uploaded picture. */
 export const imagePath = (id: string) => `/images/${id}`;
 /** An uploaded file, to download. `name` is what the download is called: the name readers see on its card. */

@@ -38,8 +38,9 @@ The features and their order are in [progress.md](progress.md).
 - Sessions of one mentor and one student: the mentor's availability, booking a slot, confirming, cancelling, a file for the calendar, and mail when the server has a mail server.
 - On a course's page: what a reader will learn.
 - For students: saved courses, the lessons they finished, and notes only they can read.
+- For a new member: a few questions at the first sign-in, which they can skip: their time zone, whether they want to learn or to teach, and topics to learn about.
 
-The features and their order are M8 to M10 in [progress.md](progress.md). [Decision 19](decisions/019-mentorship-booking.md) says how booking works.
+The features and their order are M8 to M11 in [progress.md](progress.md). [Decision 19](decisions/019-mentorship-booking.md) says how booking works.
 
 ## What we won't build
 
