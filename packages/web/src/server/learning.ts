@@ -1,5 +1,5 @@
 /** What a member keeps about their own learning. Everyone reads and changes only their own, and only about published courses. */
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { limits } from "../limits";
 import { canBeSeen, clean } from "../text";
@@ -79,10 +79,28 @@ const myNote = (member: Member, lessonId: number) => and(eq(lessonNotes.memberId
 /** As it was typed, so code keeps its spaces. */
 const note = saving.extend({ text: z.string().transform((text) => (canBeSeen(text) ? clean(text).replace(/\r\n?/g, "\n") : "")) });
 
-/** What they wrote under this lesson, and the revision a page starts from. */
+/** What they wrote under this lesson, the revision a page starts from, and whether they bookmarked it. */
 export async function noteOf(member: Member, lessonId: number) {
-  const [found] = await db().select({ text: lessonNotes.text, revision: lessonNotes.revision }).from(lessonNotes).where(myNote(member, lessonId));
-  return found ?? { text: "", revision: 0 };
+  const [found] = await db().select({ text: lessonNotes.text, revision: lessonNotes.revision, bookmarked: isNotNull(lessonNotes.bookmarkedAt).mapWith(Boolean) }).from(lessonNotes).where(myNote(member, lessonId));
+  return found ?? { text: "", revision: 0, bookmarked: false };
+}
+
+/** Bookmarks a lesson that readers see. Again is fine, and keeps the first day. Any other lesson is "gone". */
+export async function bookmarkLesson(member: Member, lessonId: number): Promise<{ ok: true } | { ok: false; why: "gone" }> {
+  return db().transaction(async (tx) => {
+    if ((await readable(tx, lessonId)) === undefined) return { ok: false, why: "gone" };
+    await tx
+      .insert(lessonNotes)
+      .values({ memberId: member.id, lessonId, bookmarkedAt: new Date() })
+      .onConflictDoUpdate({ target: [lessonNotes.memberId, lessonNotes.lessonId], set: { bookmarkedAt: sql`coalesce(${lessonNotes.bookmarkedAt}, excluded.bookmarked_at)` } });
+    return { ok: true };
+  });
+}
+
+/** Takes the bookmark away, and leaves the note. Fine when there wasn't one. */
+export async function unbookmarkLesson(member: Member, lessonId: number): Promise<{ ok: true }> {
+  await db().update(lessonNotes).set({ bookmarkedAt: null }).where(myNote(member, lessonId));
+  return { ok: true };
 }
 
 /**

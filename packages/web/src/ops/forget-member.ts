@@ -1,13 +1,13 @@
 /**
  * `ops forget-member <email> [--yes]`: deletes a member with their courses, pictures, files, applications to become a
- * mentor, saved courses, finished lessons, notes, sessions and sign-in accounts. Without `--yes` it only shows what would
- * go. On a server: `bun run server forget-member …`.
+ * mentor, saved courses, finished lessons, notes, bookmarks, sessions and sign-in accounts. Without `--yes` it only shows
+ * what would go. On a server: `bun run server forget-member …`.
  *
  * The rows go first, in one transaction, and the files after them. Which files are still to go is written down in that
  * same transaction, so running it again after a crash finishes it, also when the member's row is already gone. The
  * note is a row of `verifications`: the one table for short-lived things, which backups leave empty.
  */
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "../server/db";
 import { courses, finishedLessons, images, lessonNotes, members, mentorApplications, savedCourses, verifications } from "../server/db/schema";
 import { deleteFiles } from "../server/image-cleanup";
@@ -53,6 +53,7 @@ export async function forgetMember(address = "", flag?: string): Promise<string>
   const finished = await db().$count(finishedLessons, eq(finishedLessons.memberId, member.id));
   // An emptied note is no note any more, though its row is still there.
   const notes = await db().$count(lessonNotes, and(eq(lessonNotes.memberId, member.id), ne(lessonNotes.text, "")));
+  const bookmarks = await db().$count(lessonNotes, and(eq(lessonNotes.memberId, member.id), isNotNull(lessonNotes.bookmarkedAt)));
   const line = (name: string, those: typeof uploads) => `${name}: ${those.length}, ${megabytes(those.reduce((sum, one) => sum + one.bytes, 0))}`;
   const list = [
     `Member: ${member.name} <${member.email}>`,
@@ -64,6 +65,7 @@ export async function forgetMember(address = "", flag?: string): Promise<string>
     `Saved courses: ${saved}`,
     `Finished lessons: ${finished}`,
     `Notes under lessons: ${notes}`,
+    `Bookmarks: ${bookmarks}`,
   ].join("\n");
   if (!yes) return `${list}\n\nNothing was deleted. Add --yes to delete all of this, with their sign-ins.\n${backups}`;
 

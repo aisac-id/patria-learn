@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { PlacedPicture } from "#lib/cover-placing";
 import type { CoverKind } from "#lib/covers";
 import Link from "#lib/link";
+import { MoreRows, useMoreRows, type More } from "#lib/more-rows";
 import { cn } from "#lib/utils";
 import { CoverMark } from "#parts/cover-mark";
 
@@ -35,7 +36,7 @@ export type CourseRowsProps = {
    */
   wideActions?: boolean;
   /** Under the list: how many are shown, and a link that shows more. */
-  more?: { shown: string; next?: { href: string; label: string } };
+  more?: More;
 };
 
 /**
@@ -43,16 +44,7 @@ export type CourseRowsProps = {
  * title; where there is room they are columns, so a list in order of author reads down.
  */
 export function CourseRows({ label, rows, named, wideActions, more }: CourseRowsProps) {
-  const list = useRef<HTMLUListElement>(null);
-  /** The number of rows when "Show more" was pressed. */
-  const from = useRef<number>(undefined);
-  // The cursor goes to the first course that was added, so a keyboard goes on from there.
-  useEffect(() => {
-    if (from.current === undefined || rows.length <= from.current) return;
-    const added = list.current?.children[from.current];
-    from.current = undefined;
-    added?.querySelector<HTMLElement>("a, button")?.focus();
-  }, [rows.length]);
+  const { list, asked } = useMoreRows(rows.length);
   const topics = !wideActions && rows.some((row) => row.topic);
   const columns = topics ? "@[52rem]:grid-cols-[2.75rem_minmax(0,2.6fr)_minmax(0,1fr)_8rem_9.25rem_auto]" : "@[52rem]:grid-cols-[2.75rem_minmax(0,2.6fr)_minmax(0,1fr)_9.25rem_auto]";
   const wide = "@[52rem]:grid-cols-[2.75rem_minmax(0,2.6fr)_minmax(0,1fr)_9.25rem_11rem] @[64rem]:grid-cols-[2.75rem_minmax(0,2.6fr)_minmax(0,1fr)_9.25rem_19rem]";
@@ -99,16 +91,7 @@ export function CourseRows({ label, rows, named, wideActions, more }: CourseRows
           </li>
         ))}
       </ul>
-      {more && (
-        <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-          {more.next && (
-            <Link href={more.next.href} scroll={false} onClick={() => (from.current = rows.length)} className="inline-flex min-h-9 items-center rounded-lg border border-outline px-4 text-ui font-semibold hover:bg-muted pointer-coarse:min-h-11">
-              {more.next.label}
-            </Link>
-          )}
-          <span className="text-meta text-muted-foreground">{more.shown}</span>
-        </p>
-      )}
+      {more && <MoreRows more={more} onAsk={asked} />}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-/** Why a course wasn't saved or removed, or a lesson not marked, in words. */
+/** Why a course wasn't saved or removed, or a lesson not marked or bookmarked, in words. */
 import type { Changed } from "../../change";
 
 export type Why = Extract<Changed<object>, { ok: false }>["why"];
@@ -10,4 +10,4 @@ const refused = (gone: string) => (why: Why) => {
   return "That didn't work. Reload the page and try again.";
 };
 export const saveRefused = refused("This course isn't published any more.");
-export const finishRefused = refused("This lesson isn't published any more.");
+export const lessonRefused = refused("This lesson isn't published any more.");

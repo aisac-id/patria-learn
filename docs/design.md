@@ -63,6 +63,7 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | The page on which a course is put together | `Desk`: the outline, what is said about it, and a `FormBar beside`. Three columns from 76rem, two from 56rem with the bar at the bottom, one below |
 | What is missing before something can happen | `ProblemList`. Each line leads to its field |
 | The answer that something worked, next to the button | `DoneNote` |
+| A member's notes, to read again | `NoteRows`, with the start of each note under its lesson |
 | Something that moves from one page to the next, such as a course from its row to its own page | `MovesBetweenPages`, or `moving` on a row of `MyCourseRows`, with the same name on both |
 | Picking a course's cover | `CoverPicker` for the default covers, `CoverFrame` for an own picture: drop or upload, drag, zoom. Arrow keys move it, plus and minus zoom |
 | How a picture sits in a cover, on a card and in a row | `placedStyle` in `lib/cover-placing.ts`, the only place for it |

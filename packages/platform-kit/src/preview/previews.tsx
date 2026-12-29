@@ -27,6 +27,7 @@ import { CoverPicker } from "#parts/cover-picker";
 import { Form } from "#parts/form";
 import { FormBar } from "#parts/form-bar";
 import { Hold } from "#parts/hold";
+import { NoteRows } from "#parts/note-rows";
 import { OutlineEditor, type OutlineChapter } from "#parts/outline-editor";
 import { SaveState } from "#parts/save-state";
 import type { CoverKind } from "#lib/covers";
@@ -405,6 +406,22 @@ export const previews: Record<string, ComponentType> = {
   },
 
   moving: () => <MovingPreview />,
+
+  "note-rows": () => {
+    const named = useNamed();
+    const actions = <Button size="sm">Remove bookmark</Button>;
+    return (
+      <NoteRows
+        label={named("Notes")}
+        rows={[
+          { id: 1, title: "Undo a mistake", href: HERE, course: "Intro to Git", when: "written 3 days ago", text: "git restore puts a file back.\n\n  git restore notes.txt", actions },
+          { id: 2, title: LONG, href: HERE, course: LONG, when: "written just now", text: Array(8).fill(LONG).join("\n") },
+          { id: 3, title: "الفروع", href: HERE, course: "Git", when: "bookmarked 2 hours ago", actions },
+        ]}
+        more={{ shown: "Showing 3 of 57", next: { href: HERE, label: named("Show 20 more notes") } }}
+      />
+    );
+  },
 
   "topic-rows": () => {
     const named = useNamed();

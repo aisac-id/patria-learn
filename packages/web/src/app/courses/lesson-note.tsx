@@ -1,5 +1,6 @@
 "use client";
 
+import { Answer } from "@patria/platform-kit/parts/answer";
 import { Button, ButtonLink } from "@patria/platform-kit/parts/button";
 import { Field } from "@patria/platform-kit/parts/field";
 import { Hold } from "@patria/platform-kit/parts/hold";
@@ -7,6 +8,7 @@ import { LessonTools } from "@patria/platform-kit/parts/lesson-tools";
 import { Row } from "@patria/platform-kit/parts/row";
 import { SaveState } from "@patria/platform-kit/parts/save-state";
 import { Stack } from "@patria/platform-kit/parts/stack";
+import { TextLink } from "@patria/platform-kit/parts/text-link";
 import { Textarea } from "@patria/platform-kit/parts/textarea";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -17,24 +19,26 @@ import { LeaveGuard } from "../my-courses/leave-guard";
 import { useAskingAgain } from "../my-courses/use-asking-again";
 import { useSaving } from "../my-courses/use-saving";
 import { leaving, saveWords, signingOutLoses } from "../my-courses/words";
-import { FinishLesson } from "./finish-lesson";
+import { useMark } from "./use-mark";
 
 type Note = { text: string };
 type Props = {
   memberId: string;
   lesson: number;
-  note: Note & { revision: number };
+  note: Note & { revision: number; bookmarked: boolean };
   finished: boolean;
 };
 
 const box = "my-note";
 
 /**
- * Under a lesson: a note only this member sees, and the button to mark it as finished. A visitor doesn't get this. Without
- * a note there is only a button for it, so the page stays calm. A note saves the way a draft does.
+ * Under a lesson: a note only this member sees, a bookmark, and the button to mark it as finished. A visitor doesn't get
+ * this. Without a note there is only a button for it, so the page stays calm. A note saves the way a draft does.
  */
 export function LessonNote({ memberId, lesson, note, finished }: Props) {
   const router = useRouter();
+  const bookmark = useMark(lesson, "bookmarked", note.bookmarked);
+  const finish = useMark(lesson, "finished", finished);
   const [text, setText] = useState(note.text);
   const [opened, setOpened] = useState(note.text !== "");
   const [touched, setTouched] = useState(false);
@@ -106,6 +110,7 @@ export function LessonNote({ memberId, lesson, note, finished }: Props) {
                     Reload
                   </Button>
                 )}
+                <TextLink href="/my-learning/notes">All my notes</TextLink>
               </Row>
             </Stack>
           </Hold>
@@ -122,7 +127,26 @@ export function LessonNote({ memberId, lesson, note, finished }: Props) {
             Write a note
           </Button>
         )}
-        <FinishLesson id={lesson} finished={finished} />
+        <Button {...bookmark.button}>{bookmark.on ? "Remove bookmark" : "Bookmark"}</Button>
+        <Button {...finish.button} icon={finish.on ? undefined : "check"}>
+          {finish.on ? "Mark as not finished" : "Mark as finished"}
+        </Button>
+        <Answer bad={bookmark.problem !== undefined}>
+          {bookmark.problem ??
+            (bookmark.on && (
+              <>
+                Bookmarked. <TextLink href="/my-learning/notes">See My notes</TextLink>
+              </>
+            ))}
+        </Answer>
+        <Answer bad={finish.problem !== undefined}>
+          {finish.problem ??
+            (finish.on && (
+              <>
+                Finished. <TextLink href="/my-learning">See My learning</TextLink>
+              </>
+            ))}
+        </Answer>
       </Row>
       <LeaveGuard ask={() => saver.unsaved && problem !== undefined} description={leaving(false)} beforeSignOut={beforeSignOut} />
     </LessonTools>

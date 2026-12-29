@@ -169,8 +169,8 @@ test("what they saved, finished and noted goes too, and what others did stays", 
   const [lesson] = await db.select({ id: lessons.id }).from(lessons).innerJoin(chapters, eq(chapters.id, lessons.chapterId)).innerJoin(courses, eq(courses.id, chapters.courseId)).where(eq(courses.authorId, "budi"));
   await db.insert(finishedLessons).values(["ana", "budi"].map((memberId) => ({ memberId, lessonId: lesson!.id })));
   const [other] = await db.select({ id: lessons.id }).from(lessons).where(ne(lessons.id, lesson!.id));
-  await db.insert(lessonNotes).values([...["ana", "budi"].map((memberId) => ({ memberId, lessonId: lesson!.id, text: `By ${memberId}` })), { memberId: "ana", lessonId: other!.id, text: "" }]);
-  expect(await forgetMember("ana@example.com")).toContain(`Saved courses: ${before}\nFinished lessons: 1\nNotes under lessons: 1`);
+  await db.insert(lessonNotes).values([...["ana", "budi"].map((memberId) => ({ memberId, lessonId: lesson!.id, text: `By ${memberId}` })), { memberId: "ana", lessonId: other!.id, text: "", bookmarkedAt: new Date() }]);
+  expect(await forgetMember("ana@example.com")).toContain(`Saved courses: ${before}\nFinished lessons: 1\nNotes under lessons: 1\nBookmarks: 1`);
   await forgetMember("ana@example.com", "--yes");
   const left = await db.select().from(savedCourses);
   expect(left.length).toBeGreaterThan(0);

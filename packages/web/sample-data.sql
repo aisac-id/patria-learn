@@ -445,6 +445,11 @@ INSERT INTO lesson_notes (member_id, lesson_id, text, revision, updated_at)
   SELECT member_id, lesson_id, E'Padding is inside the frame, spacing is between the children.\n\nTry this on the profile card.', 1, finished_at
   FROM finished_lessons JOIN lessons ON lessons.id = lesson_id AND lessons.title = 'Padding and spacing' WHERE member_id LIKE 'sample-%';
 
+-- The third one she bookmarked, to come back to.
+INSERT INTO lesson_notes (member_id, lesson_id, bookmarked_at)
+  SELECT members.id, lessons.id, now() - interval '3 hours'
+  FROM members JOIN lessons ON lessons.title = 'Hug, fill and fixed' WHERE members.name = 'Wulan' AND members.id LIKE 'sample-%';
+
 -- When its author last changed it, which orders "My courses".
 UPDATE courses SET created_at = now() - interval '5 days', updated_at = now() - interval '2 hours' WHERE title = 'Animation with CSS';
 UPDATE courses SET created_at = now() - interval '9 days', updated_at = now() - interval '3 days' WHERE title = 'Draft about Git';

@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { adminCourses, allTopics, waitingApplications } from "../server/admin";
-import { listPublished, savedBy } from "../server/courses";
+import { listPublished, notesOf, savedBy } from "../server/courses";
 import { useTestDatabase } from "../server/db/for-tests";
-import { accounts, lessonNotes, lessons, members, savedCourses } from "../server/db/schema";
+import { accounts, lessons, members, savedCourses } from "../server/db/schema";
 import { myCourses } from "../server/writing";
 
 const file = readFileSync(join(import.meta.dirname, "../../sample-data.sql"), "utf8");
@@ -40,7 +40,7 @@ test("Wulan waits for an answer", async () => {
 
 test("Wulan saved two courses that can be read, and one that can't", async () => {
   expect((await savedBy("sample-wulan")).courses.map((course) => [course.title, course.finished, course.next?.number])).toEqual([["Figma auto layout", 2, 3], ["Responsive layouts with CSS Grid", 0, 1]]);
-  expect((await database.select().from(lessonNotes)).map((note) => [note.memberId, note.text.split("\n")[0]])).toEqual([["sample-wulan", "Padding is inside the frame, spacing is between the children."]]);
+  expect((await notesOf("sample-wulan")).notes.map((note) => [note.lesson.title, note.text.split("\n")[0], note.bookmarkedAt !== null])).toEqual([["Hug, fill and fixed", "", true], ["Padding and spacing", "Padding is inside the frame, spacing is between the children.", false]]);
   expect(await database.$count(savedCourses)).toBe(3);
 });
 
