@@ -2,10 +2,10 @@ import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { publishedCourse } from "./courses";
 import * as admin from "./admin";
-import { addTopic, adminCourses, adminMembers, adminOrders, allTopics, allowAgain, answerApplication, endPause, giveRole, hideTopic, howManyWait, pausedMembers, perAdminPage, renameTopic, suspendPage, takeOff, waitingApplications } from "./admin";
+import { addTopic, adminCourses, adminMembers, adminOrders, adminReviews, allTopics, allowAgain, answerApplication, endPause, giveRole, hideReview, hideTopic, howManyWait, pausedMembers, perAdminPage, renameTopic, suspendPage, takeOff, waitingApplications } from "./admin";
 import { apply, myApplication } from "./applications";
 import { askedInside, useTestDatabase } from "./db/for-tests";
-import { chapters, courses, lessons, members, mentorApplications, mentorProfiles, topics } from "./db/schema";
+import { chapters, courses, lessons, members, mentorApplications, mentorProfiles, mentorshipBookings, mentorshipReviews, topics } from "./db/schema";
 import type { AdminList, AdminOrder } from "./admin";
 import type { Member } from "./permissions";
 import { limits } from "../limits";
@@ -46,6 +46,7 @@ const everything = async () => ({
   members: await db.select().from(members).orderBy(members.id),
   applications: await db.select().from(mentorApplications).orderBy(mentorApplications.id),
   pages: await db.select().from(mentorProfiles).orderBy(mentorProfiles.memberId),
+  reviews: await db.select().from(mentorshipReviews).orderBy(mentorshipReviews.id),
 });
 
 /** Ana's course, published in January with one written lesson, unless told otherwise. */
@@ -60,6 +61,11 @@ async function seed(values: Partial<typeof courses.$inferInsert> = {}) {
 }
 /** Ana's page as a mentor. */
 const makePage = () => db.insert(mentorProfiles).values({ memberId: ana.id, headline: "Developer", bio: "Me", languages: ["English"], timeZone: "UTC", open: true });
+/** What Budi said about a session with her. It has the number 1. */
+async function makeReview() {
+  await db.insert(mentorshipBookings).values({ mentorId: "ana", studentId: "budi", startsAt: new Date("2026-01-01T12:00Z"), endsAt: new Date("2026-01-01T12:30Z"), purpose: "My grid", status: "completed" });
+  await db.insert(mentorshipReviews).values({ bookingId: 1, mentorId: ana.id, studentId: budi.id, comment: "Good" });
+}
 const row = async (id: number) => (await db.select().from(courses).where(eq(courses.id, id)))[0]!;
 const takenOff = { status: "unpublished" as const, takenOffAt: new Date("2026-02-01") };
 /** What a row of an admin's list shows of a seeded course, besides its title, author and dates. */
@@ -88,6 +94,9 @@ describe("only admins", () => {
     "suspendPage, shown again": (who) => suspendPage(who, ana.id, false),
     pausedMembers: (who) => pausedMembers(who),
     endPause: (who) => endPause(who, ana.id),
+    adminReviews: (who) => adminReviews(who),
+    hideReview: (who) => hideReview(who, 1, true),
+    "hideReview, shown again": (who) => hideReview(who, 1, false),
   };
 
   test("every function of admin.ts is in the table", () => {
@@ -108,6 +117,7 @@ describe("only admins", () => {
       const published = await seed();
       const off = await seed(takenOff);
       await makePage();
+      await makeReview();
       const before = await everything();
       await expect(call(impostors[who] as Who, published.id, off.id)).rejects.toThrow("This member may not do this");
       expect(await everything()).toEqual(before);
@@ -117,6 +127,7 @@ describe("only admins", () => {
       const published = await seed();
       const off = await seed(takenOff);
       await makePage();
+      await makeReview();
       const answer = await call(sari, published.id, off.id);
       expect(answer).not.toBe(false);
       expect(answer).not.toBe("gone");

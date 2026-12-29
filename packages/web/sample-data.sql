@@ -492,6 +492,11 @@ INSERT INTO mentorship_bookings (mentor_id, student_id, starts_at, ends_at, purp
 -- What Rina wrote down after the first one, for both.
 UPDATE mentorship_bookings SET session_notes = E'We looked at how a grid names its areas.\n\nNext:\n1. Draw the page on paper first.\n2. Name the areas, then set the gaps.' WHERE purpose = 'How do I start with CSS Grid?' AND student_id LIKE 'sample-%';
 
+-- What Wulan said about it, for everyone.
+INSERT INTO mentorship_reviews (booking_id, mentor_id, student_id, comment, tags, created_at)
+  SELECT id, mentor_id, student_id, E'We drew my page on paper first. After that the grid was easy.\n\nI finally know when to name an area.', '{Clear explanation,Well prepared}', now() - interval '6 days'
+  FROM mentorship_bookings WHERE purpose = 'How do I start with CSS Grid?' AND student_id LIKE 'sample-%';
+
 -- Nanda missed two sessions, so they can't ask for one for a few days. Nobody can sign in as them.
 INSERT INTO members (id, name, email, email_verified, onboarded_at) VALUES ('sample-nanda', 'Nanda', 'nanda@example.com', true, now()) ON CONFLICT DO NOTHING;
 INSERT INTO mentorship_bookings (mentor_id, student_id, starts_at, ends_at, purpose, status, meeting_url, no_show_at, revision)

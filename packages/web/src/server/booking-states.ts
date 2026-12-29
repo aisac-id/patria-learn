@@ -12,7 +12,7 @@ import { holdsTime } from "./availability";
 import { tellOther } from "./booking-mail";
 import { isPublished } from "./courses";
 import { db } from "./db";
-import { courses, members, mentorProfiles, mentorSessionTypes, mentorshipBookings, type bookingStates } from "./db/schema";
+import { courses, members, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, type bookingStates } from "./db/schema";
 import { hasMentorPage, isShown } from "./mentors";
 import { isMentor, NotAllowed, type Member } from "./permissions";
 import { saving } from "./writing";
@@ -105,6 +105,8 @@ async function listed(which: SQL | undefined, order: SQL[], steps: number) {
       note: mentorshipBookings.mentorNote,
       reason: mentorshipBookings.cancelReason,
       notes: mentorshipBookings.notes,
+      /** What the student said about it, for everyone. Null before that. */
+      review: { comment: mentorshipReviews.comment, tags: mentorshipReviews.tags, hiddenAt: mentorshipReviews.hiddenAt },
       cancelledBy: mentorshipBookings.cancelledBy,
       movedBy: mentorshipBookings.movedBy,
       movedFrom: mentorshipBookings.movedFrom,
@@ -120,6 +122,7 @@ async function listed(which: SQL | undefined, order: SQL[], steps: number) {
     .from(mentorshipBookings)
     .innerJoin(mentor, eq(mentor.id, mentorshipBookings.mentorId))
     .innerJoin(student, eq(student.id, mentorshipBookings.studentId))
+    .leftJoin(mentorshipReviews, eq(mentorshipReviews.bookingId, mentorshipBookings.id))
     .leftJoin(mentorSessionTypes, eq(mentorSessionTypes.id, mentorshipBookings.typeId))
     .leftJoin(courses, and(eq(courses.id, mentorshipBookings.courseId), isPublished))
     .where(which)

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Booked } from "../../server/booking-states";
-import { changeNo, rowOf, stepsPath, waitingFor } from "./words";
+import { changeNo, reviewNo, rowOf, stepsPath, waitingFor } from "./words";
 
 const session: Booked = {
   id: 7,
@@ -14,6 +14,7 @@ const session: Booked = {
   note: "Bring your code",
   reason: "",
   notes: "",
+  review: null,
   cancelledBy: null,
   movedBy: null,
   movedFrom: null,
@@ -69,6 +70,15 @@ test("a request that nobody answered before it started says so", () => {
 test("both read what the mentor wrote down about the call", () => {
   const noted = { status: "completed", notes: "1. Name the areas\n2. Then the gaps", note: "", course: null } as const;
   for (const side of ["student", "mentor"] as const) expect(notes(noted, side)).toEqual(["Notes of the session: 1. Name the areas\n2. Then the gaps"]);
+});
+
+test("both read what the student said about it, and whether an admin hid it", () => {
+  const review = { comment: "My grid holds now.", tags: ["Clear explanation", "Encouraging"], hiddenAt: null };
+  const done = { status: "completed", note: "", course: null, review } as const;
+  expect(notes(done)).toEqual(["Your review: Clear explanation · Encouraging\nMy grid holds now."]);
+  expect(notes({ ...done, review: { ...review, tags: [] } }, "mentor")).toEqual(["What Wulan wrote about it: My grid holds now."]);
+  expect(notes({ ...done, review: { ...review, comment: "", hiddenAt: before } })).toEqual(["Your review, hidden by an admin: Clear explanation · Encouraging"]);
+  expect([reviewNo("changed"), reviewNo("offline")]).toEqual(["Not published. You wrote about this session before.", changeNo("offline")]);
 });
 
 test("one that the student missed says so to both, and to the student what they can do", () => {

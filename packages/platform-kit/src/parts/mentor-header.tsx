@@ -16,6 +16,8 @@ export type MentorHeaderProps = {
   languages?: string[];
   /** In words, such as "Jakarta (UTC+7)". */
   timeZone?: string;
+  /** How many sessions with them took place. None isn't said: everyone starts there. */
+  sessionCount?: number;
   /** Whether they take new sessions. */
   open: boolean;
   /** What to do, usually a button "Book a session". Leave it out while they are closed. */
@@ -23,7 +25,7 @@ export type MentorHeaderProps = {
 };
 
 /** Who a mentor is and what to do next, above or beside their courses. It draws the page's h1, and goes into a CourseLayout. */
-export function MentorHeader({ name, headline, about, topics = [], languages = [], timeZone, open, action }: MentorHeaderProps) {
+export function MentorHeader({ name, headline, about, topics = [], languages = [], timeZone, sessionCount = 0, open, action }: MentorHeaderProps) {
   const said = (parts: ReactNode[]) => parts.flatMap((part, at) => (at ? [", ", part] : [part]));
   const facts: [string, ReactNode][] = [];
   if (topics.length) {
@@ -40,6 +42,7 @@ export function MentorHeader({ name, headline, about, topics = [], languages = [
   }
   if (languages.length) facts.push(["Languages", said(languages.map((language) => <bdi key={language}>{language}</bdi>))]);
   if (timeZone) facts.push(["Time zone", timeZone]);
+  if (sessionCount) facts.push(["Sessions", `${sessionCount} completed`]);
 
   return (
     <div className="flex max-w-[40rem] min-w-0 flex-col items-start gap-3 min-[64rem]:gap-3.5">

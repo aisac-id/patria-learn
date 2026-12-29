@@ -424,6 +424,25 @@ export const mentorshipBookings = pgTable(
   ],
 );
 
+/** What students said about their sessions, for everyone on the mentor's page: `server/reviews.ts`. One for a session, and it goes with it or with either of the two. */
+export const mentorshipReviews = pgTable(
+  "mentorship_reviews",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    bookingId: integer("booking_id").notNull().unique().references(() => mentorshipBookings.id, { onDelete: "cascade" }),
+    /** The two people of the session. Here too, so a mentor's page finds them without it. */
+    mentorId: text("mentor_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    studentId: text("student_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    comment: text().notNull().default(""),
+    /** From `reviewTags`. */
+    tags: text().array().notNull().default([]),
+    /** When an admin hid it. Then only its two people and the admins see it. */
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("mentorship_reviews_mentor").on(table.mentorId, table.createdAt), index("mentorship_reviews_student").on(table.studentId)],
+);
+
 /** What a mentor can help with, from the admin's list of topics. */
 export const mentorTopics = pgTable(
   "mentor_topics",

@@ -29,6 +29,9 @@ export const bookingPath = (booking: number) => `/api/mentorship/bookings/${book
 export const bookingTimePath = (booking: number) => `${bookingPath(booking)}/time`;
 export const movePath = (booking: number) => `/move-session/${booking}`;
 
+/** Where a student says how a session was. */
+export const reviewPath = (booking: number) => `${bookingPath(booking)}/review`;
+
 /** A confirmed session as a file for a calendar. */
 export const calendarPath = (booking: number) => `${bookingPath(booking)}/calendar.ics`;
 

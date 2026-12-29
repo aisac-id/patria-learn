@@ -18,6 +18,7 @@ import { cleanText } from "@/text";
 import { webAddress } from "@/web-address";
 import { SessionNotes } from "./session-notes";
 import { useSessionChange, type SessionProps } from "./use-session-change";
+import { WriteReview } from "./write-review";
 import { changeNo, noLink, noReason, otherOf } from "./words";
 
 /** What one of the two people can do with a session now. */
@@ -35,6 +36,7 @@ export function SessionActions(props: SessionProps) {
         </ButtonLink>
       )}
       {may("declined") && <Answering {...props} to="declined" />}
+      {side === "student" && session.status === "completed" && !session.review && <WriteReview {...props} />}
       {may("noted") && <SessionNotes {...props} />}
       {may("completed") && <Ending {...props} to="completed" />}
       {may("missed") && <Ending {...props} to="missed" />}

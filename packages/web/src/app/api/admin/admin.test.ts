@@ -1,13 +1,14 @@
 import { sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { useTestDatabase } from "../../../server/db/for-tests";
-import { chapters, courses, lessons, members, mentorApplications, mentorProfiles, topics } from "../../../server/db/schema";
+import { chapters, courses, lessons, members, mentorApplications, mentorProfiles, mentorshipBookings, mentorshipReviews, topics } from "../../../server/db/schema";
 import { currentMember } from "../../../server/member";
 import type { Member } from "../../../server/permissions";
 import { PUT as answerOne } from "./mentors/applications/[application]/route";
 import { DELETE as takeRole, PUT as giveRole } from "./mentors/[member]/route";
 import { DELETE as endPause } from "./mentors/[member]/pause/route";
 import { DELETE as showPage, PUT as suspendPage } from "./mentors/[member]/suspended/route";
+import { DELETE as showReview, PUT as hideReview } from "./reviews/[review]/hidden/route";
 import { DELETE as allowAgain, PUT as takeOff } from "./courses/[course]/taken-off/route";
 import { DELETE as show, PUT as hide } from "./topics/[topic]/hidden/route";
 import { PUT as rename } from "./topics/[topic]/route";
@@ -45,6 +46,10 @@ beforeEach(async () => {
     { ...page, memberId: "dewi", suspendedAt: new Date("2026-02-01") },
   ]);
   await db.insert(mentorApplications).values({ memberId: "budi", headline: "Developer", bio: "I teach", expertise: "SQL" });
+  // The second review is hidden.
+  const session = { mentorId: "ana", studentId: "budi", purpose: "My grid", status: "completed" as const };
+  await db.insert(mentorshipBookings).values([1, 2].map((day) => ({ ...session, startsAt: new Date(Date.UTC(2026, 0, day, 12)), endsAt: new Date(Date.UTC(2026, 0, day, 13)) })));
+  await db.insert(mentorshipReviews).values([1, 2].map((bookingId) => ({ bookingId, mentorId: "ana", studentId: "budi", comment: "Good", hiddenAt: bookingId === 2 ? new Date("2026-02-01") : null })));
   const course = { description: "About", level: "Beginner" as const, topicId: 1, authorId: ana.id, authorName: ana.name, publishedAt: new Date("2026-01-01") };
   const off = { ...course, status: "unpublished" as const, takenOffAt: new Date("2026-02-01") };
   await db.insert(courses).values([
@@ -62,13 +67,14 @@ const everything = async () => ({
   members: await db.select().from(members).orderBy(members.id),
   applications: await db.select().from(mentorApplications).orderBy(mentorApplications.id),
   pages: await db.select().from(mentorProfiles).orderBy(mentorProfiles.memberId),
+  reviews: await db.select().from(mentorshipReviews).orderBy(mentorshipReviews.id),
 });
 
-type Route = (request: Request, props: { params: Promise<{ course: string; topic: string; application: string; member: string }> }) => Promise<Response>;
+type Route = (request: Request, props: { params: Promise<{ course: string; topic: string; application: string; member: string; review: string }> }) => Promise<Response>;
 /** `number` is the one in the address. */
 async function call(route: Route, number: string | number = 1, body?: string, origin: string | null = "http://site.test") {
   const request = new Request("http://site.test/api/admin", { method: "POST", body, headers: origin ? { origin } : {} });
-  const response = await route(request, { params: Promise.resolve({ course: String(number), topic: String(number), application: String(number), member: String(number) }) });
+  const response = await route(request, { params: Promise.resolve({ course: String(number), topic: String(number), application: String(number), member: String(number), review: String(number) }) });
   return [response.status, ((await response.json()) as { why?: string }).why] as const;
 }
 const addOne: Route = (request) => add(request);
@@ -87,6 +93,8 @@ const addresses: Record<string, [Route, number | string, string?]> = {
   "suspend a mentor's page": [suspendPage, "ana"],
   "show a mentor's page again": [showPage, "dewi"],
   "let a member ask for sessions again": [endPause, "budi"],
+  "hide a review": [hideReview, 1],
+  "show a review again": [showReview, 2],
 };
 
 describe.each(Object.entries(addresses))("%s", (name, [route, number, body]) => {
@@ -115,6 +123,7 @@ test("a number that can't be one in the database is gone, also for a member who 
     expect((await call(rename, number, '{"name":"Servers"}'))[0], number).toBe(404);
     expect((await call(hide, number))[0], number).toBe(404);
   }
+  for (const number of ["0", "-1", "abc", "99999999999", "999"]) for (const route of [hideReview, showReview]) expect((await call(route, number))[0], number).toBe(404);
   for (const number of ["0", "-1", "abc", "99999999999", "999"]) expect((await call(answerOne, number, '{"answer":"approved"}'))[0], number).toBe(404);
   for (const id of ["nobody", "", "a b", "'", "\0", "a".repeat(65)]) for (const route of [giveRole, takeRole, suspendPage, showPage, endPause]) expect((await call(route, id))[0], JSON.stringify(id)).toBe(404);
   vi.mocked(currentMember).mockResolvedValue(ana);
@@ -123,6 +132,7 @@ test("a number that can't be one in the database is gone, also for a member who 
   expect(await call(giveRole, "nobody")).toEqual([403, "not-allowed"]);
   expect(await call(suspendPage, "nobody")).toEqual([403, "not-allowed"]);
   expect(await call(endPause, "nobody")).toEqual([403, "not-allowed"]);
+  expect(await call(hideReview, "abc")).toEqual([403, "not-allowed"]);
 });
 
 test("each refusal has its own answer, and changes nothing", async () => {

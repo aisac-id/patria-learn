@@ -30,6 +30,7 @@ import { Pagination } from "../src/parts/pagination";
 import { SearchBox } from "../src/parts/search-box";
 import { QuickFilter } from "../src/parts/quick-filter";
 import { SessionRows, type SessionRow } from "../src/parts/session-rows";
+import { ReviewRows } from "../src/parts/review-rows";
 import { SessionState } from "../src/parts/session-state";
 import { hasNameless, SessionTypeEditor } from "../src/parts/session-type-editor";
 import { SetupChecklist } from "../src/parts/setup-checklist";
@@ -212,11 +213,12 @@ test("MentorHeader shows everything it is given, and no empty facts", () => {
       topics: [{ name: "Backend", href: "/mentors?topic=1" }, { name: "SQL" }],
       languages: ["Indonesian", "العربية"],
       timeZone: "Jakarta (UTC+7)",
+      sessionCount: 12,
       open: true,
       action: h("button", null, "Book a session"),
     }),
   );
-  expect(text(full)).toBe("Rina PutriBackends.Open for sessionsBook a sessionTen years.\nAsk me.TopicsBackend, SQLLanguagesIndonesian, العربيةTime zoneJakarta (UTC+7)");
+  expect(text(full)).toBe("Rina PutriBackends.Open for sessionsBook a sessionTen years.\nAsk me.TopicsBackend, SQLLanguagesIndonesian, العربيةTime zoneJakarta (UTC+7)Sessions12 completed");
   expect(full).toContain('href="/mentors?topic=1"');
   // A name in another direction doesn't pull the comma to its other side.
   expect(full).toContain("<bdi>العربية</bdi>");
@@ -288,6 +290,14 @@ describe("SessionRows", () => {
   test("is nothing without a row", () => {
     expect(draw()).toBe("");
   });
+});
+
+test("a review says who wrote it, and leaves out what it wasn't given", () => {
+  const draw = (row: object) => html(h(ReviewRows, { label: "What students say", rows: [{ id: 1, name: "Wulan", when: "3 days ago", ...row }] }));
+  expect(text(draw({}))).toBe("Wulan3 days ago");
+  expect(text(draw({ about: { name: "Rina" }, tags: ["Encouraging"], text: "<b>Good</b>", hidden: true }))).toBe("WulanAbout Rina · 3 days agoHidden&lt;b&gt;Good&lt;/b&gt;Encouraging");
+  expect(draw({ actions: h("button", null, "Hide") })).toContain('role="group" aria-label="Wulan, 3 days ago"');
+  expect(html(h(ReviewRows, { label: "What students say", rows: [] }))).toBe("");
 });
 
 test("every state of a session has a word of its own", () => {

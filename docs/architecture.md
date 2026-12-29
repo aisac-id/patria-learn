@@ -115,7 +115,7 @@ Then:
 | `pictures/` | The pictures and files as the site has them now |
 | `deleted/<date>/` | Pictures and files that were removed that day, 30 days |
 
-`ops forget-member <email>` deletes a member with their courses, pictures, files, applications to become a mentor, page as a mentor, sessions with others and sign-ins. Without `--yes` it only shows them.
+`ops forget-member <email>` deletes a member with their courses, pictures, files, applications to become a mentor, page as a mentor, sessions with others, the reviews of them and sign-ins. Without `--yes` it only shows them.
 
 ## Data
 
@@ -136,6 +136,7 @@ Then:
 | `mentor_availability`, `mentor_availability_overrides` | The hours a mentor gives each week in their own time zone, and the days that differ: a row for each range, or one that says it is a day off. Only the mentor sees them. Every save replaces them. Goes with their page | Built |
 | `mentor_session_types` | What a mentor offers: name, length, what they do in it, what a student should write or bring, the order, and whether students can pick it. Everyone sees the ones that can be picked. Goes with their page. Deleting one leaves the sessions that were booked for it | Built |
 | `mentorship_bookings` | Who booked whom, when, what for, its state, the link to the call, what the two wrote, the mentor's notes of the call, who moved it from when, when its two people were reminded, and whether the student missed it. No two that hold a time of the same mentor can overlap. A request that nobody answered before it started stays `pending`, and holds nothing any more. Goes with either of the two. [Decision 19](decisions/019-mentorship-booking.md) | Built. Only its two people see it: `server/bookings.ts` |
+| `mentorship_reviews` | What students said about completed sessions, at most one each, and whether an admin hid it. Goes with the session | Built |
 
 Rules:
 
@@ -182,6 +183,8 @@ State: courses are built. A public page reads only published courses, a mentor o
 | Move a booking | No | The one who booked it | Yes | No | No |
 | Decline a booking, complete it, mark it as missed or write the notes of the call | No | No | Yes | No | No |
 | Cancel a booking | No | The one who booked it | Yes | No | No |
+| Write a review of a completed session, once | No | The one who booked it | No | No | No |
+| Hide a review | No | No | No | No | Yes |
 | See who can't book for now, after missing sessions, and end that | No | Only for themselves | No | No | Yes |
 
 Three rules the tables can't show:
@@ -221,6 +224,8 @@ Three rules the tables can't show:
 | `/become-a-mentor` | A student asks to become a mentor, and sees the answer. Members only: nobody signed in goes to `/sign-in` first. A mentor reads that they are one. Hidden from search engines | Built |
 | `/api/mentor-applications` | Sends an application (POST). Students only, and only from this site. The same one twice is stored once, and another one while the first waits gets 409 | Built |
 | `/admin/mentors` | Who waits for an answer, whoever asked first on top, and the members to give the role to or take it from. A mentor's page is suspended here, and shown again. It lists who can't ask for sessions for now, because they missed some. `?q=` searches members by name; without it only mentors are listed. A member who isn't an admin gets status 403 | Built |
+| `/admin/reviews` | What students said about sessions, the newest first, each with a button that hides it or shows it again. `?q=` searches both names and the words. A member who isn't an admin gets status 403 | Built |
+| `/api/admin/reviews/<id>/hidden` | Hides a review (PUT) or shows it again (DELETE). Admins only, and only from this site | Built |
 | `/api/admin/mentors/…` | `applications/<id>` (PUT answers one, with a note), `<member>` (PUT makes them a mentor, DELETE a student again), `<member>/suspended` (PUT suspends their page, DELETE shows it again), `<member>/pause` (DELETE lets them ask for sessions again). Admins only, and only from this site | Built |
 | `/my-learning` | The courses a member saved, with how many lessons they finished and the next one. The course they saved or read last comes first, 20 more with each `?more=`. A course that isn't published any more is left out. Members only: nobody signed in goes to `/sign-in` first. Hidden from search engines | Built |
 | `/my-learning/notes` | A member's notes and bookmarks, the last one first, with a search (`?q=`), one course (`?course=`) or only bookmarks (`?only=bookmarks`), and 20 more with each `?more=`. A lesson that readers don't see is left out. Members only | Built |
@@ -243,8 +248,9 @@ Three rules the tables can't show:
 | `/api/my-mentorship/session-types` | Saves all of that at once (PUT), with the `revision` of their page. Mentors only, and only from this site | Built |
 | `/my-mentorship` | The requests and sessions a mentor has: they confirm with the link to the call, decline, cancel, and mark one as completed. Links to their page and hours, and lists what a new mentor does first. Also for someone who was a mentor and still has some, and 403 for other members | Built |
 | `/move-session/<id>` | One of a session's two people picks another free time for it. Whoever didn't pick it says yes to it on `/my-sessions` or `/my-mentorship`. For everyone else 404 | Built |
+| `/api/mentorship/bookings/<id>/review` | What its student says about it, for everyone (POST). Only once it is completed, once, and only from this site | Built |
 | `/api/mentorship/bookings/<id>/time` | Moves it (PUT), with the `revision` the page showed, and with the link to the call from its mentor. Only for its two people, and only from this site. 409 when that time isn't free, or when it changed since | Built |
-| `/api/mentorship/bookings/<id>` | Confirms, declines, cancels or completes a session, or says yes to the time it was moved to (PUT), with the `revision` the page showed. Only for its two people, each what they may, and only from this site. 409 when it changed since | Built |
+| `/api/mentorship/bookings/<id>` | Confirms, declines, cancels or completes a session, marks it as missed, keeps the notes of the call, or says yes to the time it was moved to (PUT), with the `revision` the page showed. Only for its two people, each what they may, and only from this site. 409 when it changed since | Built |
 
 Public pages give their one address (canonical) and tags for link previews, all from `SITE_ADDRESS`. A topic, a level and a page of the catalog have their own. A search or another order has the one of the same list without it. While `OPEN_TO_SEARCH` is `no`, every page says `noindex`.
 

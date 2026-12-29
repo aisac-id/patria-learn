@@ -1,7 +1,7 @@
 import { eq, ne, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { useTestDatabase } from "../server/db/for-tests";
-import { accounts, chapters, courses, images, lessons, members, finishedLessons, lessonNotes, memberInterests, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorSessionTypes, mentorshipBookings, savedCourses, sessions, topics, verifications } from "../server/db/schema";
+import { accounts, chapters, courses, images, lessons, members, finishedLessons, lessonNotes, memberInterests, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, savedCourses, sessions, topics, verifications } from "../server/db/schema";
 import { startTestStorage } from "../server/storage-for-tests";
 import { forgetMember } from "./forget-member";
 
@@ -168,9 +168,11 @@ test("their sessions go too, from both sides, and nobody else's do", async () =>
   await db.insert(members).values({ id: "cita", name: "Cita", email: "cita@example.com" });
   const session = (mentorId: string, studentId: string, day: number) => ({ mentorId, studentId, startsAt: new Date(Date.UTC(2027, 0, day, 12)), endsAt: new Date(Date.UTC(2027, 0, day, 13)), purpose: "My grid" });
   await db.insert(mentorshipBookings).values([session("ana", "budi", 1), session("ana", "cita", 2), session("budi", "ana", 3), session("budi", "cita", 4)]);
-  expect(await forgetMember("ana@example.com")).toContain("Sessions: 1 as a student, 2 as a mentor");
+  await db.insert(mentorshipReviews).values([{ bookingId: 1, mentorId: "ana", studentId: "budi" }, { bookingId: 2, mentorId: "ana", studentId: "cita" }, { bookingId: 3, mentorId: "budi", studentId: "ana" }, { bookingId: 4, mentorId: "budi", studentId: "cita" }].map((one) => ({ ...one, comment: "Good" })));
+  expect(await forgetMember("ana@example.com")).toContain("Sessions: 1 as a student, 2 as a mentor\nReviews: 1 by them, 2 about them");
   await forgetMember("ana@example.com", "--yes");
   expect((await db.select().from(mentorshipBookings)).map(({ mentorId, studentId }) => [mentorId, studentId])).toEqual([["budi", "cita"]]);
+  expect((await db.select().from(mentorshipReviews)).map(({ bookingId }) => bookingId)).toEqual([4]);
 });
 
 test("a member without courses or pictures", async () => {

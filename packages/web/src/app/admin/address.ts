@@ -17,8 +17,17 @@ export function mentorsPath({ q = "", more = 1, waiting = 1 }: { q?: string; mor
   return `/admin/mentors${asked.size ? `?${asked}` : ""}`;
 }
 
-/** The links between the two pages for admins. The number says that somebody waits, on either of them. */
-export const adminPages = (here: "courses" | "mentors", waiting: number) => [
+/** The page with what students said about sessions: the search, and how many steps are shown. */
+export function reviewsPath({ q = "", more = 1 }: { q?: string; more?: number } = {}) {
+  const asked = new URLSearchParams();
+  if (q) asked.set("q", q);
+  if (more > 1) asked.set("more", String(more));
+  return `/admin/reviews${asked.size ? `?${asked}` : ""}`;
+}
+
+/** The links between the pages for admins. The number says that somebody waits, on any of them. */
+export const adminPages = (here: "courses" | "mentors" | "reviews", waiting: number) => [
   { label: "Courses and topics", href: "/admin", current: here === "courses" },
   { label: waiting ? `Mentors, ${waiting} waiting` : "Mentors", href: "/admin/mentors", current: here === "mentors" },
+  { label: "Reviews", href: "/admin/reviews", current: here === "reviews" },
 ];

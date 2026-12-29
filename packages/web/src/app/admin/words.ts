@@ -31,6 +31,8 @@ export const roleRefused = say({ gone: "That member isn't there any more." });
 
 export const pauseRefused = say({ gone: "That member isn't there any more." });
 
+export const reviewRefused = say({ gone: "That review isn't there any more." });
+
 export const pageRefused = say({ gone: "That mentor has no page any more." });
 
 export const topicRefused = say({

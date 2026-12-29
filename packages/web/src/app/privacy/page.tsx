@@ -36,7 +36,7 @@ export default async function PrivacyPage() {
         <Text>You need an account to write, to book a session with a mentor, and to save a course for later, mark a lesson as finished, bookmark it or keep a note. You sign in with Google, so we never see or keep a password. From Google we keep:</Text>
         <BulletList
           items={[
-            "your name, which readers see on your courses",
+            "your name, which readers see on your courses, and on what you say about a session with a mentor",
             `your email address, so we know which account is yours${mailServer ? ", and to write to you about your sessions" : ""}. Other members and readers are never shown it`,
             "the address of your Google picture, which only you see, next to the menu. Your browser gets the picture from Google",
             "the number Google uses for your account, so you get the same account next time",
@@ -66,6 +66,10 @@ export default async function PrivacyPage() {
           Only the two of you can read that, not other members or the admins. Neither of you sees the other's email address. Everyone can see that the mentor
           isn't free at that time any more, but not why. Who misses sessions again and again can't ask for new ones for a few days. Admins see who that is and
           how many it were, not with whom.
+        </Text>
+        <Text>
+          After a session you can write a review of it. Everyone can read it on the page of the mentor, also without an account: your name, what you wrote and when, but not
+          when the session was or what it was about. An admin can hide it, and then only the two of you and the admins see it. Everyone also sees how many sessions a mentor completed.
         </Text>
         {mailServer && (
           <Text>
@@ -148,7 +152,7 @@ export default async function PrivacyPage() {
             "What you answered when you first signed in: as long as your account.",
             "What you sent to become a mentor, with its answer: as long as your account.",
             "Your page and your hours as a mentor: as long as your account. While you aren't a mentor, nobody sees them.",
-            "A session you asked for, or that someone asked you for: until one of the two accounts is deleted. Then it is gone for the other person too.",
+            "A session you asked for, or that someone asked you for: until one of the two accounts is deleted. Then it is gone for the other person too, and so is what was said about it.",
             "Which courses you saved, and which lessons you finished or bookmarked: until you take that back, or as long as your account.",
             "Your notes: until you clear them, or as long as your account. When a lesson is deleted, the notes under it are deleted too.",
             "A picture or a file that none of your lessons uses: at least a week, then a nightly clean-up removes it. When your space for pictures and files is full, it can go after a day.",

@@ -1,12 +1,12 @@
 /** Everything an admin reads or changes. Every function takes the member first and refuses anyone who isn't an admin. */
-import { and, asc, count, desc, eq, isNotNull, max, ne, or, sql, type SQL } from "drizzle-orm";
+import { aliasedTable, and, asc, count, desc, eq, isNotNull, max, ne, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { limits } from "../limits";
 import { cleanLine } from "../text";
 import { byName, has, searchable, wordsOf } from "./courses";
 import { coverPicture, type CoverPicture } from "./cover";
 import { db } from "./db";
-import { courses, members, mentorApplications, mentorProfiles, topics } from "./db/schema";
+import { courses, members, mentorApplications, mentorProfiles, mentorshipReviews, topics } from "./db/schema";
 import { onPause } from "./missed";
 import { adminOnly, type Member } from "./permissions";
 
@@ -216,6 +216,35 @@ export async function endPause(member: Member | undefined, memberId: string) {
   adminOnly(member);
   // By this clock and not the database's: `no_show_at` goes by it too.
   const changed = await db().update(members).set({ missedForgivenAt: new Date() }).where(eq(members.id, memberId)).returning({ id: members.id });
+  return changed.length > 0;
+}
+
+/** What students said about sessions, the newest first, the hidden ones too. A search looks in both names and in what was written. */
+export async function adminReviews(member: Member | undefined, { search = "", steps = 1 }: { search?: string; steps?: number } = {}) {
+  adminOnly(member);
+  const [mentor, student] = [aliasedTable(members, "mentor"), aliasedTable(members, "student")];
+  const text = searchable(sql`concat_ws(chr(10), ${mentor.name}, ${student.name}, ${mentorshipReviews.comment})`);
+  /** Whether everyone can open the mentor's page now. */
+  const shown = sql<boolean>`${mentor.role} = 'mentor' and ${mentorProfiles.memberId} is not null and ${mentorProfiles.suspendedAt} is null`;
+  const which = and(...wordsOf(search).map((word) => has(text, word)));
+  const all = db()
+    .select({ id: mentorshipReviews.id, comment: mentorshipReviews.comment, tags: mentorshipReviews.tags, at: mentorshipReviews.createdAt, hiddenAt: mentorshipReviews.hiddenAt, name: student.name, mentor: { id: mentor.id, name: mentor.name }, shown })
+    .from(mentorshipReviews)
+    .innerJoin(mentor, eq(mentor.id, mentorshipReviews.mentorId))
+    .innerJoin(student, eq(student.id, mentorshipReviews.studentId))
+    .leftJoin(mentorProfiles, eq(mentorProfiles.memberId, mentorshipReviews.mentorId))
+    .where(which);
+  const found = (await db().select({ total: count() }).from(mentorshipReviews).innerJoin(mentor, eq(mentor.id, mentorshipReviews.mentorId)).innerJoin(student, eq(student.id, mentorshipReviews.studentId)).where(which))[0]!.total;
+  const until = within(steps, found);
+  return { reviews: await all.orderBy(desc(mentorshipReviews.createdAt), desc(mentorshipReviews.id)).limit(until * perAdminPage), found, steps: until };
+}
+
+/** Takes what a student said off the mentor's page, or puts it back. Nothing in it is lost. False when it isn't there. */
+export async function hideReview(member: Member | undefined, reviewId: number, hidden: boolean) {
+  adminOnly(member);
+  // Hidden twice, it keeps the first time.
+  const hiddenAt = hidden ? sql`coalesce(${mentorshipReviews.hiddenAt}, now())` : null;
+  const changed = await db().update(mentorshipReviews).set({ hiddenAt }).where(eq(mentorshipReviews.id, reviewId)).returning({ id: mentorshipReviews.id });
   return changed.length > 0;
 }
 

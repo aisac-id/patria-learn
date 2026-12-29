@@ -10,6 +10,7 @@ import { mentorSlots, myHours } from "../server/availability";
 import { studentSessions } from "../server/booking-states";
 import { askingFor, sessionForCalendar } from "../server/bookings";
 import { publicMentor } from "../server/mentors";
+import { reviewsOf } from "../server/reviews";
 import { myCourses } from "../server/writing";
 import { clockAt, dateAt, knownZone } from "../time-zone";
 
@@ -70,6 +71,10 @@ test("Wulan asked for a session with Rina, about a course of hers, has one with 
   // Each is on a day and at an hour that its mentor gives.
   const said = (zone: string, moment: Date) => `${new Date(dateAt(zone, +moment)).getUTCDay()} ${clockAt(zone, +moment)}`;
   expect([said("Asia/Jakarta", withRina!.sessions[0]!.startsAt), said("Asia/Makassar", withSekar!.sessions[0]!.startsAt)]).toEqual(["1 19:00", "2 08:00"]);
+});
+
+test("Wulan wrote a review of the one that took place, and everyone reads it", async () => {
+  expect(await reviewsOf("sample-rina")).toMatchObject({ completed: 1, total: 1, reviews: [{ name: "Wulan", tags: ["Clear explanation", "Well prepared"] }] });
 });
 
 test("Nanda missed two sessions, so they can't ask for one now, and an admin sees that", async () => {

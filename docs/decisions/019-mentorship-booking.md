@@ -55,6 +55,17 @@ Once a session has started, its mentor can write down what the two talked about 
 - It is plain text, at most 5,000 letters, and part of the booking: the same two people, the same revision, gone with it. From a page that shows an older state nothing is saved, and what was typed stays in the tab.
 - A session that the student missed has none. Its state stays as it is when notes are written.
 
+## What students say about a session
+
+Mentors get nothing for their time but thanks, and a new student wants to know what a mentor is like. So the student of a completed session can write one review of it, for everyone, on the mentor's page.
+
+- **Words, no stars.** An average says little about three sessions, and turns people who help for free into a ranking. There are four things to click, all of them good, and room for 1,000 letters. What went wrong can be said in the text.
+- **One for a session, and only once it is completed.** So nobody can write about a mentor they never talked to. It can't be changed afterwards: a mentor who read it shouldn't find something else there later. The form says so.
+- **Everyone reads the name, the words and how long ago they were written.** Not when the session was, or its purpose: those stay between the two.
+- **An admin can hide one, and show it again,** on `/admin/reviews`: an insult, something private, an advertisement. Its two people still see it, with a word that it is hidden, and the student can't write another one about that session. The mentor can't hide it, or only praise would be left.
+- The page also says how many sessions a mentor completed. It says nothing about none.
+- A review goes with its booking, so also with either of the two accounts.
+
 ## No time is booked twice
 
 Two things hold it, because each alone has a gap:
@@ -110,6 +121,7 @@ When it is lifted again, the page is back as it was.
 | A mentor's page: headline, about, languages, topics, time zone, whether they are open | Everyone, while the mentor has the role and the page isn't suspended | The mentor changes it, or their account is deleted |
 | A mentor's usual link to the call, and their note for students | The link: students with a confirmed booking. The note: everyone who can book | The mentor changes it, or their account is deleted |
 | What a mentor offers | Everyone, what students can pick. Members, what to write or bring for it. Only the mentor, the rest | The mentor deletes it, or their account is deleted |
+| What a student said about a session | Everyone, on the mentor's page. While an admin hides it, only the two and the admins | One of the two accounts is deleted |
 | Availability | Everyone sees the free times. Only the mentor sees the hours behind them | The mentor changes it, or their account is deleted |
 | A booking: who, when, purpose, course, state, link, note, reason and notes of the call, who moved it from when, and whether the student missed it | Its student and its mentor. Not admins | One of the two accounts is deleted |
 | That a member can't ask for sessions now, and how many they missed | That member and the admins | It ends after 7 days |
@@ -132,6 +144,7 @@ They move into `packages/web/src/limits.ts` with the feature that uses them. A m
 | Purpose of a session | 1,000 letters |
 | Note of a mentor, reason for cancelling or declining | 500 letters |
 | Notes of the call | 5,000 letters |
+| Review of a session | 1,000 letters |
 | Link to the call | 500 letters |
 | Languages, topics of one mentor | 5 each |
 | Length of a session | 30, 45 or 60 minutes. 30 to start with |

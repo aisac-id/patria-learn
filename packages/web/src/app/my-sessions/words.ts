@@ -10,7 +10,7 @@ export const otherOf = ({ mentor, student }: Booked, side: Side) => (side === "s
 
 /** What a row says. Its buttons come from the page. */
 export function rowOf(session: Booked, side: Side, zone: string, now: Date): SessionRow {
-  const { id, status, mentor, student, startsAt, endsAt, kind, purpose, link, note, notes, reason, cancelledBy, movedBy, movedFrom, pickedBy, missedAt, course, shown } = session;
+  const { id, status, mentor, student, startsAt, endsAt, kind, purpose, link, note, notes, review, reason, cancelledBy, movedBy, movedFrom, pickedBy, missedAt, course, shown } = session;
   const late = isLate(session, now);
   const willBe = status === "confirmed" && endsAt > now;
   const me = side === "student" ? student : mentor;
@@ -27,6 +27,7 @@ export function rowOf(session: Booked, side: Side, zone: string, now: Date): Ses
       ...(course ? [{ label: "About the course", text: course }] : []),
       ...(note ? [{ label: side === "mentor" ? "Your note" : `Note from ${mentor.name}`, text: note }] : []),
       ...(notes ? [{ label: "Notes of the session", text: notes }] : []),
+      ...(review ? [{ label: `${side === "student" ? "Your review" : `What ${student.name} wrote about it`}${review.hiddenAt ? ", hidden by an admin" : ""}`, text: [review.tags.join(" · "), review.comment].filter(Boolean).join("\n") }] : []),
       ...(reason ? [{ label: cancelledBy === me.id ? "Why you cancelled" : `Why ${otherOf(session, side).name} cancelled`, text: reason }] : []),
       ...(side === "student" && status === "confirmed" && missedAt ? [{ label: `${mentor.name} marked it as missed`, text: "If you were there, tell them. They can still change it." }] : []),
       // Not why: that is between the mentor and the admins.
@@ -72,6 +73,10 @@ export function changeNo(why: Why) {
       return "Not sent. Something went wrong. Try again.";
   }
 }
+
+/** Why a review wasn't published. */
+export const reviewNo = (why: Why) => (why === "changed" ? "Not published. You wrote about this session before." : why === "not-allowed" ? "Only the student writes about a session." : changeNo(why));
+export const nothingSaid = "Pick what was good, or write something.";
 
 export const notesNo = "This session changed meanwhile, so the notes weren't saved. What you typed is still here: open them again.";
 export const noLink = "This isn't a link. Copy it from the address bar of your call.";

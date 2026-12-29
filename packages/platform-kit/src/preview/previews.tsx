@@ -34,6 +34,7 @@ import { SaveState } from "#parts/save-state";
 import type { CoverKind } from "#lib/covers";
 import { Dialog } from "#parts/dialog";
 import { ApplicationRows } from "#parts/application-rows";
+import { ReviewRows } from "#parts/review-rows";
 import { ApplicationText } from "#parts/application-text";
 import { MyCourseRows } from "#parts/my-course-rows";
 import { CourseSketch, CourseSketchRow } from "#parts/course-sketch";
@@ -690,6 +691,29 @@ export const previews: Record<string, ComponentType> = {
     );
   },
 
+  "review-rows": () => {
+    const named = useNamed();
+    return (
+      <Stack gap="xl">
+        <ReviewRows
+          label={named("What students say")}
+          rows={[
+            { id: 1, name: "Wulan", when: "3 days ago", tags: ["Clear explanation", "Well prepared"], text: "We drew my page on paper first.\nAfter that the grid was easy." },
+            { id: 2, name: "محمد الأمين", when: "2 weeks ago", text: "شرح واضح وصبور." },
+            { id: 3, name: "Bayu", when: "1 month ago", tags: ["Encouraging"] },
+          ]}
+        />
+        <ReviewRows
+          label={named("Reviews for an admin")}
+          rows={[
+            { id: 1, name: "Wulan", when: "3 days ago", about: { name: "Rina Putri", href: HERE }, tags: ["Clear explanation"], text: "We drew my page on paper first.", actions: <Button size="sm">Hide</Button> },
+            { id: 2, name: LONG, when: "just now", about: { name: LONG }, text: LONG, hidden: true, actions: <Button size="sm">Show again</Button> },
+          ]}
+        />
+      </Stack>
+    );
+  },
+
   "application-text": () => (
     <Stack gap="xl">
       <ApplicationText
@@ -1032,6 +1056,7 @@ export const previews: Record<string, ComponentType> = {
         topics={[{ name: "Backend", href: HERE }, { name: "English for work", href: HERE }]}
         languages={["Indonesian", "English"]}
         timeZone="Jakarta (UTC+7)"
+        sessionCount={12}
         open
         action={<Button variant="primary" size="lg">Book a session</Button>}
       />

@@ -58,6 +58,8 @@ export const limits = {
   sessionNote: 500,
   /** What a mentor writes down after the call, for both. */
   sessionNotes: 5000,
+  /** What a student writes about a session, for everyone. */
+  review: 1000,
   /** Topics a member wants to learn about. */
   interests: 5,
   /** What a member writes for themselves under a lesson. */
