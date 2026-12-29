@@ -43,6 +43,10 @@ const full = () =>
     BACKUP_S3_ENDPOINT: "https://account.r2.example.com",
     BACKUP_S3_ACCESS_KEY_ID: "SECRET-5",
     BACKUP_S3_SECRET_ACCESS_KEY: "SECRET-6",
+    SMTP_HOST: "smtp.example.org",
+    SMTP_USER: "site",
+    SMTP_PASS: "SECRET-7",
+    SMTP_FROM: "site@example.org",
   });
 
 describe("online.env", () => {
@@ -159,6 +163,21 @@ test("opening to search needs an address to write to", () => {
   expect(checkOnline(open, example, good).blocking).toEqual([]);
   expect(checkOnline(set(open, { CONTACT_EMAIL: "" }), example, good).blocking.join()).toContain("CONTACT_EMAIL");
   expect(checkOnline(set(full(), { CONTACT_EMAIL: "nobody" }), example, good).blocking.join()).toContain("CONTACT_EMAIL");
+});
+
+test("mail may wait, and a mail server needs an address to send from", () => {
+  const report = (values: Record<string, string>) => checkOnline(set(full(), values), example, good);
+  // One line says that there is no mail, not five.
+  expect(report({ SMTP_HOST: "", SMTP_USER: "", SMTP_PASS: "", SMTP_FROM: "" })).toMatchObject({ empty: [expect.stringMatching(/^SMTP_HOST: /)], wrong: [], blocking: [] });
+  expect(report({ SMTP_USER: "", SMTP_PASS: "" })).toMatchObject({ wrong: [], blocking: [] });
+  for (const [values, named] of [
+    [{ SMTP_FROM: "" }, "SMTP_FROM is empty"],
+    [{ SMTP_FROM: "Patria" }, "SMTP_FROM must"],
+    [{ SMTP_HOST: "https://smtp.example.org" }, "SMTP_HOST must"],
+    [{ SMTP_PORT: "0" }, "SMTP_PORT must"],
+    [{ SMTP_PASS: "" }, "SMTP_USER and SMTP_PASS belong"],
+  ] as const)
+    expect(report(values).blocking.join()).toContain(named);
 });
 
 test("a # stuck to a value is refused: this PC would cut it off there", () => {

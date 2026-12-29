@@ -1,4 +1,4 @@
-/** Who is asking. The email never leaves this file. */
+/** Who is asking. The email never leaves this file. Only `booking-mail.ts` asks the database for one too, to write to it. */
 import { cookies, headers } from "next/headers";
 import { forbidden, redirect } from "next/navigation";
 import { cache } from "react";

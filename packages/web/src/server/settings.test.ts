@@ -34,3 +34,17 @@ test("search engines stay out unless the file says yes, and the contact address 
   expect(settingsProblems({ ...good, OPEN_TO_SEARCH: "yes", CONTACT_EMAIL: "help@example.org" })).toEqual([]);
   expect(settingsProblems({ ...good, OPEN_TO_SEARCH: "true", CONTACT_EMAIL: "ask me" })).toEqual(["OPEN_TO_SEARCH must be yes or no", "CONTACT_EMAIL must be an email address, or empty"]);
 });
+
+test("mail is off until there is a mail server, and then what it needs has to be there", () => {
+  const old = Object.fromEntries(Object.entries(good).filter(([name]) => !name.startsWith("SMTP_")));
+  // A server.env from before these settings still works.
+  expect(settingsProblems(old)).toEqual([]);
+  expect(example).toMatchObject({ SMTP_HOST: "", SMTP_PORT: "587" });
+  const mail = { ...good, SMTP_HOST: "smtp.example.org", SMTP_FROM: "site@example.org" };
+  expect(settingsProblems(mail)).toEqual([]);
+  expect(settingsProblems({ ...mail, SMTP_PORT: "465", SMTP_USER: "me", SMTP_PASS: "very-secret" })).toEqual([]);
+  expect(settingsProblems({ ...mail, SMTP_FROM: "" })).toEqual(["SMTP_FROM is empty, and mail needs it"]);
+  expect(settingsProblems({ ...mail, SMTP_FROM: "Patria", SMTP_PORT: "70000" })).toEqual(["SMTP_PORT must be from 1 to 65535", "SMTP_FROM must be an email address, or empty"]);
+  expect(settingsProblems({ ...mail, SMTP_PORT: "none" })).toEqual(["SMTP_PORT must be a number"]);
+  for (const half of [{ SMTP_USER: "me" }, { SMTP_PASS: "very-secret" }]) expect(settingsProblems({ ...mail, ...half })).toEqual(["SMTP_PASS belongs together with SMTP_USER: fill in both, or neither"]);
+});

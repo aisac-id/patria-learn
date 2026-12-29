@@ -9,6 +9,8 @@ export type SignInPanelProps = {
   children?: ReactNode;
   /** On the sign-in page itself there is no panel: the word is a link to the page, marked as where you are. */
   page?: string;
+  /** The site also sends mail. */
+  mails?: boolean;
 };
 
 const word = "flex cursor-pointer list-none items-center rounded-lg px-3 py-2 font-semibold whitespace-nowrap no-underline select-none hover:bg-muted pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden";
@@ -17,7 +19,7 @@ const word = "flex cursor-pointer list-none items-center rounded-lg px-3 py-2 fo
  * "Sign in", which opens under the header, so the reader stays where they are. A <details>, so it opens without
  * JavaScript. With it, Escape and a press or the focus going elsewhere close it.
  */
-export function SignInPanel({ children, page }: SignInPanelProps) {
+export function SignInPanel({ children, page, mails }: SignInPanelProps) {
   const panel = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const details = panel.current;
@@ -56,7 +58,7 @@ export function SignInPanel({ children, page }: SignInPanelProps) {
       <summary className={`${word} group-open:bg-muted`}>Sign in</summary>
       <div className="absolute top-[calc(100%+0.5rem)] right-0 z-30 grid w-[min(21rem,calc(100vw-2rem))] gap-3 rounded-leaf border bg-popover p-4 text-popover-foreground shadow-pop">
         {children}
-        <GoogleKeeps />
+        <GoogleKeeps mails={mails} />
       </div>
     </details>
   );

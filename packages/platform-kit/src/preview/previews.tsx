@@ -1509,7 +1509,12 @@ export const previews: Record<string, ComponentType> = {
     return <SiteFooter siteName={SITE} navLabel={named("Footer")} links={[{ label: "Write a course", href: "#write" }, { label: "Privacy", href: "#privacy" }]} />;
   },
 
-  "google-keeps": () => <GoogleKeeps />,
+  "google-keeps": () => (
+    <Stack gap="lg">
+      <GoogleKeeps />
+      <GoogleKeeps mails />
+    </Stack>
+  ),
 
   "header-search": () => {
     const named = useNamed();

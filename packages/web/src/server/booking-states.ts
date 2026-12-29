@@ -9,6 +9,7 @@ import { limits } from "../limits";
 import { cleanText } from "../text";
 import { webAddress } from "../web-address";
 import { holdsTime } from "./availability";
+import { tellOther } from "./booking-mail";
 import { isPublished } from "./courses";
 import { db } from "./db";
 import { courses, members, mentorProfiles, mentorshipBookings } from "./db/schema";
@@ -40,7 +41,8 @@ function written(change: Change, member: Member) {
 export async function changeBooking(member: Member, id: number, input: unknown): Promise<{ ok: true } | { ok: false; why: "gone" | "invalid" | "changed" }> {
   const { success, data } = change.safeParse(input);
   if (!success) return { ok: false, why: "invalid" };
-  return db().transaction(async (tx) => {
+  let isNew = false;
+  const result = await db().transaction(async (tx): Promise<{ ok: true } | { ok: false; why: "gone" | "changed" }> => {
     const [found] = await tx.select().from(mentorshipBookings).where(eq(mentorshipBookings.id, id)).for("update");
     const isMentorOf = found?.mentorId === member.id;
     if (!found || (!isMentorOf && found.studentId !== member.id)) return { ok: false, why: "gone" };
@@ -55,8 +57,12 @@ export async function changeBooking(member: Member, id: number, input: unknown):
       .update(mentorshipBookings)
       .set({ ...written(data, member), status: data.to, revision: data.revision + 1, lastSave: data.save, updatedAt: now })
       .where(eq(mentorshipBookings.id, id));
+    isNew = true;
     return { ok: true };
   });
+  // Both were there when it is completed.
+  if (isNew && data.to !== "completed") tellOther(member, id, data.to);
+  return result;
 }
 
 export const sessionsPerStep = 20;

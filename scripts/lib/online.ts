@@ -61,6 +61,7 @@ const whereToGet: Record<string, string> = {
   GOOGLE_CLIENT_SECRET: "from Google, shown once (step 9).",
   ADMIN_EMAILS: "your own Google email address, so you are the admin (step 9).",
   CONTACT_EMAIL: "an address people can write to. /privacy shows it.",
+  SMTP_HOST: "a mail server, if members should get mail about their sessions (step 10). Until then the site sends none, and works the same.",
 };
 
 export interface Certificates {
@@ -103,7 +104,8 @@ export function checkOnline(text: string, example: string, files: Certificates, 
 
   for (const [at, line] of lines.entries()) {
     const name = /^(\w+)=/.exec(line)?.[1];
-    if (!name || env[name]) continue;
+    // Without a mail server there is nothing to fill in for it.
+    if (!name || env[name] || (/^SMTP_(?!HOST)/.test(name) && !env.SMTP_HOST)) continue;
     const hint = whereToGet[name] ?? (comment(lines, at).map((each) => each.replace(/^#\s*/, "")).join(" ") || "see deploy/settings.example.env.");
     block("empty", `${name}: ${hint}`, needed.includes(name));
   }
@@ -133,6 +135,11 @@ export function checkOnline(text: string, example: string, files: Certificates, 
   set("ADMIN_EMAILS", (v) => v.split(",").every((each) => /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(each.trim())), "must be email addresses with commas between.");
   set("OPEN_TO_SEARCH", (v) => v === "yes" || v === "no", "must be yes or no.");
   set("CONTACT_EMAIL", (v) => /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(v), "must be one email address.");
+  set("SMTP_HOST", (v) => /^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/.test(v), "must be only the name of the mail server, such as smtp.example.org.");
+  set("SMTP_PORT", (v) => /^\d{1,5}$/.test(v) && Number(v) >= 1 && Number(v) <= 65_535, "must be a number, such as 587.");
+  set("SMTP_FROM", (v) => /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(v), "must be one email address.");
+  if (env.SMTP_HOST && !env.SMTP_FROM) wrong("SMTP_FROM", "is empty. Mail has to come from an address.");
+  if (!!env.SMTP_USER !== !!env.SMTP_PASS) wrong("SMTP_USER and SMTP_PASS", "belong together: fill in both, or neither.");
   if (env.OPEN_TO_SEARCH === "yes" && !env.CONTACT_EMAIL) wrong("CONTACT_EMAIL", "is empty. Fill it in before the site is open to everyone: /privacy shows it as who to ask.");
   if (!!env.GOOGLE_CLIENT_ID !== !!env.GOOGLE_CLIENT_SECRET) wrong("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET", "belong together: fill in both, or neither.");
 

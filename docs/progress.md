@@ -190,7 +190,7 @@ A student finds a mentor and books a session. [Decision 19](decisions/019-mentor
 - [x] **B4** Booking a session, never twice the same time, and a file for the calendar once it is confirmed (issue 33)
   - Proof: `bun run test:site` passes with 345 tests, 2 skipped. In it a student asks for a free time, which is then gone for everyone. Of two students who ask at the same moment, on Postgres, one gets it and the other reads that it is taken, three times over. One student at once gets three sessions and never two at a time. The calendar file is there only once a session is confirmed, and only for its two people. `bun run test:migrations` keeps every row of 0.2.0 with sample data, and `bun run test:backup` restores a database that has the new extension. Of 20 faults planted in the booking and the calendar file, one at a time, the quick tests found all 20. The page was looked at in light at 1280 pixels and in dark at 390. It can only go online together with B5, or no mentor can answer.
 - [ ] **B5** The sessions of a student and of a mentor, and mail when the server has a mail server (issue 34)
-  - Next: the two pages and every change of a session are built. Then the mail, in a change of its own.
+  - Next: the two pages, every change of a session and the mail are built. Then the whole site test, and one mail from the site in Docker to a mail server.
 
 ## M10. Learning
 

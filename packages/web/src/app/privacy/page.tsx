@@ -22,7 +22,7 @@ export const generateMetadata = (): Promise<Metadata> =>
 
 export default async function PrivacyPage() {
   await connection();
-  const email = settings().CONTACT_EMAIL;
+  const { CONTACT_EMAIL: email, SMTP_HOST: mailServer } = settings();
   return (
     <Page name="privacy" width="narrow">
       <PageHeader title="Privacy" description={`What ${siteName} keeps about you, why, and how to have it deleted.`} />
@@ -37,7 +37,7 @@ export default async function PrivacyPage() {
         <BulletList
           items={[
             "your name, which readers see on your courses",
-            "your email address, so we know which account is yours. Other members and readers are never shown it",
+            `your email address, so we know which account is yours${mailServer ? ", and to write to you about your sessions" : ""}. Other members and readers are never shown it`,
             "the address of your Google picture, which only you see, next to the menu. Your browser gets the picture from Google",
             "the number Google uses for your account, so you get the same account next time",
           ]}
@@ -62,6 +62,12 @@ export default async function PrivacyPage() {
           Only the two of you can read that, not other members or the admins. Neither of you sees the other's email address. Everyone can see that the mentor
           isn't free at that time any more, but not why.
         </Text>
+        {mailServer && (
+          <Text>
+            We send you a mail when someone asks you for a session, or when the other person confirms, declines or cancels one. It says who, when, and the link to the
+            call once it is confirmed, but nothing else that either of you wrote. We send no other mail.
+          </Text>
+        )}
         <Text>
           If you save a course, or mark a lesson as finished or bookmark it, we keep which one and when, so you find it on each of your devices. The same goes for a note you write
           under a lesson. Only you see these, not the course's author or an admin. Your account doesn't say which lessons you opened.
@@ -113,6 +119,7 @@ export default async function PrivacyPage() {
             "The company that rents us the server: everything the site stores is on that server.",
             "A storage service away from the server, where the backups are.",
             "Google: for signing in, your picture and YouTube videos.",
+            ...(mailServer ? [`The mail server ${mailServer}: it sends our mails about sessions, so it sees your email address and what they say. So does whoever keeps your mail.`] : []),
           ]}
         />
         <Text>We don't sell what we keep, or give it to anyone for ads.</Text>

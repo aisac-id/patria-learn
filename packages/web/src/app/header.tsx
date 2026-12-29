@@ -18,10 +18,12 @@ export type HeaderProps = {
   member?: { name: string; image: string | null; isAdmin: boolean; writes: boolean; hasList: boolean; waiting?: number; applies: boolean };
   /** False until the site can sign anyone in. */
   signInReady: boolean;
+  /** Whether it sends mail, which a visitor reads before they sign in. */
+  mails: boolean;
 };
 
 /** The header of every page. In the browser's code, because what it shows depends on the address. */
-export function Header({ siteName, member, signInReady }: HeaderProps) {
+export function Header({ siteName, member, signInReady, mails }: HeaderProps) {
   const path = usePathname();
   const query = useSearchParams();
   const here = query.size ? `${path}?${query}` : path;
@@ -53,7 +55,7 @@ export function Header({ siteName, member, signInReady }: HeaderProps) {
         ) : path === "/sign-in" ? (
           <SignInPanel page={signInPath(query.get("next"))} />
         ) : (
-          <SignInPanel key={here}>
+          <SignInPanel key={here} mails={mails}>
             {signInReady ? <GoogleButton action={signIn} fields={{ next: here }} block /> : <Text size="sm">Signing in isn't set up yet. Nobody can sign in on this site for now.</Text>}
           </SignInPanel>
         )

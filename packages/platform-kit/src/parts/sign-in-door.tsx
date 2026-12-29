@@ -11,10 +11,12 @@ export type SignInDoorProps = {
   /** The button that signs in. */
   children?: ReactNode;
   back: { label: string; href: string };
+  /** The site also sends mail. */
+  mails?: boolean;
 };
 
 /** The sign-in page: one indigo shape with the button, and the sky leaf that says what is kept. */
-export function SignInDoor({ title = "Sign in", lead, said, children, back }: SignInDoorProps) {
+export function SignInDoor({ title = "Sign in", lead, said, children, back, mails }: SignInDoorProps) {
   return (
     <div className="grid min-h-[min(30rem,56vh)] grid-cols-1 items-center gap-x-10 gap-y-6 rounded-leaf-front bg-brand px-10 py-10 text-brand-white max-sm:min-h-0 max-sm:rounded-[24px_24px_24px_6px] max-sm:px-5 max-sm:py-6 min-[56rem]:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] min-[56rem]:pr-8">
       <div className="flex min-w-0 flex-col items-start gap-3">
@@ -31,7 +33,7 @@ export function SignInDoor({ title = "Sign in", lead, said, children, back }: Si
       </div>
       <div className="grid min-w-0 justify-items-start gap-3 max-[56rem]:max-w-[30rem]">
         <div className="w-full rounded-leaf-front bg-brand-sky px-6 pt-4 pb-5 text-brand-ink">
-          <GoogleKeeps on="leaf" />
+          <GoogleKeeps on="leaf" mails={mails} />
         </div>
         <div className="max-w-full rounded-[8px_20px_20px_20px] bg-brand-white px-5 py-3.5 text-brand-ink">
           <Link href={back.href} className="inline-block rounded-sm py-0.5 font-semibold underline underline-offset-[3px] focus-visible:outline-brand pointer-coarse:py-3">

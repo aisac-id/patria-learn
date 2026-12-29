@@ -8,6 +8,7 @@ import { authorFrom } from "../address";
 import { limits } from "../limits";
 import { cleanText } from "../text";
 import { freeTimes, holdsTime, settings } from "./availability";
+import { tellOther } from "./booking-mail";
 import { isPublished } from "./courses";
 import { db } from "./db";
 import { courses, members, mentorProfiles, mentorshipBookings } from "./db/schema";
@@ -43,8 +44,9 @@ export async function createBooking(student: Member, input: unknown): Promise<{ 
   if (!success) return { ok: false, why: "invalid" };
   const { mentor: mentorId, course: courseId, startsAt, endsAt, purpose } = data;
   if (mentorId === student.id) return { ok: false, why: "self-booking" };
+  let isNew = false;
   try {
-    return await db().transaction(async (tx) => {
+    const result = await db().transaction(async (tx): Promise<{ ok: true; id: number } | { ok: false; why: BookingRefusal }> => {
       // First what belongs to the student. A lock on the mentor alone wouldn't stop two bookings with two mentors.
       const [here] = await tx.select({ id: members.id }).from(members).where(eq(members.id, student.id)).for("no key update");
       if (!here) throw new NotAllowed();
@@ -74,8 +76,11 @@ export async function createBooking(student: Member, input: unknown): Promise<{ 
       if (courseId !== null && !(await tx.$count(courses, and(isPublished, eq(courses.id, courseId), eq(courses.authorId, mentorId))))) return { ok: false, why: "invalid" };
 
       const [made] = await tx.insert(mentorshipBookings).values({ mentorId, studentId: student.id, courseId, startsAt, endsAt, purpose }).returning({ id: mentorshipBookings.id });
+      isNew = true;
       return { ok: true, id: made!.id };
     });
+    if (result.ok && isNew) tellOther(student, result.id, "asked");
+    return result;
   } catch (error) {
     if (overlaps(error)) return { ok: false, why: "slot-taken" };
     throw error;

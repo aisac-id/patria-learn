@@ -48,7 +48,7 @@ export function BookSession({ mentor, starts, member }: BookSessionProps) {
         <Section
           id={sessionsId}
           title={`Your sessions with ${mentor.name}`}
-          description={sessions.some(({ confirmed }) => !confirmed) ? `${mentor.name} confirms or declines what is pending. The answer shows here: we don't send mail about it.` : undefined}
+          description={sessions.some(({ confirmed }) => !confirmed) ? `${mentor.name} confirms or declines what is pending. The answer shows here.` : undefined}
           action={
             <TextLink alone href="/my-sessions">
               All my sessions

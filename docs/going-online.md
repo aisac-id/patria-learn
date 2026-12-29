@@ -41,7 +41,7 @@ If the hosting company has its own firewall, let ports 22, 80 and 443 through.
 
 ### 4. Cloudflare, once the domain is Active
 
-1. **DNS**, add record: type **A**, the name you want (such as `learn`), the server's address, **Proxied** on. In `online.env`: `SITE_ADDRESS=https://learn.example.org`, with your own name. Take the final address now: search engines stay out until step 10, and changing it later means changing Google too.
+1. **DNS**, add record: type **A**, the name you want (such as `learn`), the server's address, **Proxied** on. In `online.env`: `SITE_ADDRESS=https://learn.example.org`, with your own name. Take the final address now: search engines stay out until step 11, and changing it later means changing Google too.
 2. If your address is the bare domain (`example.org`), add a second record for people who type `www`: type **CNAME**, name `www`, target `@`, **Proxied** on. The site sends them on. Skip this for a name such as `learn`: the free certificate doesn't cover `www.learn`.
 3. **SSL/TLS**, Overview: press **Configure**, choose **Full (strict)**.
 4. **SSL/TLS**, Origin Server, **Create Certificate**: leave everything as it is. Save the first box as `deploy/certificates/site.pem` and the second as `deploy/certificates/site.key`. The second is shown once. Lost it? Make a new one.
@@ -127,7 +127,17 @@ Until Google has checked your brand, its screen shows the domain and not "Patria
 
 Google's page also names a link to terms of service. The site has no such page yet. If the form insists on it, add one first.
 
-### 10. Open to everyone
+### 10. Mail about sessions, if you want it
+
+The site works without this. With it, a mentor gets a mail when a student asks for a session, and each of the two when the other answers or cancels.
+
+1. Take any mail server that speaks SMTP: your mailbox's own, or a service that sends mail for sites. It has to allow the address the mails come from.
+2. In `online.env`: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM`. The password only goes over an encrypted connection.
+3. Release the version that is online once more. Then book a session with a second account, and look whether the mail comes. When it doesn't, `bun run server logs app` has a line that starts with "A mail about a session wasn't sent".
+
+`/privacy` then names the mail server by itself. Look whether what it says is true for yours.
+
+### 11. Open to everyone
 
 1. In `online.env`: `CONTACT_EMAIL`, an address you read. `/privacy` shows it as who to ask. Look at that page first.
 2. In `online.env`: `OPEN_TO_SEARCH=yes`, and release the version that is online once more. (`bun run online` refuses this while `CONTACT_EMAIL` is empty.)

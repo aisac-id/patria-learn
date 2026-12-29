@@ -9,6 +9,7 @@ import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { signInIsSetUp } from "@/server/auth";
 import { waitingRequests, wasAsked } from "@/server/booking-states";
+import { sendsMail } from "@/server/mail";
 import { currentMember } from "@/server/member";
 import { isMentor, mayApply } from "@/server/permissions";
 import { settings } from "@/server/settings";
@@ -47,7 +48,7 @@ async function SignedHeader() {
     unstable_rethrow(error);
     console.error("The header couldn't tell who is signed in:", whatWentWrong(error));
   }
-  return <Header siteName={siteName} member={member} signInReady={signInIsSetUp()} />;
+  return <Header siteName={siteName} member={member} signInReady={signInIsSetUp()} mails={sendsMail()} />;
 }
 
 export default function Layout({ children }: { children: ReactNode }) {

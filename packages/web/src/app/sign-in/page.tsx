@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { safeNext } from "@/address";
 import { signInIsSetUp } from "@/server/auth";
 import { pageTags } from "@/server/link-tags";
+import { sendsMail } from "@/server/mail";
 import { currentMember } from "@/server/member";
 import { signIn } from "./actions";
 
@@ -36,7 +37,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       : (sentences.get(String(error)) ?? "Signing in didn't work. Try again.");
   return (
     <Page name="sign-in">
-      <SignInDoor lead={lead} said={said} back={{ label: "Back to the catalog", href: "/" }}>
+      <SignInDoor lead={lead} said={said} back={{ label: "Back to the catalog", href: "/" }} mails={sendsMail()}>
         {ready && <GoogleButton action={signIn} fields={{ next: to }} />}
       </SignInDoor>
     </Page>
