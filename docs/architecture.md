@@ -135,7 +135,7 @@ Then:
 | `mentor_profiles`, `mentor_topics` | A mentor's page: headline, about, languages, time zone, topics, how long a session is, the pause, the shortest notice and how far ahead, whether they are open, their usual link to the call and note for students, and whether an admin suspended it. There is a row from the first time they save it. Goes with the member | Built |
 | `mentor_availability`, `mentor_availability_overrides` | The hours a mentor gives each week in their own time zone, and the days that differ: a row for each range, or one that says it is a day off. Only the mentor sees them. Every save replaces them. Goes with their page | Built |
 | `mentor_session_types` | What a mentor offers: name, length, what they do in it, what a student should write or bring, the order, and whether students can pick it. Everyone sees the ones that can be picked. Goes with their page. Deleting one leaves the sessions that were booked for it | Built |
-| `mentorship_bookings` | Who booked whom, when, what for, its state, the link to the call and the notes, and who moved it from when. No two that hold a time of the same mentor can overlap. A request that nobody answered before it started stays `pending`, and holds nothing any more. Goes with either of the two. [Decision 19](decisions/019-mentorship-booking.md) | Built. Only its two people see it: `server/bookings.ts` |
+| `mentorship_bookings` | Who booked whom, when, what for, its state, the link to the call and the notes, who moved it from when, when its two people were reminded, and whether the student missed it. No two that hold a time of the same mentor can overlap. A request that nobody answered before it started stays `pending`, and holds nothing any more. Goes with either of the two. [Decision 19](decisions/019-mentorship-booking.md) | Built. Only its two people see it: `server/bookings.ts` |
 
 Rules:
 
@@ -180,8 +180,9 @@ State: courses are built. A public page reads only published courses, a mentor o
 | Read a booking, and get its calendar file once it is confirmed | No | The one who booked it | Yes | No | No |
 | Confirm a booking | No | A time its mentor picked | A time the student picked, unless their page is suspended | No | No |
 | Move a booking | No | The one who booked it | Yes | No | No |
-| Decline or complete a booking | No | No | Yes | No | No |
+| Decline a booking, complete it or mark it as missed | No | No | Yes | No | No |
 | Cancel a booking | No | The one who booked it | Yes | No | No |
+| See who can't book for now, after missing sessions, and end that | No | Only for themselves | No | No | Yes |
 
 Three rules the tables can't show:
 
@@ -219,8 +220,8 @@ Three rules the tables can't show:
 | `/api/onboarding` | Keeps those answers (POST), or that they were skipped. Members only, and only from this site | Built |
 | `/become-a-mentor` | A student asks to become a mentor, and sees the answer. Members only: nobody signed in goes to `/sign-in` first. A mentor reads that they are one. Hidden from search engines | Built |
 | `/api/mentor-applications` | Sends an application (POST). Students only, and only from this site. The same one twice is stored once, and another one while the first waits gets 409 | Built |
-| `/admin/mentors` | Who waits for an answer, whoever asked first on top, and the members to give the role to or take it from. A mentor's page is suspended here, and shown again. `?q=` searches members by name; without it only mentors are listed. A member who isn't an admin gets status 403 | Built |
-| `/api/admin/mentors/…` | `applications/<id>` (PUT answers one, with a note), `<member>` (PUT makes them a mentor, DELETE a student again), `<member>/suspended` (PUT suspends their page, DELETE shows it again). Admins only, and only from this site | Built |
+| `/admin/mentors` | Who waits for an answer, whoever asked first on top, and the members to give the role to or take it from. A mentor's page is suspended here, and shown again. It lists who can't ask for sessions for now, because they missed some. `?q=` searches members by name; without it only mentors are listed. A member who isn't an admin gets status 403 | Built |
+| `/api/admin/mentors/…` | `applications/<id>` (PUT answers one, with a note), `<member>` (PUT makes them a mentor, DELETE a student again), `<member>/suspended` (PUT suspends their page, DELETE shows it again), `<member>/pause` (DELETE lets them ask for sessions again). Admins only, and only from this site | Built |
 | `/my-learning` | The courses a member saved, with how many lessons they finished and the next one. The course they saved or read last comes first, 20 more with each `?more=`. A course that isn't published any more is left out. Members only: nobody signed in goes to `/sign-in` first. Hidden from search engines | Built |
 | `/my-learning/notes` | A member's notes and bookmarks, the last one first, with a search (`?q=`), one course (`?course=`) or only bookmarks (`?only=bookmarks`), and 20 more with each `?more=`. A lesson that readers don't see is left out. Members only | Built |
 | `/api/my-learning/courses/12` | Saves a published course (PUT) or removes it (DELETE). Members only, and only from this site. Any other course answers 404 | Built |

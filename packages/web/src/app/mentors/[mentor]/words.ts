@@ -13,6 +13,10 @@ export const missing = ({ picks, type, slot, purpose }: { picks: boolean; type: 
 
 export const tooMany = `You have ${limits.bookingsAhead} sessions ahead, which is the most one member can have. You can ask for another when one of them is over or cancelled.`;
 
+/** Without a reproach: things come up, and a mentor can be mistaken. `from`: when they can ask again. */
+export const paused = (from: string) =>
+  `You can ask for a session again from ${from}. ${limits.missedSessions} or more of your sessions in the last ${limits.missedWithinDays} days were marked as missed. That happens, and this short break keeps the times of mentors free for others. The sessions you have stay as they are.`;
+
 /** What the sessions with this mentor wait for, if anything. */
 export function waitingFor(mentor: string, sessions: { confirmed: boolean; asksYou: boolean }[]) {
   if (sessions.some(({ asksYou }) => asksYou)) return `${mentor} moved a session. Say on “All my sessions” whether the new time suits you.`;
@@ -30,6 +34,8 @@ export function bookingNo(why: Why, mentor: string) {
       return "Not sent. You have another session at that time. Pick another one.";
     case "too-many":
       return `Not sent. ${tooMany}`;
+    case "paused":
+      return "Not sent. You can't ask for new sessions for a few days, because some were marked as missed. Reload the page to see until when.";
     case "closed":
       return `Not sent. ${mentor} doesn't take new sessions any more.`;
     case "gone":

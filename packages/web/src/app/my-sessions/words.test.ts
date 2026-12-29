@@ -17,6 +17,7 @@ const session: Booked = {
   movedBy: null,
   movedFrom: null,
   moves: 0,
+  missedAt: null,
   pickedBy: "student",
   mentor: { id: "rina", name: "Rina" },
   student: { id: "wulan", name: "Wulan" },
@@ -62,6 +63,13 @@ test("the call and the calendar file are there until the session ends", () => {
 test("a request that nobody answered before it started says so", () => {
   expect(row({ status: "pending" }).state).toBe("pending");
   expect(row({ status: "pending" }, "mentor", session.startsAt).state).toBe("not-answered");
+});
+
+test("one that the student missed says so to both, and to the student what they can do", () => {
+  const missed = { missedAt: session.endsAt, note: "", course: null };
+  expect([row(missed).state, row(missed, "mentor").state, row({ ...missed, status: "completed" }).state]).toEqual(["missed", "missed", "completed"]);
+  expect(notes(missed)).toEqual(["Rina marked it as missed: If you were there, tell them. They can still change it."]);
+  expect(notes(missed, "mentor")).toEqual([]);
 });
 
 test("who cancelled, and why", () => {

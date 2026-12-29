@@ -48,6 +48,10 @@ export const limits = {
   bookingsAhead: 3,
   /** How often one session can be moved to another time, by its two people together. */
   sessionMoves: 3,
+  /** Who missed this many sessions of these last days can't ask for new ones for a while. In days, from the last time a mentor said so. */
+  missedSessions: 2,
+  missedWithinDays: 30,
+  missedPauseDays: 7,
   /** How many requests of one student to one mentor go out by mail in a day. Asking and cancelling again and again would fill an inbox. */
   requestsMailedPerDay: 5,
   /** What a mentor writes with an answer, and either of the two when they cancel. */

@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { publishedCourse } from "./courses";
 import * as admin from "./admin";
-import { addTopic, adminCourses, adminMembers, adminOrders, allTopics, allowAgain, answerApplication, giveRole, hideTopic, howManyWait, perAdminPage, renameTopic, suspendPage, takeOff, waitingApplications } from "./admin";
+import { addTopic, adminCourses, adminMembers, adminOrders, allTopics, allowAgain, answerApplication, endPause, giveRole, hideTopic, howManyWait, pausedMembers, perAdminPage, renameTopic, suspendPage, takeOff, waitingApplications } from "./admin";
 import { apply, myApplication } from "./applications";
 import { askedInside, useTestDatabase } from "./db/for-tests";
 import { chapters, courses, lessons, members, mentorApplications, mentorProfiles, topics } from "./db/schema";
@@ -86,6 +86,8 @@ describe("only admins", () => {
     "giveRole, taken away": (who) => giveRole(who, ana.id, "student"),
     suspendPage: (who) => suspendPage(who, ana.id, true),
     "suspendPage, shown again": (who) => suspendPage(who, ana.id, false),
+    pausedMembers: (who) => pausedMembers(who),
+    endPause: (who) => endPause(who, ana.id),
   };
 
   test("every function of admin.ts is in the table", () => {

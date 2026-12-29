@@ -14,11 +14,12 @@ Any member can book, a mentor too, but never with themselves. In a booking, "stu
 | `confirmed` | It will happen. The student sees the link | The mentor, with the role and a page that isn't suspended. After the mentor moved it, the student | `pending`, before it starts |
 | `declined` | The mentor can't or won't | The mentor, about a time the student picked | `pending`, before it starts |
 | `cancelled` | Called off, with a reason | The mentor or the student | `pending`, before it starts. `confirmed`, before it ends |
-| `completed` | It took place | The mentor | `confirmed`, after it started |
+| `completed` | It took place | The mentor | `confirmed`, after it started. Also one that was marked as missed |
 
 - `declined`, `cancelled` and `completed` are the end: nothing leads out of them. Asking again is a new booking.
 - `pending` and `confirmed` hold their time. Declining and cancelling free it at once.
 - **"Not answered"** is what both read about a request that is still `pending` when its time starts. That is an end too: nobody can confirm, decline or cancel it any more, and it stops counting for the student's limit. It is worked out from the time, so it is no sixth state in the database, and no job has to run for it.
+- **"Missed"** is what both read about a confirmed session at which the student didn't come. The mentor says so once it is over, and `no_show_at` keeps when. The state stays `confirmed`: a version of the site from before this still knows it, and only shows less. [Decision 6](006-releases-only-add.md)
 - Every change carries the revision it started from, like a save of a course. [Decision 11](011-saving.md)
 - Who may do what goes by the booking: its mentor and its student. For everyone else it doesn't exist, and the answer is 404.
 - **Confirming asks for more,** because it shows the student the link to the call: the mentor still has the role, and their page isn't suspended. Otherwise a request that waits can only be declined or cancelled. The student reads that the mentor can't confirm it now, not why.
@@ -34,6 +35,17 @@ Either of the two can move a session to another free time of the mentor, before 
 - **At most 3 times for one session,** by both together. Otherwise one request could hold one time after another, and send a mail each time.
 - The page leaves out the times at which the student has another session. The mentor isn't told that this is why.
 - The server takes the locks of a new booking, in the same order, and then the booking itself.
+
+## When a student doesn't come
+
+A mentor gives their time for free, and nobody else can have a time that was held for someone who didn't come.
+
+- **Who missed 2 sessions of the last 30 days can't ask for new ones for 7 days,** counted from when a mentor last said so. Once isn't enough: things come up. The numbers are in `limits.ts`.
+- **What they have stays.** Their sessions ahead go on, and can still be confirmed, moved and cancelled. Only a new request is refused, by the server and not only by the page.
+- **They read until when, and why, without a reproach.** On `/my-sessions` the session says that the mentor marked it as missed, and that the mentor can still change it.
+- **A mentor can be mistaken.** They can mark a missed session as completed at any time, and then it doesn't count any more.
+- **An admin can end it.** They see who can't ask, how many sessions it goes by and for how long, but not which sessions or with whom: those stay between their two people. What was missed until then doesn't count any more.
+- Nobody else sees it: a mentor who is asked by a student doesn't read that the student missed sessions with others.
 
 ## No time is booked twice
 
@@ -91,7 +103,8 @@ When it is lifted again, the page is back as it was.
 | A mentor's usual link to the call, and their note for students | The link: students with a confirmed booking. The note: everyone who can book | The mentor changes it, or their account is deleted |
 | What a mentor offers | Everyone, what students can pick. Members, what to write or bring for it. Only the mentor, the rest | The mentor deletes it, or their account is deleted |
 | Availability | Everyone sees the free times. Only the mentor sees the hours behind them | The mentor changes it, or their account is deleted |
-| A booking: who, when, purpose, course, state, link, note and reason, and who moved it from when | Its student and its mentor. Not admins | One of the two accounts is deleted |
+| A booking: who, when, purpose, course, state, link, note and reason, who moved it from when, and whether the student missed it | Its student and its mentor. Not admins | One of the two accounts is deleted |
+| That a member can't ask for sessions now, and how many they missed | That member and the admins | It ends after 7 days |
 | The email address | Nobody. The site itself writes to it when mail is set up | The account is deleted |
 
 - A mentor's page and card show the letters of their name, not their Google picture. `/privacy` promises that only the member sees that one, and every visitor's browser would ask Google for it.
@@ -122,5 +135,6 @@ They move into `packages/web/src/limits.ts` with the feature that uses them. A m
 | Days that differ | 100 |
 | Bookings of one student that hold a time and lie ahead | 3 |
 | Moves of one session | 3 |
+| Missed sessions after which a student has to wait | 2 of the last 30 days, for 7 days |
 
 **The price.** A mentor who never answers holds a time until it passes. A mail to a mentor who hasn't answered would help. Nobody has asked for it yet: the reminders are only for sessions that are confirmed.

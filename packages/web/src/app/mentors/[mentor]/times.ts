@@ -15,3 +15,6 @@ export function daysOf(starts: number[], minutes: number, zone: string): SlotDay
 
 /** "Thursday, 14 January 2027" and "19:00 to 19:30" */
 export const sessionTime = (startsAt: number, endsAt: number, zone: string) => ({ day: dateSaid(dateAt(zone, startsAt)), time: `${clockAt(zone, startsAt)} to ${clockAt(zone, endsAt)}` });
+
+/** "Thursday, 14 January 2027, at 19:00" */
+export const momentSaid = (moment: number, zone: string) => `${dateSaid(dateAt(zone, moment))}, at ${clockAt(zone, moment)}`;

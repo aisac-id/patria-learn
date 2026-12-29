@@ -7,6 +7,7 @@ import { byName, has, searchable, wordsOf } from "./courses";
 import { coverPicture, type CoverPicture } from "./cover";
 import { db } from "./db";
 import { courses, members, mentorApplications, mentorProfiles, topics } from "./db/schema";
+import { onPause } from "./missed";
 import { adminOnly, type Member } from "./permissions";
 
 /** How many more a list shows with each step. */
@@ -201,6 +202,20 @@ export async function suspendPage(member: Member | undefined, memberId: string, 
   // Suspended twice, it keeps the first time.
   const suspendedAt = suspended ? sql`coalesce(${mentorProfiles.suspendedAt}, now())` : null;
   const changed = await db().update(mentorProfiles).set({ suspendedAt }).where(eq(mentorProfiles.memberId, memberId)).returning({ id: mentorProfiles.memberId });
+  return changed.length > 0;
+}
+
+/** Members who can't ask for sessions now, because they missed too many. Not which sessions, or with whom: those are for their two people. */
+export async function pausedMembers(member: Member | undefined, now = new Date()) {
+  adminOnly(member);
+  return onPause(db(), now);
+}
+
+/** Lets a member ask for sessions again. What they missed until now doesn't count any more. False when they aren't there. */
+export async function endPause(member: Member | undefined, memberId: string) {
+  adminOnly(member);
+  // By this clock and not the database's: `no_show_at` goes by it too.
+  const changed = await db().update(members).set({ missedForgivenAt: new Date() }).where(eq(members.id, memberId)).returning({ id: members.id });
   return changed.length > 0;
 }
 

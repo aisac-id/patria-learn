@@ -42,7 +42,7 @@ const put = async (startsAt = at("12:00"), more: Partial<typeof mentorshipBookin
   (await db.insert(mentorshipBookings).values({ mentorId: "ana", studentId: "wulan", startsAt, endsAt: new Date(+startsAt + 1_800_000), purpose: "Mine", ...more }).returning())[0]!;
 const stored = async (id: number) => (await db.select().from(mentorshipBookings).where(eq(mentorshipBookings.id, id)))[0]!;
 
-const parts = { confirmed: { link, note: "" }, declined: { note: "" }, cancelled: { reason: "I'm ill" }, completed: {}, agreed: {} };
+const parts = { confirmed: { link, note: "" }, declined: { note: "" }, cancelled: { reason: "I'm ill" }, completed: {}, missed: {}, agreed: {} };
 const input = (to: BookingChange["to"], more: object = {}) => ({ to, revision: 0, save: `save-of-${to}`, by: "hand", ...parts[to], ...more });
 const change = (who: Member, { id }: Row, to: BookingChange["to"], more?: object) => changeBooking(who, id, input(to, more));
 
@@ -80,7 +80,8 @@ describe("changing a session", () => {
     ["pending", "12:31", [], []],
     ["confirmed", "11:59", ["cancelled"], ["cancelled"]],
     ["confirmed", "12:00", ["cancelled", "completed"], ["cancelled"]],
-    ["confirmed", "12:30", ["completed"], []],
+    ["confirmed", "12:29", ["cancelled", "completed"], ["cancelled"]],
+    ["confirmed", "12:30", ["completed", "missed"], []],
     ["declined", "11:59", [], []],
     ["cancelled", "11:59", [], []],
     ["completed", "12:10", [], []],
@@ -88,7 +89,7 @@ describe("changing a session", () => {
     vi.setSystemTime(at(time));
     for (const [who, can] of [[ana, mentorCan], [wulan, studentCan]] as const) {
       const done: string[] = [];
-      for (const to of ["confirmed", "declined", "cancelled", "completed"] as const) {
+      for (const to of ["confirmed", "declined", "cancelled", "completed", "missed"] as const) {
         const row = await put(undefined, { status });
         const got = await change(who, row, to).catch((error: unknown) => error);
         if (got instanceof NotAllowed) expect([who, to]).not.toEqual([ana, to]);
@@ -122,9 +123,23 @@ describe("changing a session", () => {
     }
   });
 
+  test("one that was marked as missed can still be marked as completed, and then not as missed any more", async () => {
+    vi.setSystemTime(at("13:00"));
+    const row = await put(undefined, { status: "confirmed" });
+    expect(await change(ana, row, "missed")).toEqual({ ok: true });
+    // For a version from before this it is a confirmed one that is over.
+    expect(await stored(row.id)).toMatchObject({ status: "confirmed", missedAt: at("13:00"), revision: 1 });
+    expect((await studentSessions(wulan)).past.sessions).toEqual([expect.objectContaining({ missedAt: at("13:00") })]);
+    expect(await change(ana, row, "missed", { revision: 1, save: "a-second-one" })).toEqual(no("changed"));
+    await expect(change(wulan, row, "completed", { revision: 1 })).rejects.toThrow(NotAllowed);
+    expect(await change(ana, row, "completed", { revision: 1 })).toEqual({ ok: true });
+    expect(await stored(row.id)).toMatchObject({ status: "completed", missedAt: null });
+    expect(await change(ana, row, "missed", { revision: 2, save: "a-third-one" })).toEqual(no("changed"));
+  });
+
   test("a student can't confirm, decline or complete, also not what waits", async () => {
     const row = await put();
-    for (const to of ["confirmed", "declined", "completed"] as const) await expect(change(wulan, row, to)).rejects.toThrow(NotAllowed);
+    for (const to of ["confirmed", "declined", "completed", "missed"] as const) await expect(change(wulan, row, to)).rejects.toThrow(NotAllowed);
     expect(await stored(row.id)).toEqual(row);
   });
 

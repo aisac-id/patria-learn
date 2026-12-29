@@ -489,6 +489,16 @@ INSERT INTO mentorship_bookings (mentor_id, student_id, starts_at, ends_at, purp
   JOIN members AS mentor ON mentor.name = asked.name AND mentor.id IN (SELECT member_id FROM mentor_profiles)
   JOIN members AS student ON student.name = 'Wulan' AND student.id LIKE 'sample-%';
 
+-- Nanda missed two sessions, so they can't ask for one for a few days. Nobody can sign in as them.
+INSERT INTO members (id, name, email, email_verified, onboarded_at) VALUES ('sample-nanda', 'Nanda', 'nanda@example.com', true, now()) ON CONFLICT DO NOTHING;
+INSERT INTO mentorship_bookings (mentor_id, student_id, starts_at, ends_at, purpose, status, meeting_url, no_show_at, revision)
+  SELECT mentor.id, 'sample-nanda', asked.starts_at, asked.starts_at + interval '30 minutes', asked.purpose, 'confirmed', 'https://meet.example.org/rina', now() - asked.ago, 2
+  FROM (VALUES
+    ((date_trunc('week', now() AT TIME ZONE 'Asia/Jakarta') - interval '13 days' + interval '19 hours 45 minutes') AT TIME ZONE 'Asia/Jakarta', 'Centering a box.', interval '3 days'),
+    ((date_trunc('week', now() AT TIME ZONE 'Asia/Jakarta') - interval '6 days' + interval '19 hours 45 minutes') AT TIME ZONE 'Asia/Jakarta', 'Still centering a box.', interval '1 day')
+  ) AS asked (starts_at, purpose, ago)
+  JOIN members AS mentor ON mentor.name = 'Rina' AND mentor.id IN (SELECT member_id FROM mentor_profiles);
+
 -- Wulan saved three courses. One of them was unpublished since, so her list shows two.
 INSERT INTO saved_courses (member_id, course_id, created_at)
   SELECT members.id, courses.id, now() - saved.ago

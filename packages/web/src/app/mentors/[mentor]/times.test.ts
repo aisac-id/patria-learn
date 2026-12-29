@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { limits } from "../../../limits";
-import { daysOf, sessionTime } from "./times";
-import { bookingNo, missing, noPurpose, noTime, noType, waitingFor, type Why } from "./words";
+import { daysOf, momentSaid, sessionTime } from "./times";
+import { bookingNo, missing, noPurpose, noTime, noType, paused, waitingFor, type Why } from "./words";
 
 const starts = ["2027-01-14T12:00Z", "2027-01-14T16:45Z", "2027-01-14T17:30Z"].map(Date.parse);
 
@@ -27,6 +27,11 @@ test("a session in words", () => {
   expect(sessionTime(starts[1]!, starts[1]! + 1_800_000, "Asia/Jakarta")).toEqual({ day: "Thursday, 14 January 2027", time: "23:45 to 00:15" });
 });
 
+test("until when someone can't ask, in their own time and without a reproach", () => {
+  expect(momentSaid(starts[1]!, "Asia/Jakarta")).toBe("Thursday, 14 January 2027, at 23:45");
+  expect(paused("Thursday, 14 January 2027, at 23:45")).toMatch(/^You can ask for a session again from Thursday, 14 January 2027, at 23:45\. 2 or more of your sessions in the last 30 days were marked as missed\./);
+});
+
 test("what is still missing", () => {
   expect(missing({ picks: false, type: undefined, slot: null, purpose: " \n\u200b" })).toEqual({ slot: noTime, purpose: noPurpose });
   expect(missing({ picks: true, type: undefined, slot: "1", purpose: "My grid" })).toEqual({ type: noType });
@@ -34,7 +39,7 @@ test("what is still missing", () => {
 });
 
 test("each no says what happened and what to do", () => {
-  const all: Why[] = ["slot-taken", "type-gone", "own-session", "too-many", "closed", "gone", "self-booking", "invalid", "offline", "signed-out", "other-site", "blocked", "failed"];
+  const all: Why[] = ["slot-taken", "type-gone", "own-session", "too-many", "paused", "closed", "gone", "self-booking", "invalid", "offline", "signed-out", "other-site", "blocked", "failed"];
   const said = all.map((why) => bookingNo(why, "Rina"));
   expect(new Set(said).size).toBe(all.length);
   // Without an answer nobody knows whether it was sent.

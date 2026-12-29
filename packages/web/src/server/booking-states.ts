@@ -23,6 +23,7 @@ const change = z.discriminatedUnion("to", [
   saving.extend({ to: z.literal("declined"), note: words(0) }),
   saving.extend({ to: z.literal("cancelled"), reason: words(1) }),
   saving.extend({ to: z.literal("completed") }),
+  saving.extend({ to: z.literal("missed") }),
   // The student says yes to a time the mentor picked. The link is there already.
   saving.extend({ to: z.literal("agreed") }),
 ]);
@@ -35,14 +36,16 @@ export const sideOf = (member: Member, { mentorId, studentId }: { mentorId: stri
 export const pickedBy = ({ mentorId, movedBy }: { mentorId: string; movedBy: string | null }): Side => (movedBy === mentorId ? "mentor" : "student");
 
 /** What a change writes. */
-function written(change: Change, member: Member) {
+function written(change: Change, member: Member, now: Date) {
+  if (change.to === "missed") return { missedAt: now };
+  if (change.to === "completed") return { missedAt: null };
   if (change.to === "confirmed") return { meetingUrl: change.link, mentorNote: change.note };
   if (change.to === "declined") return { mentorNote: change.note };
   return change.to === "cancelled" ? { cancelReason: change.reason, cancelledBy: member.id } : {};
 }
 
 /**
- * Confirms, declines, cancels or completes a session, or agrees to the time it was moved to. Only its mentor and its
+ * Confirms, declines, cancels or completes a session, marks it as missed, or agrees to the time it was moved to. Only its mentor and its
  * student find it. "changed": it isn't as the page showed it any more, or it can't be brought there now.
  */
 export async function changeBooking(member: Member, id: number, input: unknown): Promise<{ ok: true } | { ok: false; why: "gone" | "invalid" | "changed" }> {
@@ -63,13 +66,13 @@ export async function changeBooking(member: Member, id: number, input: unknown):
     if (data.to === "agreed" && !(await hasMentorPage(found.mentorId, tx))) return { ok: false, why: "changed" };
     await tx
       .update(mentorshipBookings)
-      .set({ ...written(data, member), status: data.to === "agreed" ? "confirmed" : data.to, revision: data.revision + 1, lastSave: data.save, updatedAt: now })
+      .set({ ...written(data, member, now), status: data.to === "agreed" || data.to === "missed" ? "confirmed" : data.to, revision: data.revision + 1, lastSave: data.save, updatedAt: now })
       .where(eq(mentorshipBookings.id, id));
     isNew = true;
     return { ok: true };
   });
-  // Both were there when it is completed.
-  if (isNew && data.to !== "completed") tellOther(member, id, data.to === "agreed" ? "confirmed" : data.to);
+  // Nobody has to do anything about one that is over.
+  if (isNew && data.to !== "completed" && data.to !== "missed") tellOther(member, id, data.to === "agreed" ? "confirmed" : data.to);
   return result;
 }
 
@@ -96,6 +99,7 @@ async function listed(which: SQL | undefined, order: SQL[], steps: number) {
       movedBy: mentorshipBookings.movedBy,
       movedFrom: mentorshipBookings.movedFrom,
       moves: mentorshipBookings.moves,
+      missedAt: mentorshipBookings.missedAt,
       mentor: { id: mentor.id, name: mentor.name },
       student: { id: student.id, name: student.name },
       /** Only while everyone can read it: after that its name may say something new. */

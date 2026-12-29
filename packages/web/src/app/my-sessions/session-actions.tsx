@@ -48,7 +48,8 @@ export function SessionActions(props: Props) {
         </ButtonLink>
       )}
       {may("declined") && <Answering {...props} to="declined" />}
-      {may("completed") && <Completing {...props} />}
+      {may("completed") && <Ending {...props} to="completed" />}
+      {may("missed") && <Ending {...props} to="missed" />}
       {/* A mentor declines what waits for them. Both free the time. */}
       {!may("declined") && may("cancelled") && <Answering {...props} to="cancelled" />}
     </>
@@ -173,22 +174,41 @@ function Agreeing({ session, side, when }: Props) {
   );
 }
 
-function Completing({ session, side, when }: Props) {
+const ends = {
+  completed: {
+    label: "Mark as completed",
+    title: (name: string) => `Did the session with ${name} take place?`,
+    then: (name: string) => `${name} then sees it as completed too. This can't be taken back.`,
+    yes: "Yes, it did",
+    said: (name: string) => `The session with ${name} is completed.`,
+  },
+  missed: {
+    label: "Mark as missed",
+    title: (name: string) => `Did ${name} not come?`,
+    then: (name: string) => `${name} then sees it as missed. Who misses ${limits.missedSessions} sessions in ${limits.missedWithinDays} days can't ask for new ones for ${limits.missedPauseDays} days. If it was a mistake, you can still mark it as completed.`,
+    yes: "They didn't come",
+    said: (name: string) => `The session with ${name} is marked as missed.`,
+  },
+};
+
+/** The mentor says how a session ended. */
+function Ending({ session, side, when, to }: Props & { to: keyof typeof ends }) {
+  const { label, title, then, yes, said } = ends[to];
   const { name } = otherOf(session, side);
   const { change } = useSessionChange(session);
   const { say } = useAnswer();
   const [problem, setProblem] = useState<string>();
   return (
     <ConfirmDialog
-      trigger={{ label: "Mark as completed", variant: "outline", size: "sm" }}
-      title={`Did the session with ${name} take place?`}
-      description={`${when}. ${name} then sees it as completed too. This can't be taken back.`}
-      confirmLabel="Yes, it did"
+      trigger={{ label, variant: "outline", size: "sm" }}
+      title={title(name)}
+      description={`${when}. ${then(name)}`}
+      confirmLabel={yes}
       busyLabel="Marking"
       errorMessage={problem}
       onConfirm={async () => {
-        const got = await change({ to: "completed" });
-        if (got.ok) return say({ text: `The session with ${name} is completed.` });
+        const got = await change({ to });
+        if (got.ok) return say({ text: said(name) });
         if (got.why === "changed" || got.why === "gone") return say({ text: changeNo(got.why), bad: true });
         setProblem(changeNo(got.why));
         throw new Error(got.why);

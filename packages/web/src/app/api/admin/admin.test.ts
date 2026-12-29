@@ -6,6 +6,7 @@ import { currentMember } from "../../../server/member";
 import type { Member } from "../../../server/permissions";
 import { PUT as answerOne } from "./mentors/applications/[application]/route";
 import { DELETE as takeRole, PUT as giveRole } from "./mentors/[member]/route";
+import { DELETE as endPause } from "./mentors/[member]/pause/route";
 import { DELETE as showPage, PUT as suspendPage } from "./mentors/[member]/suspended/route";
 import { DELETE as allowAgain, PUT as takeOff } from "./courses/[course]/taken-off/route";
 import { DELETE as show, PUT as hide } from "./topics/[topic]/hidden/route";
@@ -85,6 +86,7 @@ const addresses: Record<string, [Route, number | string, string?]> = {
   "take the role away": [takeRole, "ana"],
   "suspend a mentor's page": [suspendPage, "ana"],
   "show a mentor's page again": [showPage, "dewi"],
+  "let a member ask for sessions again": [endPause, "budi"],
 };
 
 describe.each(Object.entries(addresses))("%s", (name, [route, number, body]) => {
@@ -114,12 +116,13 @@ test("a number that can't be one in the database is gone, also for a member who 
     expect((await call(hide, number))[0], number).toBe(404);
   }
   for (const number of ["0", "-1", "abc", "99999999999", "999"]) expect((await call(answerOne, number, '{"answer":"approved"}'))[0], number).toBe(404);
-  for (const id of ["nobody", "", "a b", "'", "\0", "a".repeat(65)]) for (const route of [giveRole, takeRole, suspendPage, showPage]) expect((await call(route, id))[0], JSON.stringify(id)).toBe(404);
+  for (const id of ["nobody", "", "a b", "'", "\0", "a".repeat(65)]) for (const route of [giveRole, takeRole, suspendPage, showPage, endPause]) expect((await call(route, id))[0], JSON.stringify(id)).toBe(404);
   vi.mocked(currentMember).mockResolvedValue(ana);
   expect(await call(takeOff, "abc")).toEqual([403, "not-allowed"]);
   expect(await call(answerOne, "abc")).toEqual([403, "not-allowed"]);
   expect(await call(giveRole, "nobody")).toEqual([403, "not-allowed"]);
   expect(await call(suspendPage, "nobody")).toEqual([403, "not-allowed"]);
+  expect(await call(endPause, "nobody")).toEqual([403, "not-allowed"]);
 });
 
 test("each refusal has its own answer, and changes nothing", async () => {

@@ -10,13 +10,13 @@ export const otherOf = ({ mentor, student }: Booked, side: Side) => (side === "s
 
 /** What a row says. Its buttons come from the page. */
 export function rowOf(session: Booked, side: Side, zone: string, now: Date): SessionRow {
-  const { id, status, mentor, student, startsAt, endsAt, kind, purpose, link, note, reason, cancelledBy, movedBy, movedFrom, pickedBy, course, shown } = session;
+  const { id, status, mentor, student, startsAt, endsAt, kind, purpose, link, note, reason, cancelledBy, movedBy, movedFrom, pickedBy, missedAt, course, shown } = session;
   const late = isLate(session, now);
   const willBe = status === "confirmed" && endsAt > now;
   const me = side === "student" ? student : mentor;
   return {
     id,
-    state: late ? "not-answered" : status,
+    state: late ? "not-answered" : status === "confirmed" && missedAt ? "missed" : status,
     // A student has no page.
     person: { name: otherOf(session, side).name, href: side === "student" && shown ? mentorPath(mentor.id) : undefined },
     ...sessionTime(+startsAt, +endsAt, zone),
@@ -27,6 +27,7 @@ export function rowOf(session: Booked, side: Side, zone: string, now: Date): Ses
       ...(course ? [{ label: "About the course", text: course }] : []),
       ...(note ? [{ label: side === "mentor" ? "Your note" : `Note from ${mentor.name}`, text: note }] : []),
       ...(reason ? [{ label: cancelledBy === me.id ? "Why you cancelled" : `Why ${otherOf(session, side).name} cancelled`, text: reason }] : []),
+      ...(side === "student" && status === "confirmed" && missedAt ? [{ label: `${mentor.name} marked it as missed`, text: "If you were there, tell them. They can still change it." }] : []),
       // Not why: that is between the mentor and the admins.
       ...(side === "student" && status === "pending" && !late && !shown ? [{ label: "No answer yet", text: `${mentor.name} can't confirm sessions now. You can cancel this one and ask another mentor.` }] : []),
     ],

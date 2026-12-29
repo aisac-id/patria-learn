@@ -35,7 +35,7 @@ The features and their order are in [progress.md](progress.md).
 
 - Roles: student, mentor and admin, and a way to ask to become a mentor.
 - A page for each mentor, and a list of mentors to filter by topic. A new mentor sees what is left to do before a student can book them.
-- Sessions of one mentor and one student: the mentor's availability and the most sessions they take in a day and in a week, what they offer, such as a code review of 30 minutes, booking a slot, confirming, moving it to another time, cancelling, a file for the calendar, and mail when the server has a mail server, with a reminder a day and an hour before.
+- Sessions of one mentor and one student: the mentor's availability and the most sessions they take in a day and in a week, what they offer, such as a code review of 30 minutes, booking a slot, confirming, moving it to another time, cancelling, a file for the calendar, and mail when the server has a mail server, with a reminder a day and an hour before. A mentor can say that a student didn't come, and who misses sessions again and again has to wait a few days before asking for another.
 - On a course's page: what a reader will learn.
 - For students: saved courses, the lessons they finished, and notes only they can read.
 - For a new member: a few questions at the first sign-in, which they can skip: their time zone, whether they want to learn or to teach, and topics to learn about.
@@ -82,7 +82,7 @@ Use these words on screen, in code and in docs. Don't use the ones on the right.
 | Admin | A member who looks after the site | Moderator, owner |
 | Mentorship | Everything around sessions: mentors' pages, availability and booking | Coaching, consulting |
 | Session | One talk between a mentor and a student, at a set time. In the code `sessions` are sign-ins, so there a session is a booking | Meeting, call, appointment |
-| Booking | A student's request for a session, and what becomes of it: pending, confirmed, declined, cancelled or completed. "Not answered" when its time came before an answer | Reservation, order |
+| Booking | A student's request for a session, and what becomes of it: pending, confirmed, declined, cancelled or completed. "Not answered" when its time came before an answer, and "missed" when the student didn't come | Reservation, order |
 | Purpose | What a student wants to talk about in a session | Agenda, topic |
 | Session type | One of the things a mentor offers, with its length: "Code review, 30 minutes". On the site: "What I offer" | Service, product, package |
 | Availability | The hours a mentor gives each week, and the days that differ | Schedule, calendar |

@@ -2,7 +2,7 @@ import { eq, isNull } from "drizzle-orm";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
-import { adminCourses, allTopics, waitingApplications } from "../server/admin";
+import { adminCourses, allTopics, pausedMembers, waitingApplications } from "../server/admin";
 import { listPublished, notesOf, savedBy } from "../server/courses";
 import { useTestDatabase } from "../server/db/for-tests";
 import { accounts, lessons, memberInterests, members, savedCourses } from "../server/db/schema";
@@ -33,9 +33,9 @@ test("the made-up members can sign in with the practice server", async () => {
   expect((await database.select().from(members)).every((member) => member.email.endsWith("@example.com"))).toBe(true);
 });
 
-test("whoever wrote a course is a mentor. Wulan and the admin are students", async () => {
+test("whoever wrote a course is a mentor. Wulan, Nanda and the admin are students", async () => {
   const all = await database.select().from(members);
-  expect(all.filter((member) => member.role === "student").map((member) => member.name).sort()).toEqual(["Admin Sari", "Wulan"]);
+  expect(all.filter((member) => member.role === "student").map((member) => member.name).sort()).toEqual(["Admin Sari", "Nanda", "Wulan"]);
   expect(all.filter((member) => member.role === "mentor").length).toBeGreaterThan(10);
 });
 
@@ -70,6 +70,10 @@ test("Wulan asked for a session with Rina, about a course of hers, has one with 
   // Each is on a day and at an hour that its mentor gives.
   const said = (zone: string, moment: Date) => `${new Date(dateAt(zone, +moment)).getUTCDay()} ${clockAt(zone, +moment)}`;
   expect([said("Asia/Jakarta", withRina!.sessions[0]!.startsAt), said("Asia/Makassar", withSekar!.sessions[0]!.startsAt)]).toEqual(["1 19:00", "2 08:00"]);
+});
+
+test("Nanda missed two sessions, so they can't ask for one now, and an admin sees that", async () => {
+  expect(await pausedMembers(sari)).toEqual([{ id: "sample-nanda", name: "Nanda", missed: 2, until: expect.any(Date) }]);
 });
 
 test("Wulan saved two courses that can be read, and one that can't", async () => {

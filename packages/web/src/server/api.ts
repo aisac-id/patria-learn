@@ -23,6 +23,7 @@ const statuses: Record<Reason, number> = {
   "nothing-to-read": 409,
   "taken-off": 409,
   "too-many": 409,
+  paused: 409,
   pending: 409,
   closed: 409,
   "slot-taken": 409,

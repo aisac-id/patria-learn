@@ -11,7 +11,7 @@ import { Row } from "@patria/platform-kit/parts/row";
 import { Textarea } from "@patria/platform-kit/parts/textarea";
 import { useState } from "react";
 import { limits } from "@/limits";
-import { answerRefused, pageRefused, roleRefused } from "../words";
+import { answerRefused, pageRefused, pauseRefused, roleRefused } from "../words";
 import { useChange } from "@/use-change";
 
 const answers = {
@@ -111,6 +111,21 @@ export function PageButton({ id, name, page }: { id: string; name: string; page:
         throw new Error(got.why);
       }}
     />
+  );
+}
+
+/** Lets a member ask for sessions again who missed too many. */
+export function PauseButton({ id, name }: { id: string; name: string }) {
+  const { send, busy } = useChange();
+  const { say } = useAnswer();
+  async function end() {
+    const got = await send("DELETE", `/api/admin/mentors/${id}/pause`);
+    say(got.ok ? { text: `${name} can ask for sessions again.` } : { text: `${name} still can't ask for sessions. ${pauseRefused(got.why)}`, bad: true });
+  }
+  return (
+    <Button size="sm" loading={busy} busyLabel="Changing" onClick={() => void end()}>
+      Let them ask again
+    </Button>
   );
 }
 

@@ -291,8 +291,8 @@ describe("SessionRows", () => {
 });
 
 test("every state of a session has a word of its own", () => {
-  const states = ["pending", "confirmed", "declined", "cancelled", "completed", "not-answered"] as const;
-  expect(states.map((state) => text(html(h(SessionState, { state }))))).toEqual(["Pending", "Confirmed", "Declined", "Cancelled", "Completed", "Not answered"]);
+  const states = ["pending", "confirmed", "declined", "cancelled", "completed", "missed", "not-answered"] as const;
+  expect(states.map((state) => text(html(h(SessionState, { state }))))).toEqual(["Pending", "Confirmed", "Declined", "Cancelled", "Completed", "Missed", "Not answered"]);
 });
 
 /* Sizes and direction need a browser. These only notice when a rule is taken away. */

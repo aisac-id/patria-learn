@@ -1,6 +1,6 @@
 import { StateMark } from "#lib/state-mark";
 
-export type SessionStateKind = "pending" | "confirmed" | "declined" | "cancelled" | "completed" | "not-answered";
+export type SessionStateKind = "pending" | "confirmed" | "declined" | "cancelled" | "completed" | "missed" | "not-answered";
 
 const words: Record<SessionStateKind, string> = {
   pending: "Pending",
@@ -8,6 +8,7 @@ const words: Record<SessionStateKind, string> = {
   declined: "Declined",
   cancelled: "Cancelled",
   completed: "Completed",
+  missed: "Missed",
   "not-answered": "Not answered",
 };
 const marks: Record<SessionStateKind, string> = {
@@ -16,6 +17,7 @@ const marks: Record<SessionStateKind, string> = {
   declined: "bg-destructive",
   cancelled: "bg-destructive",
   completed: "bg-primary",
+  missed: "bg-input",
   "not-answered": "bg-input",
 };
 

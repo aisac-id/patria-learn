@@ -24,8 +24,8 @@ import type { Offered } from "@/server/session-types";
 import { zoneName } from "@/time-zone";
 import { findUnsaved, forgetUnsaved, keepUnsaved } from "@/unsaved";
 import { useZone } from "@/use-zone";
-import { daysOf, sessionTime } from "./times";
-import { bookingNo, missing, noType, tooMany, waitingFor, type Why } from "./words";
+import { daysOf, momentSaid, sessionTime } from "./times";
+import { bookingNo, missing, noType, paused, tooMany, waitingFor, type Why } from "./words";
 
 export type BookSessionProps = {
   mentor: { id: string; name: string; open: boolean; timeZone: string; sessionMinutes: number; /** What they offer. Without any, a session has their usual length. */ types: Offered[] };
@@ -44,7 +44,7 @@ const noCourse = "none";
 /** What a member asked this mentor for before, and asking for another session. The times are those of whoever looks. */
 export function BookSession({ mentor, starts, member }: BookSessionProps) {
   const zone = useZone(mentor.timeZone);
-  const { sessions = [], full = false } = member ?? {};
+  const { sessions = [], full = false, pausedUntil } = member ?? {};
   return (
     <>
       {sessions.length > 0 && (
@@ -76,11 +76,13 @@ export function BookSession({ mentor, starts, member }: BookSessionProps) {
       )}
       {mentor.open && (
         <Section id={sectionId} title="Book a session" description={`${mentor.types.length ? "In a call" : `${mentor.sessionMinutes} minutes in a call`}. The time is held for you until ${mentor.name} confirms or declines.`}>
-          {full ? (
+          {full || pausedUntil ? (
             <Text>
-              {tooMany} <TextLink href="/my-sessions">My sessions</TextLink> has them all.
+              {pausedUntil ? paused(momentSaid(+pausedUntil, zone)) : tooMany} <TextLink href="/my-sessions">My sessions</TextLink> has them all.
             </Text>
-          ) : <Asks key={member?.id} mentor={mentor} starts={starts} member={member} zone={zone} />}
+          ) : (
+            <Asks key={member?.id} mentor={mentor} starts={starts} member={member} zone={zone} />
+          )}
         </Section>
       )}
     </>
@@ -226,4 +228,4 @@ function Asks({ mentor, starts, member, zone }: BookSessionProps & { zone: strin
 }
 
 /** After these the page shows something that isn't so any more. */
-const outdated: Why[] = ["slot-taken", "type-gone", "closed", "too-many", "own-session"];
+const outdated: Why[] = ["slot-taken", "type-gone", "closed", "too-many", "paused", "own-session"];

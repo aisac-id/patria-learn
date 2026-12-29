@@ -38,6 +38,8 @@ export const members = pgTable(
     timeZone: text("time_zone"),
     /** When a mentor put the list of first steps away. Here and not with their page, because they may never make one. */
     setupHiddenAt: timestamp("setup_hidden_at", { withTimezone: true }),
+    /** When an admin let them ask for sessions again. What they missed until then doesn't count any more. */
+    missedForgivenAt: timestamp("no_shows_forgiven_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -401,6 +403,8 @@ export const mentorshipBookings = pgTable(
     /** When its two people were reminded, a day and an hour before. Empty again when it moves. */
     remindedDayAt: timestamp("reminder_24h_sent_at", { withTimezone: true }),
     remindedHourAt: timestamp("reminder_1h_sent_at", { withTimezone: true }),
+    /** When the mentor said that the student didn't come. The session stays "confirmed", so that a version from before this knows its state. */
+    missedAt: timestamp("no_show_at", { withTimezone: true }),
     ...saved,
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

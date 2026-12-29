@@ -13,14 +13,16 @@ import { isPublished } from "./courses";
 import { db } from "./db";
 import { courses, members, mentorProfiles, mentorSessionTypes, mentorshipBookings } from "./db/schema";
 import { isShown } from "./mentors";
+import { pausedUntil } from "./missed";
 import { NotAllowed, type Member } from "./permissions";
 import { lengthOf } from "./session-types";
 
 /**
  * Why nothing was booked. `gone`: there is no such mentor, for this member. `slot-taken`: the mentor can't then, and we
  * never say why. `type-gone`: they don't offer that any more. `own-session`: the student has another session at that time.
+ * `paused`: they missed too many lately.
  */
-export type BookingRefusal = "invalid" | "self-booking" | "gone" | "closed" | "slot-taken" | "type-gone" | "own-session" | "too-many";
+export type BookingRefusal = "invalid" | "self-booking" | "gone" | "closed" | "slot-taken" | "type-gone" | "own-session" | "too-many" | "paused";
 
 export const moment = z.iso.datetime({ offset: true }).transform((text) => new Date(text));
 const request = z.object({
@@ -63,6 +65,7 @@ export async function createBooking(student: Member, input: unknown): Promise<{ 
         const same = other.mentorId === mentorId && +other.startsAt === +startsAt && +other.endsAt === +endsAt && other.purpose === purpose && other.courseId === courseId && other.typeId === typeId;
         return same ? { ok: true, id: other.id } : { ok: false, why: "own-session" };
       }
+      if (await pausedUntil(tx, student.id, now)) return { ok: false, why: "paused" };
       if ((await ahead(tx, student, now)) >= limits.bookingsAhead) return { ok: false, why: "too-many" };
 
       // Then what belongs to the mentor. Whoever comes second waits here, and then finds the time taken.
@@ -103,7 +106,7 @@ async function ahead(from: Pick<ReturnType<typeof db>, "select">, student: Membe
 
 /**
  * What a member needs to ask this mentor for a session: what the mentor wants them to know, the courses it can be about,
- * the sessions they already have together, and whether they have room for another. Undefined without a page.
+ * the sessions they already have together, and whether they can ask for another. Undefined without a page.
  */
 export async function askingFor(student: Member, mentorId: string, now = new Date()) {
   const [mentor] = await db()
@@ -112,7 +115,7 @@ export async function askingFor(student: Member, mentorId: string, now = new Dat
     .innerJoin(members, eq(members.id, mentorProfiles.memberId))
     .where(and(isShown, eq(mentorProfiles.memberId, mentorId)));
   if (!mentor) return undefined;
-  const [about, sessions, total] = await Promise.all([
+  const [about, sessions, total, paused] = await Promise.all([
     db().select({ id: courses.id, title: courses.title }).from(courses).where(and(isPublished, eq(courses.authorId, mentorId))).orderBy(asc(courses.title), asc(courses.id)),
     db()
       .select({ id: mentorshipBookings.id, startsAt: mentorshipBookings.startsAt, endsAt: mentorshipBookings.endsAt, purpose: mentorshipBookings.purpose, kind: mentorSessionTypes.title, status: mentorshipBookings.status, link: mentorshipBookings.meetingUrl, movedBy: mentorshipBookings.movedBy })
@@ -121,6 +124,7 @@ export async function askingFor(student: Member, mentorId: string, now = new Dat
       .where(and(eq(mentorshipBookings.studentId, student.id), eq(mentorshipBookings.mentorId, mentorId), holdsTime(now), gt(mentorshipBookings.endsAt, now)))
       .orderBy(asc(mentorshipBookings.startsAt)),
     ahead(db(), student, now),
+    pausedUntil(db(), student.id, now),
   ]);
   return {
     note: mentor.note,
@@ -128,6 +132,8 @@ export async function askingFor(student: Member, mentorId: string, now = new Dat
     // The link is only for a session that will take place.
     sessions: sessions.map(({ status, link, movedBy, ...session }) => ({ ...session, confirmed: status === "confirmed", /** The mentor moved it, and the student says yes or no. */ asksYou: status === "pending" && movedBy === mentorId, link: status === "confirmed" ? link : "" })),
     full: total >= limits.bookingsAhead,
+    /** Until when they can't ask for a session, because they missed too many. */
+    pausedUntil: paused,
   };
 }
 export type Asking = NonNullable<Awaited<ReturnType<typeof askingFor>>>;

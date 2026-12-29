@@ -1108,6 +1108,7 @@ export const previews: Record<string, ComponentType> = {
       <SessionState state="declined" />
       <SessionState state="cancelled" />
       <SessionState state="completed" />
+      <SessionState state="missed" />
       <SessionState state="not-answered" />
     </Row>
   ),
