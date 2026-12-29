@@ -477,6 +477,9 @@ INSERT INTO mentorship_bookings (mentor_id, student_id, course_id, session_type_
   ) AS asked (name, course, starts_at, length, purpose, status, link, revision)
   JOIN members AS mentor ON mentor.name = asked.name AND mentor.id IN (SELECT member_id FROM mentor_profiles)
   JOIN members AS student ON student.name = 'Wulan' AND student.id LIKE 'sample-%';
+-- The one that waits is about a lesson.
+UPDATE mentorship_bookings SET lesson_id = (SELECT lessons.id FROM lessons JOIN chapters ON chapters.id = lessons.chapter_id WHERE chapters.course_id = mentorship_bookings.course_id AND NOT lessons.empty ORDER BY chapters.position, lessons.position LIMIT 1 OFFSET 1)
+  WHERE course_id IS NOT NULL AND student_id LIKE 'sample-%';
 -- The confirmed one was a day earlier, until its mentor moved it.
 UPDATE mentorship_bookings SET moved_by = mentor_id, moved_from = starts_at - interval '1 day', moves = 1 WHERE status = 'confirmed' AND student_id LIKE 'sample-%';
 INSERT INTO mentorship_bookings (mentor_id, student_id, starts_at, ends_at, purpose, status, meeting_url, mentor_note, cancel_reason, cancelled_by, revision)

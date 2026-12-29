@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { catalogFront, cleanSearch, countPublished, coursesPerPage, coursesPerShelf, levels, listPublished, moreCourses, moreCoursesShown, publishedAuthor, publishedCourse, publishedLesson } from "./courses";
+import { catalogFront, cleanSearch, countPublished, coursesPerPage, coursesPerShelf, lessonBy, levels, listPublished, moreCourses, moreCoursesShown, publishedAuthor, publishedCourse, publishedLesson } from "./courses";
 import { useTestDatabase } from "./db/for-tests";
 import { chapters, courses, lessons, members, topics } from "./db/schema";
 
@@ -47,6 +47,21 @@ const addMany = (amount: number, course: Partial<typeof courses.$inferInsert> = 
 const titles = async (asked: Parameters<typeof listPublished>[0]) => (await listPublished(asked)).courses.map((course) => course.title);
 /** Searches the way a page does. */
 const find = (words: string) => titles({ search: cleanSearch(words) });
+
+test("a lesson that an address names comes out only for its own author and course, and while readers see it", async () => {
+  await db.insert(members).values(["ana", "budi"].map((id) => ({ id, name: id, email: `${id}@example.com` })));
+  const { id, lessonIds } = await add({ authorId: "ana", chapters: [["One", "Areas", "Gaps"]] });
+  const other = await add({ authorId: "ana", chapters: [["One", "Merging"]] });
+  const [areas] = lessonIds;
+  expect(await lessonBy("ana", id, areas)).toEqual({ id: areas, title: "Areas", course: { id, title: "Intro to Git" } });
+  for (const [author, course, lesson] of [["budi", id, areas], ["ana", other.id, areas], ["ana", id, 999], ["ana", undefined, areas], ["ana", id, undefined]] as const) expect(await lessonBy(author, course, lesson)).toBeUndefined();
+  await db.update(lessons).set({ empty: true }).where(eq(lessons.id, areas!));
+  expect(await lessonBy("ana", id, areas)).toBeUndefined();
+  for (const status of ["draft", "unpublished"] as const) {
+    await db.update(courses).set({ status });
+    expect(await lessonBy("ana", id, lessonIds[1])).toBeUndefined();
+  }
+});
 
 for (const status of ["draft", "unpublished"] as const) {
   test(`a course that is ${status} never comes out`, async () => {

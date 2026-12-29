@@ -12,11 +12,11 @@ import { StateMessage } from "@patria/platform-kit/parts/state-message";
 import { TextLink } from "@patria/platform-kit/parts/text-link";
 import type { Metadata } from "next";
 import { unstable_rethrow } from "next/navigation";
-import { catalogPath, coursePath, mentorPath, mentorsPath } from "@/address";
+import { catalogPath, coursePath, idFrom, mentorPath, mentorsPath } from "@/address";
 import { ago } from "@/ago";
 import { mentorStarts } from "@/server/availability";
 import { askingFor } from "@/server/bookings";
-import { listPublished } from "@/server/courses";
+import { lessonBy, listPublished } from "@/server/courses";
 import { pageTags } from "@/server/link-tags";
 import { currentMember } from "@/server/member";
 import { publicMentor } from "@/server/mentors";
@@ -33,7 +33,7 @@ import { BookSession } from "./book-session";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ mentor: string }>; searchParams: Promise<{ reviews?: string | string[] }> };
+type Props = { params: Promise<{ mentor: string }>; searchParams: Promise<Partial<Record<"reviews" | "course" | "lesson", string | string[]>>> };
 
 /** The mentor at this address. Suspended, without the role, without a page or nobody at all: each is the same 404. */
 const mentorAt = async ({ params }: Pick<Props, "params">) => found(await publicMentor((await params).mentor));
@@ -58,14 +58,18 @@ export default async function MentorPage(props: Props) {
   const mentor = await mentorAt(props);
   const member = await reader();
   const own = member?.id === mentor.id;
+  const asked = await props.searchParams;
+  const first = (value: string | string[] | undefined) => [value].flat()[0];
   const types = own || !mentor.open ? [] : await offeredBy(mentor.id);
   const lengths = types.length ? types.map(({ minutes }) => minutes) : [mentor.sessionMinutes];
-  const [{ courses, total }, listed, starts, asking, said] = await Promise.all([
+  const [{ courses, total }, listed, starts, asking, said, about] = await Promise.all([
     listPublished({ author: mentor.id }),
     listTopics(),
     own ? {} : mentorStarts(mentor.id, lengths),
     member && !own ? askingFor(member, mentor.id) : undefined,
-    reviewsOf(mentor.id, Number([(await props.searchParams).reviews].flat()[0])),
+    reviewsOf(mentor.id, Number(first(asked.reviews))),
+    // Whoever comes from a lesson wants to talk about that.
+    lessonBy(mentor.id, idFrom(first(asked.course)), idFrom(first(asked.lesson))),
   ]);
   return (
     <Page name="mentor" width="full" gap="sm">
@@ -98,7 +102,7 @@ export default async function MentorPage(props: Props) {
       >
         <Stack gap="xl">
           {/* What to write or bring is for members, as what to know before they ask is. */}
-          {!own && <BookSession mentor={{ ...mentor, types: member ? types : types.map((type) => ({ ...type, intake: "" })) }} starts={starts} member={member && asking && { id: member.id, ...asking }} />}
+          {!own && <BookSession mentor={{ ...mentor, types: member ? types : types.map((type) => ({ ...type, intake: "" })) }} starts={starts} about={about} member={member && asking && { id: member.id, ...asking }} />}
           {said.total > 0 && (
             <Section id="reviews" title="What students say">
               <ReviewRows label="What students say" rows={said.reviews.map(({ id, name, tags, comment, at }) => ({ id, name, tags, text: comment, when: ago(at) }))} />

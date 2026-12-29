@@ -6,7 +6,7 @@ import { limits } from "../limits";
 import { mentorSlots } from "./availability";
 import { askingFor, createBooking, sessionForCalendar } from "./bookings";
 import { askedInside, useTestDatabase } from "./db/for-tests";
-import { courses, members, mentorAvailability, mentorProfiles, mentorshipBookings, topics } from "./db/schema";
+import { chapters, courses, lessons, members, mentorAvailability, mentorProfiles, mentorshipBookings, topics } from "./db/schema";
 import { currentMember } from "./member";
 import { NotAllowed, type Member } from "./permissions";
 
@@ -26,6 +26,8 @@ const no = (why: string) => ({ ok: false, why });
 
 let db: Awaited<ReturnType<typeof useTestDatabase>>;
 let published: number;
+/** Lessons: of that course, one of it without words yet, of the draft, and of Budi's course. */
+let lesson: { shown: number; empty: number; draft: number; budis: number };
 let draft: number;
 beforeAll(async () => {
   db = await useTestDatabase();
@@ -52,6 +54,13 @@ beforeEach(async () => {
       ])
       .returning({ id: courses.id })
   ).map(({ id }) => id) as [number, number];
+  const parts = await db.insert(chapters).values([published, draft, published + 2].map((courseId) => ({ courseId, title: "One", position: 0 }))).returning();
+  const body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Read me" }] }] };
+  const [shown, empty, ofDraft, ofBudi] = await db
+    .insert(lessons)
+    .values([{ chapterId: parts[0]!.id, body }, { chapterId: parts[0]!.id, body: { type: "doc", content: [] }, empty: true }, { chapterId: parts[1]!.id, body }, { chapterId: parts[2]!.id, body }].map((one, position) => ({ title: "Flexbox", position, ...one })))
+    .returning();
+  lesson = { shown: shown!.id, empty: empty!.id, draft: ofDraft!.id, budis: ofBudi!.id };
 });
 const all = () => db.select().from(mentorshipBookings).orderBy(mentorshipBookings.id);
 const free = async (id = "ana") => (await mentorSlots(id))?.map(({ startsAt }) => startsAt.toISOString().slice(8, 16));
@@ -143,6 +152,27 @@ describe("asking", () => {
   test("the course has to be a published one of this mentor", async () => {
     for (const course of [draft, published + 2, 999]) expect(await createBooking(wulan, asks(at("12:00"), { course }))).toEqual(no("invalid"));
     expect(await all()).toEqual([]);
+  });
+});
+
+describe("about a lesson", () => {
+  test("it is stored with its course, and the same request without it is another one", async () => {
+    const first = asks(at("12:00"), { course: published, lesson: lesson.shown });
+    expect([await createBooking(wulan, first), await createBooking(wulan, first)]).toEqual([1, 1].map((id) => ({ ok: true, id })));
+    expect(await all()).toEqual([expect.objectContaining({ courseId: published, lessonId: lesson.shown })]);
+    expect(await createBooking(wulan, { ...first, lesson: null })).toEqual(no("own-session"));
+  });
+
+  test("it has to be one that readers see, in the course that is named, by this mentor", async () => {
+    for (const asked of [{ course: null }, { course: published, lesson: lesson.empty }, { course: published, lesson: lesson.budis }, { course: published, lesson: 999 }, { course: published, lesson: 0 }, { course: draft, lesson: lesson.draft }, { course: published + 2, lesson: lesson.budis }, { course: published + 2 }])
+      expect(await createBooking(wulan, asks(at("12:00"), { lesson: lesson.shown, ...asked })), JSON.stringify(asked)).toEqual(no("invalid"));
+    expect(await all()).toEqual([]);
+  });
+
+  test("the booking stays when the lesson is deleted", async () => {
+    await createBooking(wulan, asks(at("12:00"), { course: published, lesson: lesson.shown }));
+    await db.delete(lessons).where(eq(lessons.id, lesson.shown));
+    expect(await all()).toEqual([expect.objectContaining({ courseId: published, lessonId: null })]);
   });
 });
 

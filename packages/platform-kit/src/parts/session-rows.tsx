@@ -20,7 +20,7 @@ export type SessionRow = {
   /** What the student wants to talk about. */
   purpose?: string;
   /** What else was written, and by whom: "Note from Rina", "Why it was cancelled". */
-  notes?: { label: string; text: string }[];
+  notes?: { label: string; text: string; href?: string }[];
   /** The address of the call, only for who may see it. */
   callHref?: string;
   /** The file for a calendar. */
@@ -79,7 +79,15 @@ export function SessionRows({ label, zone, rows, headingLevel = 3 }: SessionRows
                 {notes.map((note) => (
                   <div key={note.label} className="min-w-0 text-muted-foreground">
                     <p className="text-meta font-semibold">{note.label}</p>
-                    <p className="whitespace-pre-line wrap-anywhere">{note.text}</p>
+                    {note.href ? (
+                      <p className="wrap-anywhere">
+                        <Link href={note.href} className="rounded-sm underline underline-offset-[3px] hover:text-foreground">
+                          <bdi>{note.text}</bdi>
+                        </Link>
+                      </p>
+                    ) : (
+                      <p className="whitespace-pre-line wrap-anywhere">{note.text}</p>
+                    )}
                   </div>
                 ))}
                 {(callHref || calendarHref) && (

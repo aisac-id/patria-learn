@@ -2,7 +2,7 @@
  * What becomes of a session after someone asked for it, and the lists of its two people. For everyone else, an admin
  * too, it doesn't exist. The states and who may bring a session there: docs/decisions/019-mentorship-booking.md
  */
-import { aliasedTable, and, asc, desc, eq, gt, isNull, ne, not, or, sql, type SQL } from "drizzle-orm";
+import { aliasedTable, and, asc, desc, eq, gt, isNotNull, isNull, ne, not, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { canBecome, onlyFor, type Side } from "../booking-state";
 import { limits } from "../limits";
@@ -10,9 +10,9 @@ import { cleanText } from "../text";
 import { webAddress } from "../web-address";
 import { holdsTime } from "./availability";
 import { tellOther } from "./booking-mail";
-import { isPublished } from "./courses";
+import { hasWords, isPublished } from "./courses";
 import { db } from "./db";
-import { courses, members, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, type bookingStates } from "./db/schema";
+import { courses, lessons, members, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, type bookingStates } from "./db/schema";
 import { hasMentorPage, isShown } from "./mentors";
 import { isMentor, NotAllowed, type Member } from "./permissions";
 import { saving } from "./writing";
@@ -115,7 +115,8 @@ async function listed(which: SQL | undefined, order: SQL[], steps: number) {
       mentor: { id: mentor.id, name: mentor.name },
       student: { id: student.id, name: student.name },
       /** Only while everyone can read it: after that its name may say something new. */
-      course: courses.title,
+      course: { id: courses.id, title: courses.title },
+      lesson: { id: lessons.id, title: lessons.title },
       /** Whether the mentor has a page that everyone sees. Without one they can't confirm. */
       shown: sql<boolean>`exists (select from ${mentorProfiles} join ${members} on ${members.id} = ${mentorProfiles.memberId} where ${mentorProfiles.memberId} = ${mentorshipBookings.mentorId} and ${isShown})`,
     })
@@ -125,6 +126,7 @@ async function listed(which: SQL | undefined, order: SQL[], steps: number) {
     .leftJoin(mentorshipReviews, eq(mentorshipReviews.bookingId, mentorshipBookings.id))
     .leftJoin(mentorSessionTypes, eq(mentorSessionTypes.id, mentorshipBookings.typeId))
     .leftJoin(courses, and(eq(courses.id, mentorshipBookings.courseId), isPublished))
+    .leftJoin(lessons, and(eq(lessons.id, mentorshipBookings.lessonId), hasWords, isNotNull(courses.id)))
     .where(which)
     .orderBy(...order, asc(mentorshipBookings.id))
     .limit(shown * sessionsPerStep);

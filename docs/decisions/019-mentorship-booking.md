@@ -55,6 +55,10 @@ Once a session has started, its mentor can write down what the two talked about 
 - It is plain text, at most 5,000 letters, and part of the booking: the same two people, the same revision, gone with it. From a page that shows an older state nothing is saved, and what was typed stays in the tab.
 - A session that the student missed has none. Its state stays as it is when notes are written.
 
+## From a lesson to a session about it
+
+Whoever is stuck on a lesson shouldn't have to explain which one. Under each lesson of a mentor who is open, a quiet line leads to their page with `?course=&lesson=`, and the request then is about that lesson. Both people see its name, with a link. The server checks again that readers see the lesson, and that this mentor wrote it. When it is deleted the booking stays, and says nothing about it any more.
+
 ## What students say about a session
 
 Mentors get nothing for their time but thanks, and a new student wants to know what a mentor is like. So the student of a completed session can write one review of it, for everyone, on the mentor's page.
@@ -123,7 +127,7 @@ When it is lifted again, the page is back as it was.
 | What a mentor offers | Everyone, what students can pick. Members, what to write or bring for it. Only the mentor, the rest | The mentor deletes it, or their account is deleted |
 | What a student said about a session | Everyone, on the mentor's page. While an admin hides it, only the two and the admins | One of the two accounts is deleted |
 | Availability | Everyone sees the free times. Only the mentor sees the hours behind them | The mentor changes it, or their account is deleted |
-| A booking: who, when, purpose, course, state, link, note, reason and notes of the call, who moved it from when, and whether the student missed it | Its student and its mentor. Not admins | One of the two accounts is deleted |
+| A booking: who, when, purpose, course, lesson, state, link, note, reason and notes of the call, who moved it from when, and whether the student missed it | Its student and its mentor. Not admins | One of the two accounts is deleted |
 | That a member can't ask for sessions now, and how many they missed | That member and the admins | It ends after 7 days |
 | The email address | Nobody. The site itself writes to it when mail is set up | The account is deleted |
 

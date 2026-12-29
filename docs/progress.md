@@ -224,3 +224,5 @@ What came up after M8 to M10 were planned. Issues 41 to 45 and 47 ask for more. 
   - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
 - [ ] **E9** Reviews of sessions on a mentor's page, and how many they completed (issue 39)
   - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
+- [ ] **E10** From a lesson to a session about it with its author (part of issue 41)
+  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.

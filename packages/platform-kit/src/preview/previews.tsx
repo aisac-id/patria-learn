@@ -34,6 +34,7 @@ import { SaveState } from "#parts/save-state";
 import type { CoverKind } from "#lib/covers";
 import { Dialog } from "#parts/dialog";
 import { ApplicationRows } from "#parts/application-rows";
+import { AskMentor } from "#parts/ask-mentor";
 import { ReviewRows } from "#parts/review-rows";
 import { ApplicationText } from "#parts/application-text";
 import { MyCourseRows } from "#parts/my-course-rows";
@@ -690,6 +691,14 @@ export const previews: Record<string, ComponentType> = {
       />
     );
   },
+
+  "ask-mentor": () => (
+    <Stack>
+      <AskMentor name="Rina Putri" href={HERE} />
+      <AskMentor name="محمد الأمين" href={HERE} />
+      <AskMentor name={LONG} href={HERE} />
+    </Stack>
+  ),
 
   "review-rows": () => {
     const named = useNamed();

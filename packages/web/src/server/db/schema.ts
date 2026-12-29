@@ -383,6 +383,8 @@ export const mentorshipBookings = pgTable(
     studentId: text("student_id").notNull().references(() => members.id, { onDelete: "cascade" }),
     /** The course it is about, if they said so. */
     courseId: integer("course_id").references(() => courses.id, { onDelete: "set null" }),
+    /** The lesson of that course it is about, if they came from one. */
+    lessonId: integer("lesson_id").references(() => lessons.id, { onDelete: "set null" }),
     /** Which of the things their mentor offers it is. Empty for a session of the mentor's usual length. */
     typeId: integer("session_type_id").references(() => mentorSessionTypes.id, { onDelete: "set null" }),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
@@ -415,6 +417,7 @@ export const mentorshipBookings = pgTable(
     index("mentorship_bookings_mentor").on(table.mentorId, table.startsAt),
     index("mentorship_bookings_student").on(table.studentId, table.startsAt),
     index("mentorship_bookings_course").on(table.courseId),
+    index("mentorship_bookings_lesson").on(table.lessonId),
     index("mentorship_bookings_type").on(table.typeId),
     index("mentorship_bookings_cancelled_by").on(table.cancelledBy),
     index("mentorship_bookings_moved_by").on(table.movedBy),

@@ -183,6 +183,13 @@
       "when": 1798528750165,
       "tag": "0025_session_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798529041528,
+      "tag": "0026_lesson_of_booking",
+      "breakpoints": true
     }
   ]
 }

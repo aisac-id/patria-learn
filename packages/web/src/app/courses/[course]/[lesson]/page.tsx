@@ -1,3 +1,4 @@
+import { AskMentor } from "@patria/platform-kit/parts/ask-mentor";
 import { Breadcrumb } from "@patria/platform-kit/parts/breadcrumb";
 import { LessonAside } from "@patria/platform-kit/parts/lesson-aside";
 import { LessonHeader } from "@patria/platform-kit/parts/lesson-header";
@@ -8,10 +9,11 @@ import { SidebarLayout } from "@patria/platform-kit/parts/sidebar-layout";
 import { Stack } from "@patria/platform-kit/parts/stack";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { catalogPath, coursePath, idFrom, lessonPath } from "@/address";
+import { askAboutPath, catalogPath, coursePath, idFrom, lessonPath } from "@/address";
 import { LessonBlocks, lessonParts } from "@/lesson-blocks";
 import { moreCourses, publishedLesson } from "@/server/courses";
 import { pageTags } from "@/server/link-tags";
+import { publicMentor } from "@/server/mentors";
 import { siteName } from "@/site";
 import { coverKind } from "../../../cover";
 import { More } from "../../more";
@@ -48,7 +50,7 @@ const outline = "lesson-outline";
 
 export default async function LessonPage(props: Props) {
   const { course, lesson, previous, next } = await lessonAt(props);
-  const [further, reader] = await Promise.all([next ? undefined : moreCourses(course.id), readerOf(course.id, lesson.id)]);
+  const [further, reader, author] = await Promise.all([next ? undefined : moreCourses(course.id), readerOf(course.id, lesson.id), course.authorId ? publicMentor(course.authorId) : undefined]);
   const link = (to: typeof previous) => to && { title: to.title, href: lessonPath(course, to) };
   return (
     <SidebarLayout
@@ -77,6 +79,7 @@ export default async function LessonPage(props: Props) {
         <LessonBlocks body={lesson.body} />
         {/* A new one for each lesson: it keeps what was pressed and typed. */}
         {reader?.note && <MemberTools key={lesson.id} memberId={reader.id} lesson={lesson.id} note={reader.note} finished={reader.finished.includes(lesson.id)} />}
+        {author?.open && author.id !== reader?.id && <AskMentor name={author.name} href={askAboutPath(author.id, { course: course.id, lesson: lesson.id })} />}
         {next ? (
           <LessonNav previous={link(previous)} next={link(next)} />
         ) : (

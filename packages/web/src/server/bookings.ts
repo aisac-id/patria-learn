@@ -9,7 +9,7 @@ import { limits } from "../limits";
 import { cleanText } from "../text";
 import { freeTimes, holdsTime, settings } from "./availability";
 import { tellOther } from "./booking-mail";
-import { isPublished } from "./courses";
+import { hasLesson, isPublished } from "./courses";
 import { db } from "./db";
 import { courses, members, mentorProfiles, mentorSessionTypes, mentorshipBookings } from "./db/schema";
 import { isShown } from "./mentors";
@@ -25,6 +25,7 @@ import { lengthOf } from "./session-types";
 export type BookingRefusal = "invalid" | "self-booking" | "gone" | "closed" | "slot-taken" | "type-gone" | "own-session" | "too-many" | "paused";
 
 export const moment = z.iso.datetime({ offset: true }).transform((text) => new Date(text));
+const id = z.int().positive().max(2_147_483_647).nullable().default(null);
 const request = z.object({
   mentor: z.string().transform(authorFrom).pipe(z.string()),
   /** The time as the page showed it, both ends: the mentor may have changed how long a session is since. */
@@ -32,10 +33,12 @@ const request = z.object({
   endsAt: moment,
   purpose: z.string().transform(cleanText).pipe(z.string().min(1).max(limits.purpose)),
   /** A published course of this mentor. */
-  course: z.int().positive().max(2_147_483_647).nullable().default(null),
+  course: id,
+  /** A lesson of that course, which readers see. */
+  lesson: id,
   /** One of the things this mentor offers. Null for a session of their usual length. */
-  type: z.int().positive().max(2_147_483_647).nullable().default(null),
-});
+  type: id,
+}).refine(({ course, lesson }) => lesson === null || course !== null);
 
 /** Postgres refused it, because another booking of this mentor holds a part of that time. */
 export const overlaps = (error: unknown) => (error as { cause?: { code?: unknown } } | undefined)?.cause?.code === "23P01";
@@ -47,7 +50,7 @@ export const overlaps = (error: unknown) => (error as { cause?: { code?: unknown
 export async function createBooking(student: Member, input: unknown): Promise<{ ok: true; id: number } | { ok: false; why: BookingRefusal }> {
   const { success, data } = request.safeParse(input);
   if (!success) return { ok: false, why: "invalid" };
-  const { mentor: mentorId, course: courseId, type: typeId, startsAt, endsAt, purpose } = data;
+  const { mentor: mentorId, course: courseId, lesson: lessonId, type: typeId, startsAt, endsAt, purpose } = data;
   if (mentorId === student.id) return { ok: false, why: "self-booking" };
   let isNew = false;
   try {
@@ -58,11 +61,11 @@ export async function createBooking(student: Member, input: unknown): Promise<{ 
       const now = new Date();
       const mine = eq(mentorshipBookings.studentId, student.id);
       const [other] = await tx
-        .select({ id: mentorshipBookings.id, mentorId: mentorshipBookings.mentorId, startsAt: mentorshipBookings.startsAt, endsAt: mentorshipBookings.endsAt, purpose: mentorshipBookings.purpose, courseId: mentorshipBookings.courseId, typeId: mentorshipBookings.typeId })
+        .select({ id: mentorshipBookings.id, mentorId: mentorshipBookings.mentorId, startsAt: mentorshipBookings.startsAt, endsAt: mentorshipBookings.endsAt, purpose: mentorshipBookings.purpose, courseId: mentorshipBookings.courseId, lessonId: mentorshipBookings.lessonId, typeId: mentorshipBookings.typeId })
         .from(mentorshipBookings)
         .where(and(mine, holdsTime(now), lt(mentorshipBookings.startsAt, endsAt), gt(mentorshipBookings.endsAt, startsAt)));
       if (other) {
-        const same = other.mentorId === mentorId && +other.startsAt === +startsAt && +other.endsAt === +endsAt && other.purpose === purpose && other.courseId === courseId && other.typeId === typeId;
+        const same = other.mentorId === mentorId && +other.startsAt === +startsAt && +other.endsAt === +endsAt && other.purpose === purpose && other.courseId === courseId && other.lessonId === lessonId && other.typeId === typeId;
         return same ? { ok: true, id: other.id } : { ok: false, why: "own-session" };
       }
       if (await pausedUntil(tx, student.id, now)) return { ok: false, why: "paused" };
@@ -81,9 +84,9 @@ export async function createBooking(student: Member, input: unknown): Promise<{ 
       if (minutes === undefined) return { ok: false, why: "type-gone" };
       const free = await freeTimes(tx, mentor, { from: startsAt, to: endsAt, now, minutes });
       if (!free.some((slot) => +slot.startsAt === +startsAt && +slot.endsAt === +endsAt)) return { ok: false, why: "slot-taken" };
-      if (courseId !== null && !(await tx.$count(courses, and(isPublished, eq(courses.id, courseId), eq(courses.authorId, mentorId))))) return { ok: false, why: "invalid" };
+      if (courseId !== null && !(await tx.$count(courses, and(isPublished, eq(courses.id, courseId), eq(courses.authorId, mentorId), lessonId === null ? undefined : hasLesson(lessonId))))) return { ok: false, why: "invalid" };
 
-      const [made] = await tx.insert(mentorshipBookings).values({ mentorId, studentId: student.id, courseId, typeId, startsAt, endsAt, purpose }).returning({ id: mentorshipBookings.id });
+      const [made] = await tx.insert(mentorshipBookings).values({ mentorId, studentId: student.id, courseId, lessonId, typeId, startsAt, endsAt, purpose }).returning({ id: mentorshipBookings.id });
       isNew = true;
       return { ok: true, id: made!.id };
     });

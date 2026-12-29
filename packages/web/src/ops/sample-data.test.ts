@@ -66,7 +66,7 @@ test("Wulan asked for a session with Rina, about a course of hers, has one with 
   expect([withRina, withSekar].map((asking) => [asking!.full, ...asking!.sessions.map(({ confirmed, link }) => [confirmed, link])])).toEqual([[false, [false, ""]], [false, [true, "https://meet.example.org/sekar"]]]);
   expect(await sessionForCalendar(wulan, withSekar!.sessions[0]!.id)).toMatchObject({ mentor: "Sekar", student: "Wulan" });
   const mine = await studentSessions(wulan);
-  expect(mine.ahead.sessions.map(({ course }) => course)).toEqual(["Responsive layouts with CSS Grid", null]);
+  expect(mine.ahead.sessions.map(({ course, lesson }) => [course?.title, lesson?.title])).toEqual([["Responsive layouts with CSS Grid", expect.any(String)], [undefined, undefined]]);
   expect(mine.past.sessions.map(({ mentor, status, reason }) => [mentor.name, status, reason])).toEqual([["Sekar", "cancelled", "I was ill that day."], ["Rina", "confirmed", ""], ["Rina", "completed", ""]]);
   // Each is on a day and at an hour that its mentor gives.
   const said = (zone: string, moment: Date) => `${new Date(dateAt(zone, +moment)).getUTCDay()} ${clockAt(zone, +moment)}`;

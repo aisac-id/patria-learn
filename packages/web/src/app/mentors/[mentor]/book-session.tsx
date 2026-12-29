@@ -15,11 +15,12 @@ import { TextLink } from "@patria/platform-kit/parts/text-link";
 import { Textarea } from "@patria/platform-kit/parts/textarea";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { calendarPath, mentorPath, mentorsPath, signInPath } from "@/address";
+import { askAboutPath, calendarPath, mentorPath, mentorsPath, signInPath } from "@/address";
 import { change } from "@/change";
 import { focusSoon } from "@/focus";
 import { lettersLeft, limits } from "@/limits";
 import type { Asking } from "@/server/bookings";
+import type { LessonBy } from "@/server/courses";
 import type { Offered } from "@/server/session-types";
 import { zoneName } from "@/time-zone";
 import { findUnsaved, forgetUnsaved, keepUnsaved } from "@/unsaved";
@@ -31,6 +32,8 @@ export type BookSessionProps = {
   mentor: { id: string; name: string; open: boolean; timeZone: string; sessionMinutes: number; /** What they offer. Without any, a session has their usual length. */ types: Offered[] };
   /** When a free time starts, as moments in order, by how long the session is. */
   starts: Record<number, number[]>;
+  /** The lesson they came from, to talk about. */
+  about?: LessonBy;
   /** Only for someone who is signed in. */
   member?: { id: string } & Asking;
 };
@@ -40,9 +43,10 @@ const typeId = "session-type";
 const sectionId = "book";
 const sessionsId = "sessions";
 const noCourse = "none";
+const thisLesson = "lesson";
 
 /** What a member asked this mentor for before, and asking for another session. The times are those of whoever looks. */
-export function BookSession({ mentor, starts, member }: BookSessionProps) {
+export function BookSession({ mentor, starts, about, member }: BookSessionProps) {
   const zone = useZone(mentor.timeZone);
   const { sessions = [], full = false, pausedUntil } = member ?? {};
   return (
@@ -81,7 +85,7 @@ export function BookSession({ mentor, starts, member }: BookSessionProps) {
               {pausedUntil ? paused(momentSaid(+pausedUntil, zone)) : tooMany} <TextLink href="/my-sessions">My sessions</TextLink> has them all.
             </Text>
           ) : (
-            <Asks key={member?.id} mentor={mentor} starts={starts} member={member} zone={zone} />
+            <Asks key={member?.id} mentor={mentor} starts={starts} about={about} member={member} zone={zone} />
           )}
         </Section>
       )}
@@ -89,12 +93,12 @@ export function BookSession({ mentor, starts, member }: BookSessionProps) {
   );
 }
 
-function Asks({ mentor, starts, member, zone }: BookSessionProps & { zone: string }) {
+function Asks({ mentor, starts, about, member, zone }: BookSessionProps & { zone: string }) {
   const router = useRouter();
   /** Where the tab keeps what is typed until it is sent. */
   const path = mentorPath(mentor.id);
   const [slot, setSlot] = useState<string | null>(null);
-  const [fields, setFields] = useState({ purpose: "", course: noCourse, type: "" });
+  const [fields, setFields] = useState({ purpose: "", course: about ? thisLesson : noCourse, type: "" });
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refreshing, startTransition] = useTransition();
@@ -102,11 +106,13 @@ function Asks({ mentor, starts, member, zone }: BookSessionProps & { zone: strin
   // The button shows it's busy a moment later than a second press can come.
   const sent = useRef(false);
   const memberId = member?.id;
+  const fromLesson = about !== undefined;
   // Read after the first drawing, because the server doesn't know about it.
   useEffect(() => {
     const kept = memberId && findUnsaved<typeof fields>(memberId, path)?.value;
-    if (kept) setFields(kept);
-  }, [memberId, path]);
+    // The lesson they come from now says more than what they picked before.
+    if (kept) setFields(fromLesson ? { ...kept, course: thisLesson } : kept);
+  }, [memberId, path, fromLesson]);
 
   function set(part: Partial<typeof fields>) {
     const next = { ...fields, ...part };
@@ -153,7 +159,7 @@ function Asks({ mentor, starts, member, zone }: BookSessionProps & { zone: strin
         {picker}
         {some && (
           <Row>
-            <ButtonLink href={signInPath(path)} variant="primary">
+            <ButtonLink href={signInPath(about ? askAboutPath(mentor.id, { course: about.course.id, lesson: about.id }) : path)} variant="primary">
               Sign in to ask for a session
             </ButtonLink>
           </Row>
@@ -162,6 +168,11 @@ function Asks({ mentor, starts, member, zone }: BookSessionProps & { zone: strin
     );
   if (!some) return picker;
 
+  const courses = [
+    ...(about ? [{ value: thisLesson, label: `The lesson “${about.title}”`, course: about.course.id, lesson: about.id }] : []),
+    ...member.courses.map(({ id, title }) => ({ value: String(id), label: title, course: id, lesson: null })),
+  ];
+  const picked = courses.find(({ value }) => value === fields.course);
   const errors = missing({ picks: types.length > 0, type, slot, purpose: fields.purpose });
   async function send() {
     setTried(true);
@@ -178,7 +189,8 @@ function Asks({ mentor, starts, member, zone }: BookSessionProps & { zone: strin
       startsAt: new Date(start).toISOString(),
       endsAt: new Date(start + minutes * 60_000).toISOString(),
       purpose: fields.purpose,
-      course: fields.course === noCourse ? null : Number(fields.course),
+      course: picked?.course ?? null,
+      lesson: picked?.lesson ?? null,
       type: type?.id ?? null,
     });
     sent.current = false;
@@ -208,11 +220,11 @@ function Asks({ mentor, starts, member, zone }: BookSessionProps & { zone: strin
       <Field label="What would you like to talk about?" id={purposeId} help={`Only ${mentor.name} reads this.`} error={tried ? errors.purpose : undefined} count={lettersLeft(limits.purpose, fields.purpose)}>
         <Textarea value={fields.purpose} maxLength={limits.purpose} rows={4} onValueChange={(purpose) => set({ purpose })} />
       </Field>
-      {member.courses.length > 0 && (
+      {courses.length > 0 && (
         <Field label="Is it about a course?">
           <Select
-            value={member.courses.some(({ id }) => String(id) === fields.course) ? fields.course : noCourse}
-            options={[{ value: noCourse, label: "No" }, ...member.courses.map(({ id, title }) => ({ value: String(id), label: title }))]}
+            value={picked?.value ?? noCourse}
+            options={[{ value: noCourse, label: "No" }, ...courses.map(({ value, label }) => ({ value, label }))]}
             onValueChange={(course) => set({ course })}
           />
         </Field>

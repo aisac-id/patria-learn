@@ -6,7 +6,7 @@ import { mentorSlots } from "./availability";
 import { answering, changeBooking, mentorSessions, sessionsPerStep, studentSessions, waitingRequests, wasAsked, type BookingChange } from "./booking-states";
 import { createBooking } from "./bookings";
 import { useTestDatabase } from "./db/for-tests";
-import { courses, members, mentorAvailability, mentorProfiles, mentorshipBookings, topics } from "./db/schema";
+import { chapters, courses, lessons, members, mentorAvailability, mentorProfiles, mentorshipBookings, topics } from "./db/schema";
 import { currentMember } from "./member";
 import { NotAllowed, type Member } from "./permissions";
 
@@ -251,13 +251,19 @@ describe("the lists", () => {
     for (const who of [sari, tono]) expect(ids((await mentorSessions(who)).ahead)).toEqual([]);
   });
 
-  test("a course shows while everyone can read it", async () => {
+  test("a course and the lesson of it show while everyone can read them", async () => {
     const [topic] = await db.select().from(topics).limit(1);
     const [course] = await db.insert(courses).values({ title: "Grid", description: "x", level: "Beginner", topicId: topic!.id, authorId: "ana", authorName: "ana", status: "published", publishedAt: now }).returning();
-    await put(undefined, { courseId: course!.id });
-    expect((await studentSessions(wulan)).ahead.sessions[0]!.course).toBe("Grid");
+    const [chapter] = await db.insert(chapters).values({ courseId: course!.id, title: "One", position: 0 }).returning();
+    const [lesson] = await db.insert(lessons).values({ chapterId: chapter!.id, title: "Areas", position: 0, body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Read me" }] }] } }).returning();
+    await put(undefined, { courseId: course!.id, lessonId: lesson!.id });
+    const about = async () => (({ course, lesson }) => ({ course: course?.title, lesson: lesson?.title }))((await studentSessions(wulan)).ahead.sessions[0]!);
+    expect((await mentorSessions(ana)).ahead.sessions[0]).toMatchObject({ course: { id: course!.id, title: "Grid" }, lesson: { id: lesson!.id, title: "Areas" } });
+    await db.update(lessons).set({ body: { type: "doc", content: [] }, empty: true });
+    expect(await about()).toEqual({ course: "Grid", lesson: undefined });
+    await db.update(lessons).set({ empty: false });
     await db.update(courses).set({ status: "unpublished", title: "A secret" });
-    expect((await mentorSessions(ana)).ahead.sessions[0]!.course).toBeNull();
+    expect(await about()).toEqual({ course: undefined, lesson: undefined });
   });
 
   test(`${sessionsPerStep} at a time, each list by itself`, async () => {

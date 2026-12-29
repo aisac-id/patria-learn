@@ -1,6 +1,6 @@
 /** A booked session in words, for the student and for the mentor, and why one wasn't changed. */
 import type { SessionRow } from "@patria/platform-kit/parts/session-rows";
-import { calendarPath, mentorPath } from "../../address";
+import { calendarPath, coursePath, lessonPath, mentorPath } from "../../address";
 import { isLate, type Side } from "../../booking-state";
 import type { Changed } from "../../change";
 import type { Booked } from "../../server/booking-states";
@@ -10,7 +10,7 @@ export const otherOf = ({ mentor, student }: Booked, side: Side) => (side === "s
 
 /** What a row says. Its buttons come from the page. */
 export function rowOf(session: Booked, side: Side, zone: string, now: Date): SessionRow {
-  const { id, status, mentor, student, startsAt, endsAt, kind, purpose, link, note, notes, review, reason, cancelledBy, movedBy, movedFrom, pickedBy, missedAt, course, shown } = session;
+  const { id, status, mentor, student, startsAt, endsAt, kind, purpose, link, note, notes, review, reason, cancelledBy, movedBy, movedFrom, pickedBy, missedAt, course, lesson, shown } = session;
   const late = isLate(session, now);
   const willBe = status === "confirmed" && endsAt > now;
   const me = side === "student" ? student : mentor;
@@ -24,7 +24,8 @@ export function rowOf(session: Booked, side: Side, zone: string, now: Date): Ses
     purpose,
     notes: [
       ...(movedFrom ? [moved(session, { by: movedBy === me.id ? "You" : otherOf(session, side).name, from: movedFrom, zone, asks: status === "pending" && !late && shown && pickedBy !== side })] : []),
-      ...(course ? [{ label: "About the course", text: course }] : []),
+      ...(course && lesson ? [{ label: "About the lesson", text: `${lesson.title}, in ${course.title}`, href: lessonPath(course, lesson) }] : []),
+      ...(course && !lesson ? [{ label: "About the course", text: course.title, href: coursePath(course) }] : []),
       ...(note ? [{ label: side === "mentor" ? "Your note" : `Note from ${mentor.name}`, text: note }] : []),
       ...(notes ? [{ label: "Notes of the session", text: notes }] : []),
       ...(review ? [{ label: `${side === "student" ? "Your review" : `What ${student.name} wrote about it`}${review.hiddenAt ? ", hidden by an admin" : ""}`, text: [review.tags.join(" · "), review.comment].filter(Boolean).join("\n") }] : []),

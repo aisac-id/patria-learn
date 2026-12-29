@@ -23,7 +23,8 @@ const session: Booked = {
   pickedBy: "student",
   mentor: { id: "rina", name: "Rina" },
   student: { id: "wulan", name: "Wulan" },
-  course: "CSS Grid",
+  course: { id: 3, title: "CSS Grid" },
+  lesson: null,
   shown: true,
 };
 const before = new Date("2027-01-14T11:59Z");
@@ -43,13 +44,15 @@ test("each of the two reads the other's name, in their own time zone", () => {
     time: "19:00 to 19:30",
     purpose: "My grid",
     notes: [
-      { label: "About the course", text: "CSS Grid" },
+      { label: "About the course", text: "CSS Grid", href: "/courses/3-css-grid" },
       { label: "Note from Rina", text: "Bring your code" },
     ],
     callHref: "https://meet.example.org/rina",
     calendarHref: "/api/mentorship/bookings/7/calendar.ics",
   });
   expect(row({}, "mentor")).toMatchObject({ person: { name: "Wulan", href: undefined }, notes: [{}, { label: "Your note" }] });
+  // A lesson says its course too.
+  expect(row({ lesson: { id: 9, title: "Named areas" } }).notes![0]).toEqual({ label: "About the lesson", text: "Named areas, in CSS Grid", href: "/courses/3-css-grid/9-named-areas" });
   // Their page answers 404 then.
   expect(row({ shown: false }).person.href).toBeUndefined();
 });

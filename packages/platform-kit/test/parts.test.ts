@@ -3,6 +3,7 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup as html } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { buttonClasses } from "../src/lib/button-classes";
+import { AskMentor } from "../src/parts/ask-mentor";
 import { Avatar } from "../src/parts/avatar";
 import { CheckGroup } from "../src/parts/check-group";
 import { CodeBlock, InlineCode } from "../src/parts/code-block";
@@ -278,6 +279,12 @@ describe("SessionRows", () => {
     expect(text(draw({ ...row, kind: "Code review", purpose: "A slow query." }))).toMatch(/PendingCode reviewA slow query\.$/);
   });
 
+  test("a note can lead somewhere", () => {
+    const markup = draw({ ...row, notes: [{ label: "About the lesson", text: "Named areas, in CSS Grid", href: "/courses/3/9" }, { label: "Your note", text: "Hi" }] });
+    expect(markup).toMatch(/<a [^>]*href="\/courses\/3\/9"[^>]*><bdi>Named areas, in CSS Grid<\/bdi>/);
+    expect(markup.match(/<a /g)).toHaveLength(1);
+  });
+
   test("has the call and the calendar only when it is given them, and a name for each row's own", () => {
     expect(draw(row)).not.toContain("<a ");
     const markup = draw({ ...row, callHref: "https://meet.example/rina", calendarHref: "/s.ics" });
@@ -290,6 +297,12 @@ describe("SessionRows", () => {
   test("is nothing without a row", () => {
     expect(draw()).toBe("");
   });
+});
+
+test("AskMentor names the author, and its link says what it is about", () => {
+  const markup = html(h(AskMentor, { name: "Rina", href: "/mentors/rina?course=3&lesson=9" }));
+  expect(text(markup)).toBe("Stuck on this lesson?Talk about it with Rina, who wrote it. It is free.Book a session with Rina about this lesson");
+  expect(markup).toContain('href="/mentors/rina?course=3&amp;lesson=9"');
 });
 
 test("a review says who wrote it, and leaves out what it wasn't given", () => {

@@ -1,0 +1,3 @@
+ALTER TABLE "mentorship_bookings" ADD COLUMN "lesson_id" integer;--> statement-breakpoint
+ALTER TABLE "mentorship_bookings" ADD CONSTRAINT "mentorship_bookings_lesson_id_lessons_id_fk" FOREIGN KEY ("lesson_id") REFERENCES "public"."lessons"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "mentorship_bookings_lesson" ON "mentorship_bookings" USING btree ("lesson_id");

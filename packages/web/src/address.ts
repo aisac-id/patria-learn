@@ -22,6 +22,9 @@ export const lessonPath = (course: Named, lesson: Named) => `${coursePath(course
 /** A mentor's page. It names them as `?author=` does. */
 export const mentorPath = (memberId: string) => `/mentors/${memberId}`;
 
+/** Where a session with them about one lesson of theirs is asked for. */
+export const askAboutPath = (memberId: string, { course, lesson }: { course: number; lesson: number }) => `${mentorPath(memberId)}?course=${course}&lesson=${lesson}`;
+
 /** Where a session is confirmed, declined, cancelled, completed or agreed to. */
 export const bookingPath = (booking: number) => `/api/mentorship/bookings/${booking}`;
 

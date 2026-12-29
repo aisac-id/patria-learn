@@ -12,7 +12,7 @@ import { chapters, courses, finishedLessons, lessonNotes, lessons, savedCourses,
 
 export const isPublished = eq(courses.status, "published");
 /** Its author has started a lesson and not written anything yet. Readers don't see it. */
-const hasWords = eq(lessons.empty, false);
+export const hasWords = eq(lessons.empty, false);
 
 export { cleanSearch };
 export const coursesPerPage = 12;
@@ -221,6 +221,22 @@ export const publishedCourse = cache(async (id: number) => {
     .orderBy(asc(chapters.position), asc(chapters.id), asc(lessons.position), asc(lessons.id));
   return { ...course, chapters: outlined(rows), lessonCount: rows.length };
 });
+
+/** Whether the course has this lesson, and readers see it. */
+export const hasLesson = (lessonId: number) => sql`exists (select from ${chapters} join ${lessons} on ${lessons.chapterId} = ${chapters.id} where ${chapters.courseId} = ${courses.id} and ${lessons.id} = ${lessonId} and ${hasWords})`;
+
+/** The lesson an address names, when this member wrote it and everyone can read it. */
+export async function lessonBy(authorId: string, courseId: number | undefined, lessonId: number | undefined) {
+  if (courseId === undefined || lessonId === undefined) return undefined;
+  const [found] = await db()
+    .select({ id: lessons.id, title: lessons.title, course: { id: courses.id, title: courses.title } })
+    .from(lessons)
+    .innerJoin(chapters, eq(chapters.id, lessons.chapterId))
+    .innerJoin(courses, eq(courses.id, chapters.courseId))
+    .where(and(isPublished, hasWords, eq(lessons.id, lessonId), eq(courses.id, courseId), eq(courses.authorId, authorId)));
+  return found;
+}
+export type LessonBy = NonNullable<Awaited<ReturnType<typeof lessonBy>>>;
 
 /** A lesson of a published course, with its place in it, or undefined when the course doesn't have it. */
 export const publishedLesson = cache(async (courseId: number, lessonId: number) => {
