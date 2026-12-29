@@ -57,7 +57,8 @@ export default async function PrivacyPage() {
           the page, and then only you see any of this.
         </Text>
         <Text>
-          If you ask a mentor for a session, we keep with whom and when it is, what you want to talk about, the course if you named one, and what became of it.
+          If you ask a mentor for a session, we keep with whom and when it is, what you want to talk about, the course if you named one, and what became of it: whether it was confirmed,
+          the link to the call, and what either of you wrote when you answered or cancelled.
           Only the two of you can read that, not other members or the admins. Neither of you sees the other's email address. Everyone can see that the mentor
           isn't free at that time any more, but not why.
         </Text>

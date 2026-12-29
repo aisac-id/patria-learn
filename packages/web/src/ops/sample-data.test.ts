@@ -5,8 +5,9 @@ import { beforeAll, expect, test } from "vitest";
 import { adminCourses, allTopics, waitingApplications } from "../server/admin";
 import { listPublished, notesOf, savedBy } from "../server/courses";
 import { useTestDatabase } from "../server/db/for-tests";
-import { accounts, lessons, members, mentorshipBookings, savedCourses } from "../server/db/schema";
+import { accounts, lessons, members, savedCourses } from "../server/db/schema";
 import { mentorSlots, myHours } from "../server/availability";
+import { studentSessions } from "../server/booking-states";
 import { askingFor, sessionForCalendar } from "../server/bookings";
 import { publicMentor } from "../server/mentors";
 import { myCourses } from "../server/writing";
@@ -58,12 +59,14 @@ test("Rina and Sekar have free times on every kind of day, and Bayu is closed", 
   expect(hours.days.map(({ ranges }) => ranges)).toEqual([[], [{ from: 600, to: 720 }]]);
 });
 
-test("Wulan asked for a session with Rina, about a course of hers, and has one with Sekar", async () => {
+test("Wulan asked for a session with Rina, about a course of hers, has one with Sekar, and had three", async () => {
   const wulan = { id: "sample-wulan", name: "Wulan", image: null, role: "student" as const, isAdmin: false };
   const [withRina, withSekar] = await Promise.all(["sample-rina", "sample-sekar"].map(async (id) => (await askingFor(wulan, id))!));
   expect([withRina, withSekar].map((asking) => [asking!.full, ...asking!.sessions.map(({ confirmed, link }) => [confirmed, link])])).toEqual([[false, [false, ""]], [false, [true, "https://meet.example.org/sekar"]]]);
   expect(await sessionForCalendar(wulan, withSekar!.sessions[0]!.id)).toMatchObject({ mentor: "Sekar", student: "Wulan" });
-  expect((await database.select().from(mentorshipBookings)).map(({ courseId }) => courseId !== null).sort()).toEqual([false, true]);
+  const mine = await studentSessions(wulan);
+  expect(mine.ahead.sessions.map(({ course }) => course)).toEqual(["Responsive layouts with CSS Grid", null]);
+  expect(mine.past.sessions.map(({ mentor, status, reason }) => [mentor.name, status, reason])).toEqual([["Sekar", "cancelled", "I was ill that day."], ["Rina", "confirmed", ""], ["Rina", "completed", ""]]);
   // Each is on a day and at an hour that its mentor gives.
   const said = (zone: string, moment: Date) => `${new Date(dateAt(zone, +moment)).getUTCDay()} ${clockAt(zone, +moment)}`;
   expect([said("Asia/Jakarta", withRina!.sessions[0]!.startsAt), said("Asia/Makassar", withSekar!.sessions[0]!.startsAt)]).toEqual(["1 19:00", "2 08:00"]);

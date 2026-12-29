@@ -3,6 +3,7 @@ import { QuickFilter } from "@patria/platform-kit/parts/quick-filter";
 import type { Metadata } from "next";
 import { mentorPath } from "@/address";
 import { myApplication } from "@/server/applications";
+import { waitingRequests } from "@/server/booking-states";
 import { mentorOrRefused } from "@/server/member";
 import { myMentorPage } from "@/server/mentors";
 import { listTopics } from "@/server/topics";
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: "My mentor page" };
 
 export default async function MyMentorPage() {
   const member = await mentorOrRefused("/my-mentorship/profile");
-  const [page, shown] = await Promise.all([myMentorPage(member), listTopics()]);
+  const [page, shown, waiting] = await Promise.all([myMentorPage(member), listTopics(), waitingRequests(member)]);
   // What they wrote when they asked is a start for the first time.
   const sent = page ? undefined : await myApplication(member);
   const fields: Fields = {
@@ -32,7 +33,7 @@ export default async function MyMentorPage() {
   };
   return (
     <Page name="my-mentor-page" width="narrow" gap="md">
-      <QuickFilter label="Mentor pages" choices={mentorPages("page")} />
+      <QuickFilter label="Mentor pages" choices={mentorPages("page", waiting)} />
       <MentorForm
         memberId={member.id}
         page={fields}

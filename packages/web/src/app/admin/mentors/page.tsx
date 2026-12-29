@@ -6,7 +6,6 @@ import { ItemList } from "@patria/platform-kit/parts/item-list";
 import { Page } from "@patria/platform-kit/parts/page";
 import { PageHeader } from "@patria/platform-kit/parts/page-header";
 import { QuickFilter } from "@patria/platform-kit/parts/quick-filter";
-import { Row } from "@patria/platform-kit/parts/row";
 import { SearchBox } from "@patria/platform-kit/parts/search-box";
 import { Section } from "@patria/platform-kit/parts/section";
 import { Split } from "@patria/platform-kit/parts/split";
@@ -20,6 +19,7 @@ import { adminMembers, perAdminPage, waitingApplications } from "@/server/admin"
 import { cleanSearch } from "@/server/courses";
 import { memberOrSignIn } from "@/server/member";
 import { shownAddress } from "@/web-address";
+import { More } from "../../more";
 import { adminPages, mentorsPath } from "../address";
 import { AnswerButtons, PageButton, RoleButton } from "./actions";
 
@@ -78,7 +78,7 @@ export default async function MentorsPage({ searchParams }: Props) {
               ) : (
                 <Text tone="muted">Nobody is a mentor yet.</Text>
               )}
-              <More shown={people.members.length} found={people.found} href={mentorsPath({ q, more: people.steps + 1, waiting: waiting.steps })} />
+              <More perStep={perAdminPage} shown={people.members.length} found={people.found} href={mentorsPath({ q, more: people.steps + 1, waiting: waiting.steps })} />
             </Section>
           }
         >
@@ -98,7 +98,7 @@ export default async function MentorsPage({ searchParams }: Props) {
             ) : (
               <Text tone="muted">Nobody is waiting. When a student asks to become a mentor, it shows here.</Text>
             )}
-            <More shown={waiting.applications.length} found={waiting.found} href={mentorsPath({ q, more: people.steps, waiting: waiting.steps + 1 })} />
+            <More perStep={perAdminPage} shown={waiting.applications.length} found={waiting.found} href={mentorsPath({ q, more: people.steps, waiting: waiting.steps + 1 })} />
           </Section>
         </Split>
       </Answers>
@@ -107,12 +107,3 @@ export default async function MentorsPage({ searchParams }: Props) {
 }
 
 /** Under a list that has more than one step: how many are shown, and the link to the next step. */
-function More({ shown, found, href }: { shown: number; found: number; href: string }) {
-  if (found <= perAdminPage) return null;
-  return (
-    <Row>
-      {shown < found && <ButtonLink href={href}>{`Show ${Math.min(perAdminPage, found - shown)} more`}</ButtonLink>}
-      <Text size="sm" tone="muted">{`Showing ${shown} of ${found}`}</Text>
-    </Row>
-  );
-}

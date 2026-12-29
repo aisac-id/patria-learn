@@ -19,6 +19,7 @@ const good = (): Record<string, { status: number; body: string; location?: strin
   "/courses/2-git": { status: 200, body: '<main data-page="course"><a href="/courses/2-git/5-start">Start</a><a href="/courses/2-git/6-next">Next</a>' },
   "/courses/2-git/5-start": { status: 200, body: '<main data-page="lesson">' },
   "/my-courses/1/cover": { status: 307, body: "", location: toSignIn },
+  "/my-sessions": { status: 307, body: "", location: "/sign-in?next=%2Fmy-sessions" },
 });
 let site = good();
 let server: Server;

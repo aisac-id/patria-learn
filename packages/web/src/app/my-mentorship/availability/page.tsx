@@ -4,6 +4,7 @@ import { QuickFilter } from "@patria/platform-kit/parts/quick-filter";
 import { StateMessage } from "@patria/platform-kit/parts/state-message";
 import type { Metadata } from "next";
 import { myHours } from "@/server/availability";
+import { waitingRequests } from "@/server/booking-states";
 import { mentorOrRefused } from "@/server/member";
 import { zoneChoices } from "@/time-zone";
 import { mentorPages } from "../pages";
@@ -15,10 +16,10 @@ export const metadata: Metadata = { title: "My hours" };
 export default async function MyHoursPage() {
   const member = await mentorOrRefused("/my-mentorship/availability");
   const now = new Date();
-  const mine = await myHours(member, now);
+  const [mine, waiting] = await Promise.all([myHours(member, now), waitingRequests(member, now)]);
   return (
     <Page name="my-hours" width="narrow" gap="md">
-      <QuickFilter label="Mentor pages" choices={mentorPages("hours")} />
+      <QuickFilter label="Mentor pages" choices={mentorPages("hours", waiting)} />
       {mine ? (
         <HoursForm
           memberId={member.id}

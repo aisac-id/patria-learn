@@ -39,8 +39,8 @@ export const publicMentor = cache(async (id: string) => {
 });
 
 /** Whether everyone can open this member's page as a mentor. */
-export async function hasMentorPage(memberId: string) {
-  const found = await db().select({ id: members.id }).from(mentorProfiles).innerJoin(members, eq(members.id, mentorProfiles.memberId)).where(and(isShown, eq(members.id, memberId)));
+export async function hasMentorPage(memberId: string, from: Pick<ReturnType<typeof db>, "select"> = db()) {
+  const found = await from.select({ id: members.id }).from(mentorProfiles).innerJoin(members, eq(members.id, mentorProfiles.memberId)).where(and(isShown, eq(members.id, memberId)));
   return found.length > 0;
 }
 

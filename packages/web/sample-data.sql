@@ -450,12 +450,22 @@ INSERT INTO mentor_availability_overrides (mentor_id, date, available, start_min
   JOIN (VALUES (9, NULL, NULL), (12, 10, 12)) AS differs (ahead, first, last) ON members.name = 'Rina';
 
 -- Wulan asked for two sessions. Sekar confirmed hers for the first Tuesday after this week, and Rina has yet to answer for that Monday.
+-- Two weeks ago Rina and she had one, and last week another that Rina hasn't marked as completed. She cancelled one with Sekar.
 INSERT INTO mentorship_bookings (mentor_id, student_id, course_id, starts_at, ends_at, purpose, status, meeting_url, revision)
   SELECT mentor.id, student.id, (SELECT min(courses.id) FROM courses WHERE courses.title = asked.course AND courses.author_id = mentor.id), asked.starts_at, asked.starts_at + asked.length, asked.purpose, asked.status, asked.link, asked.revision
   FROM (VALUES
     ('Rina', 'Responsive layouts with CSS Grid', (date_trunc('week', now() AT TIME ZONE 'Asia/Jakarta') + interval '7 days 19 hours') AT TIME ZONE 'Asia/Jakarta', interval '30 minutes', E'My grid breaks on a phone.\n\nThe page: https://example.org/shop', 'pending', '', 0),
     ('Sekar', NULL, (date_trunc('week', now() AT TIME ZONE 'Asia/Makassar') + interval '8 days 8 hours') AT TIME ZONE 'Asia/Makassar', interval '45 minutes', 'From a sketch to a first prototype.', 'confirmed', 'https://meet.example.org/sekar', 1)
   ) AS asked (name, course, starts_at, length, purpose, status, link, revision)
+  JOIN members AS mentor ON mentor.name = asked.name AND mentor.id IN (SELECT member_id FROM mentor_profiles)
+  JOIN members AS student ON student.name = 'Wulan' AND student.id LIKE 'sample-%';
+INSERT INTO mentorship_bookings (mentor_id, student_id, starts_at, ends_at, purpose, status, meeting_url, mentor_note, cancel_reason, cancelled_by, revision)
+  SELECT mentor.id, student.id, asked.starts_at, asked.starts_at + interval '30 minutes', asked.purpose, asked.status, asked.link, asked.note, asked.reason, CASE WHEN asked.reason <> '' THEN student.id END, 2
+  FROM (VALUES
+    ('Rina', (date_trunc('week', now() AT TIME ZONE 'Asia/Jakarta') - interval '13 days' + interval '19 hours') AT TIME ZONE 'Asia/Jakarta', 'How do I start with CSS Grid?', 'completed', 'https://meet.example.org/rina', 'Read the first lesson of my course before we talk.', ''),
+    ('Rina', (date_trunc('week', now() AT TIME ZONE 'Asia/Jakarta') - interval '6 days' + interval '19 hours') AT TIME ZONE 'Asia/Jakarta', 'My first layout.', 'confirmed', 'https://meet.example.org/rina', '', ''),
+    ('Sekar', (date_trunc('week', now() AT TIME ZONE 'Asia/Makassar') - interval '5 days' + interval '8 hours') AT TIME ZONE 'Asia/Makassar', 'My portfolio.', 'cancelled', '', '', 'I was ill that day.')
+  ) AS asked (name, starts_at, purpose, status, link, note, reason)
   JOIN members AS mentor ON mentor.name = asked.name AND mentor.id IN (SELECT member_id FROM mentor_profiles)
   JOIN members AS student ON student.name = 'Wulan' AND student.id LIKE 'sample-%';
 

@@ -10,7 +10,7 @@ export const noPurpose = "Say what you would like to talk about.";
 /** What still has to change. The server checks the same again. */
 export const missing = ({ slot, purpose }: { slot: string | null; purpose: string }) => ({ ...(!slot && { slot: noTime }), ...(!cleanText(purpose) && { purpose: noPurpose }) });
 
-export const tooMany = `You have ${limits.bookingsAhead} sessions ahead, which is the most one member can have. You can ask for another when one of them is over.`;
+export const tooMany = `You have ${limits.bookingsAhead} sessions ahead, which is the most one member can have. You can ask for another when one of them is over or cancelled.`;
 
 /** Why nothing was sent. What was typed is still there. */
 export function bookingNo(why: Why, mentor: string) {

@@ -8,6 +8,7 @@ import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { signInIsSetUp } from "@/server/auth";
+import { waitingRequests, wasAsked } from "@/server/booking-states";
 import { currentMember } from "@/server/member";
 import { isMentor, mayApply } from "@/server/permissions";
 import { settings } from "@/server/settings";
@@ -34,10 +35,12 @@ async function SignedHeader() {
   let member: HeaderProps["member"];
   try {
     const found = await currentMember();
-    // Only what the header shows goes to the browser. Someone who isn't a mentor any more still finds what they wrote.
+    // Only what the header shows goes to the browser. Someone who isn't a mentor any more still finds what they wrote, and their sessions.
     if (found) {
       const { name, image, isAdmin } = found;
-      member = { name, image, isAdmin, writes: isMentor(found), hasList: isMentor(found) || (await hasCourses(found)), applies: mayApply(found) };
+      const writes = isMentor(found);
+      const [hasList, asked] = writes ? [true, true] : await Promise.all([hasCourses(found), wasAsked(found)]);
+      member = { name, image, isAdmin, writes, hasList, waiting: asked ? await waitingRequests(found) : undefined, applies: mayApply(found) };
     }
   } catch (error) {
     // An error in the layout would take every page down, so reading goes on as for a visitor.

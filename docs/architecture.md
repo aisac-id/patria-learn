@@ -151,7 +151,7 @@ Checked on the server, in one place. If it isn't sure, it refuses.
 
 "Own" is the mentor who wrote the course, or whose page or session it is. A mentor may also do what a student may, and an admin what their own role allows. The column "Admin" says what being an admin adds. Admins are named in the server settings, so nobody can become one from the site.
 
-State: courses are built. A public page reads only published courses, a mentor only their own (`server/writing.ts`), a member what they saved, finished and noted (`server/learning.ts`), and an admin what is published or was taken off (`server/admin.ts`). `server/permissions.ts` decides, by the role the database has at that moment, which an admin gives and takes on `/admin/mentors`. Mentorship is planned in B2 to B5.
+State: courses are built. A public page reads only published courses, a mentor only their own (`server/writing.ts`), a member what they saved, finished and noted (`server/learning.ts`), and an admin what is published or was taken off (`server/admin.ts`). `server/permissions.ts` decides, by the role the database has at that moment, which an admin gives and takes on `/admin/mentors`. A session is only for its two people (`server/bookings.ts` and `server/booking-states.ts`).
 
 | Courses | Visitor | Student | Mentor, own | Mentor, other | Admin |
 |---|---|---|---|---|---|
@@ -230,9 +230,9 @@ Three rules the tables can't show:
 | `/api/mentors/<id>/slots?from=&to=` | A mentor's free slots, as moments in UTC. For everyone. None while they are closed, and 404 when their page is | Built |
 | `/api/mentorship/bookings` | Books a session (POST). Members only, and only from this site. The same request twice is stored once. A time that isn't free, a fourth session ahead and a second one at the same time get 409 | Built |
 | `/api/mentorship/bookings/<id>/calendar.ics` | A confirmed session for a calendar, and 404 for any other. Only for its two people | Built |
-| `/my-sessions` | The sessions a member booked, ahead and past | Planned: B5 |
-| `/my-mentorship` | The requests and sessions a mentor has. Also for someone who was a mentor and still has some | Planned: B5 |
-| `/api/mentorship/bookings/<id>/…` | Confirm, decline, cancel and complete. Only for its two people, each what they may | Planned: B5 |
+| `/my-sessions` | The sessions a member booked: ahead, and past or called off, 20 more of each at a time. They can cancel one, with a reason. Members only | Built |
+| `/my-mentorship` | The requests and sessions a mentor has: they confirm with the link to the call, decline, cancel, and mark one as completed. Links to their page and hours. Also for someone who was a mentor and still has some, and 403 for other members | Built |
+| `/api/mentorship/bookings/<id>` | Confirms, declines, cancels or completes a session (PUT), with the `revision` the page showed. Only for its two people, each what they may, and only from this site. 409 when it changed since | Built |
 
 Public pages give their one address (canonical) and tags for link previews, all from `SITE_ADDRESS`. A topic, a level and a page of the catalog have their own. A search or another order has the one of the same list without it. While `OPEN_TO_SEARCH` is `no`, every page says `noindex`.
 

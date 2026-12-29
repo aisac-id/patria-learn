@@ -67,7 +67,7 @@ test("only a mentor has a page to write", async ({ page }) => {
   await expect(title(page, "Only mentors have a page about themselves")).toBeVisible();
   await openAccountMenu(page);
   await expect(page.getByRole("menuitem", { name: "My learning" })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: "My mentor page" })).toHaveCount(0);
+  await expect(page.getByRole("menuitem", { name: "My mentorship" })).toHaveCount(0);
 });
 
 test("a new mentor makes their page, and everyone sees it from then on", async ({ page, browser }) => {
@@ -77,7 +77,8 @@ test("a new mentor makes their page, and everyone sees it from then on", async (
   giveRole(name, "mentor");
   await page.goto("/");
   await openAccountMenu(page);
-  await page.getByRole("menuitem", { name: "My mentor page" }).click();
+  await page.getByRole("menuitem", { name: "My mentorship" }).click();
+  await page.getByRole("link", { name: "Make my mentor page" }).click();
   await expect(title(page, "My mentor page")).toBeVisible();
   await expect(page.getByText("Nobody sees this page until you save it.").first()).toBeVisible();
   // The zone of the browser is picked already.

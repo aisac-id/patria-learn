@@ -18,7 +18,7 @@ export function SignedInMenu(props: Props) {
   );
 }
 
-function Account({ name, image, isAdmin, writes, hasList, applies }: Props) {
+function Account({ name, image, isAdmin, writes, hasList, waiting, applies }: Props) {
   const toast = useToast();
   const [asking, setAsking] = useState(false);
 
@@ -59,8 +59,9 @@ function Account({ name, image, isAdmin, writes, hasList, applies }: Props) {
         heading={name}
         items={[
           { label: "My learning", href: "/my-learning" },
+          { label: "My sessions", href: "/my-sessions" },
           ...(hasList ? [{ label: "My courses", href: "/my-courses" }] : []),
-          ...(writes ? [{ label: "My mentor page", href: "/my-mentorship/profile" }] : []),
+          ...(waiting === undefined ? [] : [{ label: waiting ? `My mentorship, ${waiting} waiting` : "My mentorship", href: "/my-mentorship" }]),
           // The header has no room for its button on a phone.
           ...(writes ? [{ label: "Write a course", href: "/my-courses/new", phoneOnly: true }] : []),
           ...(applies ? [{ label: "Become a mentor", href: "/become-a-mentor" }] : []),

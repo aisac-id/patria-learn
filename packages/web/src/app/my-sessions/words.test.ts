@@ -1,0 +1,81 @@
+import { expect, test } from "vitest";
+import type { Booked } from "../../server/booking-states";
+import { changeNo, rowOf, stepsPath } from "./words";
+
+const session: Booked = {
+  id: 7,
+  revision: 1,
+  status: "confirmed",
+  startsAt: new Date("2027-01-14T12:00Z"),
+  endsAt: new Date("2027-01-14T12:30Z"),
+  purpose: "My grid",
+  link: "https://meet.example.org/rina",
+  note: "Bring your code",
+  reason: "",
+  cancelledBy: null,
+  mentor: { id: "rina", name: "Rina" },
+  student: { id: "wulan", name: "Wulan" },
+  course: "CSS Grid",
+  shown: true,
+};
+const before = new Date("2027-01-14T11:59Z");
+const row = (more: Partial<Booked> = {}, side: "student" | "mentor" = "student", now = before) => rowOf({ ...session, ...more }, side, "Asia/Jakarta", now);
+const notes = (...from: Parameters<typeof row>) => row(...from).notes!.map(({ label, text }) => `${label}: ${text}`);
+
+test("each of the two reads the other's name, in their own time zone", () => {
+  expect(row()).toEqual({
+    id: 7,
+    state: "confirmed",
+    person: { name: "Rina", href: "/mentors/rina" },
+    day: "Thursday, 14 January 2027",
+    time: "19:00 to 19:30",
+    purpose: "My grid",
+    notes: [
+      { label: "About the course", text: "CSS Grid" },
+      { label: "Note from Rina", text: "Bring your code" },
+    ],
+    callHref: "https://meet.example.org/rina",
+    calendarHref: "/api/mentorship/bookings/7/calendar.ics",
+  });
+  expect(row({}, "mentor")).toMatchObject({ person: { name: "Wulan", href: undefined }, notes: [{}, { label: "Your note" }] });
+  // Their page answers 404 then.
+  expect(row({ shown: false }).person.href).toBeUndefined();
+});
+
+test("the call and the calendar file are there until the session ends", () => {
+  const links = (from: ReturnType<typeof row>) => [Boolean(from.callHref), Boolean(from.calendarHref)];
+  expect(links(row({}, "student", new Date("2027-01-14T12:29Z")))).toEqual([true, true]);
+  expect(links(row({}, "student", session.endsAt))).toEqual([false, false]);
+  expect(links(row({ status: "pending", link: "" }))).toEqual([false, false]);
+  expect(links(row({ link: "" }))).toEqual([false, true]);
+});
+
+test("a request that nobody answered before it started says so", () => {
+  expect(row({ status: "pending" }).state).toBe("pending");
+  expect(row({ status: "pending" }, "mentor", session.startsAt).state).toBe("not-answered");
+});
+
+test("who cancelled, and why", () => {
+  const cancelled = { status: "cancelled", note: "", course: null, reason: "I'm ill" } as const;
+  expect(notes({ ...cancelled, cancelledBy: "wulan" })).toEqual(["Why you cancelled: I'm ill"]);
+  expect(notes({ ...cancelled, cancelledBy: "wulan" }, "mentor")).toEqual(["Why Wulan cancelled: I'm ill"]);
+  expect(notes({ ...cancelled, cancelledBy: "rina" })).toEqual(["Why Rina cancelled: I'm ill"]);
+});
+
+test("a student reads that the mentor can't confirm now, not why, and only while it waits", () => {
+  const waits = { status: "pending", note: "", course: null, shown: false } as const;
+  expect(notes(waits)).toEqual(["No answer yet: Rina can't confirm sessions now. You can cancel this one and ask another mentor."]);
+  expect(notes({ ...waits, shown: true })).toEqual([]);
+  expect(notes(waits, "mentor")).toEqual([]);
+  expect(notes(waits, "student", session.startsAt)).toEqual([]);
+  expect(notes({ ...waits, status: "confirmed" })).toEqual([]);
+});
+
+test("each no has its own words", () => {
+  const all = ["changed", "gone", "not-allowed", "invalid", "offline", "signed-out", "blocked", "failed"] as const;
+  expect(new Set(all.map(changeNo)).size).toBe(all.length);
+});
+
+test("the address has only what isn't the usual", () => {
+  expect([stepsPath("/my-sessions", {}), stepsPath("/my-sessions", { ahead: 1, past: 2 }), stepsPath("/my-mentorship", { ahead: 3, past: 2 })]).toEqual(["/my-sessions", "/my-sessions?past=2", "/my-mentorship?ahead=3&past=2"]);
+});

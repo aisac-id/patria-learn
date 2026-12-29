@@ -10,6 +10,7 @@ import { Select } from "@patria/platform-kit/parts/select";
 import { SessionRows } from "@patria/platform-kit/parts/session-rows";
 import { SlotPicker } from "@patria/platform-kit/parts/slot-picker";
 import { Text } from "@patria/platform-kit/parts/text";
+import { TextLink } from "@patria/platform-kit/parts/text-link";
 import { Textarea } from "@patria/platform-kit/parts/textarea";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -44,7 +45,16 @@ export function BookSession({ mentor, starts, member }: BookSessionProps) {
   return (
     <>
       {sessions.length > 0 && (
-        <Section id={sessionsId} title={`Your sessions with ${mentor.name}`} description={sessions.some(({ confirmed }) => !confirmed) ? `${mentor.name} confirms or declines what is pending. The answer shows here: we don't send mail about it.` : undefined}>
+        <Section
+          id={sessionsId}
+          title={`Your sessions with ${mentor.name}`}
+          description={sessions.some(({ confirmed }) => !confirmed) ? `${mentor.name} confirms or declines what is pending. The answer shows here: we don't send mail about it.` : undefined}
+          action={
+            <TextLink alone href="/my-sessions">
+              All my sessions
+            </TextLink>
+          }
+        >
           <SessionRows
             label={`Your sessions with ${mentor.name}`}
             zone={zoneName(zone)}
@@ -62,7 +72,11 @@ export function BookSession({ mentor, starts, member }: BookSessionProps) {
       )}
       {mentor.open && (
         <Section id={sectionId} title="Book a session" description={`${mentor.sessionMinutes} minutes in a call. The time is held for you until ${mentor.name} confirms or declines.`}>
-          {full ? <Text>{tooMany}</Text> : <Asks key={member?.id} mentor={mentor} starts={starts} member={member} zone={zone} />}
+          {full ? (
+            <Text>
+              {tooMany} <TextLink href="/my-sessions">My sessions</TextLink> has them all.
+            </Text>
+          ) : <Asks key={member?.id} mentor={mentor} starts={starts} member={member} zone={zone} />}
         </Section>
       )}
     </>
