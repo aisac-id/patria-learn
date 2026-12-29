@@ -88,32 +88,32 @@ export default async function MentorPage(props: Props) {
         }
       >
         <Stack gap="xl">
-        {!own && <BookSession mentor={mentor} starts={(slots ?? []).map(({ startsAt }) => +startsAt)} member={member && asking && { id: member.id, ...asking }} />}
-        <Section title="Courses" action={total > courses.length && <TextLink alone href={catalogPath({ author: mentor.id })}>{`All ${total} courses`}</TextLink>}>
-          {courses.length > 0 ? (
-            <CourseGrid fill rows={courses.length <= 3}>
-              {courses.map((course) => (
-                <CourseCard
-                  key={course.id}
-                  title={course.title}
-                  href={coursePath(course)}
-                  description={course.description}
-                  topic={course.topic.name}
-                  level={course.level}
-                  author={{ name: course.author }}
-                  lessonCount={course.lessonCount}
-                  cover={coverKind(course.cover)}
-                  picture={course.picture}
-                  seed={course.id}
-                  transitionName={`course-${course.id}`}
-                  headingLevel={3}
-                />
-              ))}
-            </CourseGrid>
-          ) : (
-            <StateMessage kind="empty" headingLevel={3} title="No courses yet" description={`When ${mentor.name} publishes one, it shows here.`} />
-          )}
-        </Section>
+          {!own && <BookSession mentor={mentor} starts={(slots ?? []).map(({ startsAt }) => +startsAt)} member={member && asking && { id: member.id, ...asking }} />}
+          <Section title="Courses" action={total > courses.length && <TextLink alone href={catalogPath({ author: mentor.id })}>{`All ${total} courses`}</TextLink>}>
+            {courses.length > 0 ? (
+              <CourseGrid fill rows={courses.length <= 3}>
+                {courses.map((course) => (
+                  <CourseCard
+                    key={course.id}
+                    title={course.title}
+                    href={coursePath(course)}
+                    description={course.description}
+                    topic={course.topic.name}
+                    level={course.level}
+                    author={{ name: course.author }}
+                    lessonCount={course.lessonCount}
+                    cover={coverKind(course.cover)}
+                    picture={course.picture}
+                    seed={course.id}
+                    transitionName={`course-${course.id}`}
+                    headingLevel={3}
+                  />
+                ))}
+              </CourseGrid>
+            ) : (
+              <StateMessage kind="empty" headingLevel={3} title="No courses yet" description={`When ${mentor.name} publishes one, it shows here.`} />
+            )}
+          </Section>
         </Stack>
       </CourseLayout>
     </Page>

@@ -17,3 +17,17 @@ test("what no form can send is too long, and is never worked on", async () => {
   // The longest lesson, with room for its title and the rest around it.
   expect(await send(limits.lessonBytes + 2_000)).toEqual([200, { ok: true }]);
 });
+
+test("a change that Postgres ended for another one is tried once more, and any other mistake isn't", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const send = async (...codes: string[]) => {
+    const work = vi.fn(async () => ({ ok: false, why: "gone" }) as const);
+    for (const code of codes) work.mockRejectedValueOnce(new Error("Failed query", { cause: { code } }));
+    const response = await answer(new Request("http://site.test/api/x", { method: "POST", headers: { origin: "http://site.test" } }), work);
+    return [response.status, work.mock.calls.length];
+  };
+  expect(await send("40P01")).toEqual([404, 2]);
+  expect(await send("40P01", "40P01")).toEqual([500, 2]);
+  expect(await send("23514")).toEqual([500, 1]);
+  log.mockRestore();
+});

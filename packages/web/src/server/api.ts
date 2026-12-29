@@ -40,6 +40,9 @@ export const refuse = (why: Reason) => Response.json({ ok: false, why }, { statu
 /** Only this site's own pages may change something. A browser always says which site a change comes from. */
 export const fromThisSite = (request: Request) => request.headers.get("origin") === new URL(settings().SITE_ADDRESS).origin;
 
+/** Postgres ended this change, because it and another one waited for each other. Nothing of it is stored. */
+const deadlocked = (error: unknown) => (error as { cause?: { code?: unknown } } | undefined)?.cause?.code === "40P01";
+
 /** Runs one change for the member who asks, and turns what comes back into an answer. */
 export async function answer(request: Request, work: (member: Member, input: unknown) => Promise<{ ok: true } | { ok: false; why: Reason }>) {
   try {
@@ -54,7 +57,8 @@ export async function answer(request: Request, work: (member: Member, input: unk
     } catch {
       return refuse("invalid");
     }
-    const result = await work(member, input);
+    // Once more after a deadlock, such as when someone books a mentor whose account is being deleted. Then it finds what the other change left.
+    const result = await work(member, input).catch((error: unknown) => (deadlocked(error) ? work(member, input) : Promise.reject(error)));
     return result.ok ? Response.json(result, { headers: { "Cache-Control": "no-store" } }) : refuse(result.why);
   } catch (error) {
     if (error instanceof NotAllowed) return refuse("not-allowed");
