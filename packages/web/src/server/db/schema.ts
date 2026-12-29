@@ -347,6 +347,24 @@ export const mentorAvailabilityOverrides = pgTable(
   ],
 );
 
+/** What a mentor offers, such as "Code review" of 30 minutes: `server/session-types.ts`. Students pick one before a time. */
+export const mentorSessionTypes = pgTable(
+  "mentor_session_types",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    mentorId: text("mentor_id").notNull().references(() => mentorProfiles.memberId, { onDelete: "cascade" }),
+    title: text().notNull(),
+    description: text().notNull().default(""),
+    minutes: integer("duration_min").notNull(),
+    /** What a student should write or bring. */
+    intake: text("intake_prompt").notNull().default(""),
+    position: integer().notNull(),
+    /** Whether students can pick it. One that they can't keeps its name on the sessions it was booked for. */
+    active: boolean().notNull().default(true),
+  },
+  (table) => [index("mentor_session_types_mentor").on(table.mentorId, table.position), check("mentor_session_types_minutes", sql`${table.minutes} in (15, 30, 45, 60)`)],
+);
+
 export const bookingStates = ["pending", "confirmed", "declined", "cancelled", "completed"] as const;
 
 /**
@@ -363,6 +381,8 @@ export const mentorshipBookings = pgTable(
     studentId: text("student_id").notNull().references(() => members.id, { onDelete: "cascade" }),
     /** The course it is about, if they said so. */
     courseId: integer("course_id").references(() => courses.id, { onDelete: "set null" }),
+    /** Which of the things their mentor offers it is. Empty for a session of the mentor's usual length. */
+    typeId: integer("session_type_id").references(() => mentorSessionTypes.id, { onDelete: "set null" }),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
     /** What the student wants to talk about. */
@@ -382,6 +402,7 @@ export const mentorshipBookings = pgTable(
     index("mentorship_bookings_mentor").on(table.mentorId, table.startsAt),
     index("mentorship_bookings_student").on(table.studentId, table.startsAt),
     index("mentorship_bookings_course").on(table.courseId),
+    index("mentorship_bookings_type").on(table.typeId),
     index("mentorship_bookings_cancelled_by").on(table.cancelledBy),
     check("mentorship_bookings_range", sql`${table.endsAt} > ${table.startsAt}`),
     check("mentorship_bookings_two_people", sql`${table.mentorId} <> ${table.studentId}`),

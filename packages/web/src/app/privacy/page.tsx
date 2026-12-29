@@ -56,8 +56,8 @@ export default async function PrivacyPage() {
         </Text>
         <Text>
           If you are a mentor and save a page about yourself, everyone can read it, also without an account: your name, what you write about yourself, your
-          topics, languages and time zone, how long your sessions are and whether you take new ones. Every member can read what a student should know before
-          they ask. We also keep your usual link to the call, which only you see. If you say when you have time, everyone can see the free times that come out of it, but only you see the hours you gave. An admin can suspend
+          topics, languages and time zone, what you offer, how long your sessions are and whether you take new ones. Every member can read what a student should
+          know before they ask. We also keep your usual link to the call, which only you see. If you say when you have time, everyone can see the free times that come out of it, but only you see the hours you gave. An admin can suspend
           the page, and then only you see any of this.
         </Text>
         <Text>

@@ -9,7 +9,7 @@
  */
 import { and, countDistinct, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "../server/db";
-import { courses, finishedLessons, images, lessonNotes, memberInterests, members, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorshipBookings, savedCourses, verifications } from "../server/db/schema";
+import { courses, finishedLessons, images, lessonNotes, memberInterests, members, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorSessionTypes, mentorshipBookings, savedCourses, verifications } from "../server/db/schema";
 import { deleteFiles } from "../server/image-cleanup";
 
 const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
@@ -52,6 +52,7 @@ export async function forgetMember(address = "", flag?: string): Promise<string>
   const page = await db().$count(mentorProfiles, eq(mentorProfiles.memberId, member.id));
   const weekly = await db().$count(mentorAvailability, eq(mentorAvailability.mentorId, member.id));
   const [{ differ }] = (await db().select({ differ: countDistinct(mentorAvailabilityOverrides.date) }).from(mentorAvailabilityOverrides).where(eq(mentorAvailabilityOverrides.mentorId, member.id))) as [{ differ: number }];
+  const offers = await db().$count(mentorSessionTypes, eq(mentorSessionTypes.mentorId, member.id));
   const asked = await db().$count(mentorshipBookings, eq(mentorshipBookings.studentId, member.id));
   const given = await db().$count(mentorshipBookings, eq(mentorshipBookings.mentorId, member.id));
   const interests = await db().$count(memberInterests, eq(memberInterests.memberId, member.id));
@@ -70,6 +71,7 @@ export async function forgetMember(address = "", flag?: string): Promise<string>
     `Applications to become a mentor: ${applications}`,
     `Page as a mentor: ${page ? "yes" : "no"}`,
     `Hours as a mentor: ${weekly} in a week, ${many(differ, "day")} that ${differ === 1 ? "differs" : "differ"}`,
+    `What they offer as a mentor: ${offers}`,
     `Sessions: ${asked} as a student, ${given} as a mentor`,
     `Time zone: ${member.timeZone ?? "not given"}`,
     `Topics to learn about: ${interests}`,

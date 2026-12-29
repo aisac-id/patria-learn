@@ -12,7 +12,7 @@ import { holdsTime } from "./availability";
 import { tellOther } from "./booking-mail";
 import { isPublished } from "./courses";
 import { db } from "./db";
-import { courses, members, mentorProfiles, mentorshipBookings } from "./db/schema";
+import { courses, members, mentorProfiles, mentorSessionTypes, mentorshipBookings } from "./db/schema";
 import { hasMentorPage, isShown } from "./mentors";
 import { isMentor, NotAllowed, type Member } from "./permissions";
 import { saving } from "./writing";
@@ -80,6 +80,7 @@ async function listed(which: SQL | undefined, order: SQL[], steps: number) {
       startsAt: mentorshipBookings.startsAt,
       endsAt: mentorshipBookings.endsAt,
       purpose: mentorshipBookings.purpose,
+      kind: mentorSessionTypes.title,
       link: mentorshipBookings.meetingUrl,
       note: mentorshipBookings.mentorNote,
       reason: mentorshipBookings.cancelReason,
@@ -94,6 +95,7 @@ async function listed(which: SQL | undefined, order: SQL[], steps: number) {
     .from(mentorshipBookings)
     .innerJoin(mentor, eq(mentor.id, mentorshipBookings.mentorId))
     .innerJoin(student, eq(student.id, mentorshipBookings.studentId))
+    .leftJoin(mentorSessionTypes, eq(mentorSessionTypes.id, mentorshipBookings.typeId))
     .leftJoin(courses, and(eq(courses.id, mentorshipBookings.courseId), isPublished))
     .where(which)
     .orderBy(...order, asc(mentorshipBookings.id))

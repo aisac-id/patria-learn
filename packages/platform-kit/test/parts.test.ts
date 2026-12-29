@@ -31,6 +31,7 @@ import { SearchBox } from "../src/parts/search-box";
 import { QuickFilter } from "../src/parts/quick-filter";
 import { SessionRows, type SessionRow } from "../src/parts/session-rows";
 import { SessionState } from "../src/parts/session-state";
+import { hasNameless, SessionTypeEditor } from "../src/parts/session-type-editor";
 import { SetupChecklist } from "../src/parts/setup-checklist";
 import { SidebarLayout } from "../src/parts/sidebar-layout";
 import { SiteHeader } from "../src/parts/site-header";
@@ -224,6 +225,28 @@ test("MentorHeader shows everything it is given, and no empty facts", () => {
   expect(bare).not.toContain("<dl");
 });
 
+describe("SessionTypeEditor", () => {
+  const type = (title: string, more = {}) => ({ key: title, title, description: "", minutes: 30, intake: "", active: true, ...more });
+  const draw = (types: ReturnType<typeof type>[], more = {}) =>
+    html(h(SessionTypeEditor<ReturnType<typeof type>>, { value: types, onChange: () => {}, create: () => type(""), lengths: [15, 30], most: 2, letters: { title: 60, description: 300, intake: 300 }, ...more }));
+
+  test("each one is a line with its length and whether students see it, and its fields are away", () => {
+    const text = draw([type("Code review"), type("CV", { minutes: 15, active: false })]);
+    expect(text).toContain("30 minutes<");
+    expect(text).toContain("15 minutes. Students don&#x27;t see it");
+    expect(text).not.toContain("<input");
+  });
+  test("a name that is missing opens its fields from the first try to save on", () => {
+    expect(draw([type(" ")])).not.toContain("Give it a name.");
+    expect(draw([type(" ")], { tried: true })).toContain("Give it a name.");
+    expect([hasNameless([type("A"), type(" ")]), hasNameless([type("A")]), hasNameless([])]).toEqual([true, false, false]);
+  });
+  test("with as many as fit, it says so", () => {
+    expect(draw([type("A"), type("B")])).toContain("At most 2.");
+    expect(draw([type("A")])).not.toContain("At most");
+  });
+});
+
 describe("SetupChecklist", () => {
   const steps = [
     { label: "Write your page", hint: "Who you are.", done: true, href: "/page" },
@@ -250,6 +273,7 @@ describe("SessionRows", () => {
   test("says when, with whom and what became of it, in one time zone", () => {
     expect(text(draw(row))).toBe("All times are in Jakarta (UTC+7).Thursday, 14 January 202719:00 to 19:30RinaPending");
     expect(text(draw({ ...row, purpose: "A slow query.", notes: [{ label: "Note from Rina", text: "Bring the plan." }] }))).toMatch(/Pending(A slow query\.)Note from RinaBring the plan\.$/);
+    expect(text(draw({ ...row, kind: "Code review", purpose: "A slow query." }))).toMatch(/PendingCode reviewA slow query\.$/);
   });
 
   test("has the call and the calendar only when it is given them, and a name for each row's own", () => {

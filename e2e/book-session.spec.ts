@@ -187,6 +187,8 @@ test("the page is sound in light, in dark and on a phone", async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto(`/mentors/${idOf(name)}`);
     await expect(sessions(page, name)).toHaveCount(1);
+    // Rina offers several things, so one of them comes first.
+    if (name === "Rina") await page.getByRole("radio", { name: "Code review, 30 minutes" }).click();
     await times(page).first().click();
     await showIn(page, mode);
     await isSound(page, errors);

@@ -8,6 +8,7 @@ const session: Booked = {
   status: "confirmed",
   startsAt: new Date("2027-01-14T12:00Z"),
   endsAt: new Date("2027-01-14T12:30Z"),
+  kind: null,
   purpose: "My grid",
   link: "https://meet.example.org/rina",
   note: "Bring your code",
@@ -21,6 +22,10 @@ const session: Booked = {
 const before = new Date("2027-01-14T11:59Z");
 const row = (more: Partial<Booked> = {}, side: "student" | "mentor" = "student", now = before) => rowOf({ ...session, ...more }, side, "Asia/Jakarta", now);
 const notes = (...from: Parameters<typeof row>) => row(...from).notes!.map(({ label, text }) => `${label}: ${text}`);
+
+test("a session says which of the mentor's offers it is, when it is one", () => {
+  expect([row().kind, row({ kind: "Code review" }).kind]).toEqual([undefined, "Code review"]);
+});
 
 test("each of the two reads the other's name, in their own time zone", () => {
   expect(row()).toEqual({

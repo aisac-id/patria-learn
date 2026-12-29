@@ -9,9 +9,10 @@ const moment = z.iso
   .datetime({ offset: true })
   .transform((text) => new Date(text))
   .optional();
-const window = z.object({ from: moment, to: moment });
+const type = z.coerce.number().int().positive().max(2_147_483_647).optional();
+const window = z.object({ from: moment, to: moment, type });
 
-/** The free times of a mentor, in UTC: `?from=` and `?to=` narrow them down. Everyone can ask. */
+/** The free times of a mentor, in UTC: `?from=` and `?to=` narrow them down, and `?type=` is one of the things they offer. Everyone can ask. */
 export async function GET(request: Request, { params }: Props) {
   try {
     const asked = window.safeParse(Object.fromEntries(new URL(request.url).searchParams));

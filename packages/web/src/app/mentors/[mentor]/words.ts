@@ -7,8 +7,9 @@ export type Why = Extract<Changed<object>, { ok: false }>["why"];
 
 export const noTime = "Pick a time first.";
 export const noPurpose = "Say what you would like to talk about.";
-/** What still has to change. The server checks the same again. */
-export const missing = ({ slot, purpose }: { slot: string | null; purpose: string }) => ({ ...(!slot && { slot: noTime }), ...(!cleanText(purpose) && { purpose: noPurpose }) });
+export const noType = "Pick what you would like first.";
+/** What still has to change. The server checks the same again. `picks`: this mentor has something to pick from. */
+export const missing = ({ picks, type, slot, purpose }: { picks: boolean; type: unknown; slot: string | null; purpose: string }) => ({ ...(picks && !type && { type: noType }), ...(!slot && { slot: noTime }), ...(!cleanText(purpose) && { purpose: noPurpose }) });
 
 export const tooMany = `You have ${limits.bookingsAhead} sessions ahead, which is the most one member can have. You can ask for another when one of them is over or cancelled.`;
 
@@ -17,6 +18,8 @@ export function bookingNo(why: Why, mentor: string) {
   switch (why) {
     case "slot-taken":
       return `Not sent. ${mentor} can't at that time any more. Pick another one.`;
+    case "type-gone":
+      return `Not sent. ${mentor} doesn't offer that any more. Pick something else.`;
     case "own-session":
       return "Not sent. You have another session at that time. Pick another one.";
     case "too-many":

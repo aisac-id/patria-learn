@@ -39,6 +39,10 @@ export const limits = {
   /** The most a mentor can set for their sessions in a day and in a week. Without either, as many as fit. */
   sessionsPerDay: 10,
   sessionsPerWeek: 30,
+  /** What a mentor offers, such as "Code review": how many, and the letters of each. */
+  sessionTypes: 8,
+  typeTitle: 60,
+  typeText: 300,
   /** What a student writes when they ask for a session, and how many of theirs may lie ahead. */
   purpose: 1000,
   bookingsAhead: 3,
@@ -58,6 +62,8 @@ export const limits = {
 
 /** How long a session can be, in minutes. */
 export const sessionLengths = [30, 45, 60] as const;
+/** And one of the things a mentor offers. */
+export const typeLengths = [15, ...sessionLengths] as const;
 
 /** Under a field, once it's nearly full. */
 export const lettersLeft = (most: number, text: string) => (most - text.length <= most / 10 ? `${most - text.length} ${most - text.length === 1 ? "letter" : "letters"} left` : undefined);

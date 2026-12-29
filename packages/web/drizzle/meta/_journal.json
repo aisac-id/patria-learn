@@ -141,6 +141,13 @@
       "when": 1798525580024,
       "tag": "0019_session_caps",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798525961827,
+      "tag": "0020_session_types",
+      "breakpoints": true
     }
   ]
 }

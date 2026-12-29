@@ -12,12 +12,13 @@ import { TextLink } from "@patria/platform-kit/parts/text-link";
 import type { Metadata } from "next";
 import { unstable_rethrow } from "next/navigation";
 import { catalogPath, coursePath, mentorPath, mentorsPath } from "@/address";
-import { mentorSlots } from "@/server/availability";
+import { mentorStarts } from "@/server/availability";
 import { askingFor } from "@/server/bookings";
 import { listPublished } from "@/server/courses";
 import { pageTags } from "@/server/link-tags";
 import { currentMember } from "@/server/member";
 import { publicMentor } from "@/server/mentors";
+import { offeredBy } from "@/server/session-types";
 import { listTopics } from "@/server/topics";
 import { whatWentWrong } from "@/server/what-went-wrong";
 import { siteName } from "@/site";
@@ -53,10 +54,12 @@ export default async function MentorPage(props: Props) {
   const mentor = await mentorAt(props);
   const member = await reader();
   const own = member?.id === mentor.id;
-  const [{ courses, total }, listed, slots, asking] = await Promise.all([
+  const types = own || !mentor.open ? [] : await offeredBy(mentor.id);
+  const lengths = types.length ? types.map(({ minutes }) => minutes) : [mentor.sessionMinutes];
+  const [{ courses, total }, listed, starts, asking] = await Promise.all([
     listPublished({ author: mentor.id }),
     listTopics(),
-    own ? [] : mentorSlots(mentor.id),
+    own ? {} : mentorStarts(mentor.id, lengths),
     member && !own ? askingFor(member, mentor.id) : undefined,
   ]);
   return (
@@ -88,7 +91,8 @@ export default async function MentorPage(props: Props) {
         }
       >
         <Stack gap="xl">
-          {!own && <BookSession mentor={mentor} starts={(slots ?? []).map(({ startsAt }) => +startsAt)} member={member && asking && { id: member.id, ...asking }} />}
+          {/* What to write or bring is for members, as what to know before they ask is. */}
+          {!own && <BookSession mentor={{ ...mentor, types: member ? types : types.map((type) => ({ ...type, intake: "" })) }} starts={starts} member={member && asking && { id: member.id, ...asking }} />}
           <Section title="Courses" action={total > courses.length && <TextLink alone href={catalogPath({ author: mentor.id })}>{`All ${total} courses`}</TextLink>}>
             {courses.length > 0 ? (
               <CourseGrid fill rows={courses.length <= 3}>

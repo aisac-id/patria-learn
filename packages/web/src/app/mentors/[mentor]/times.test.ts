@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { limits } from "../../../limits";
 import { daysOf, sessionTime } from "./times";
-import { bookingNo, missing, noPurpose, noTime, type Why } from "./words";
+import { bookingNo, missing, noPurpose, noTime, noType, type Why } from "./words";
 
 const starts = ["2027-01-14T12:00Z", "2027-01-14T16:45Z", "2027-01-14T17:30Z"].map(Date.parse);
 
@@ -28,12 +28,13 @@ test("a session in words", () => {
 });
 
 test("what is still missing", () => {
-  expect(missing({ slot: null, purpose: " \n\u200b" })).toEqual({ slot: noTime, purpose: noPurpose });
-  expect(missing({ slot: "1", purpose: "My grid" })).toEqual({});
+  expect(missing({ picks: false, type: undefined, slot: null, purpose: " \n\u200b" })).toEqual({ slot: noTime, purpose: noPurpose });
+  expect(missing({ picks: true, type: undefined, slot: "1", purpose: "My grid" })).toEqual({ type: noType });
+  expect(missing({ picks: true, type: {}, slot: "1", purpose: "My grid" })).toEqual({});
 });
 
 test("each no says what happened and what to do", () => {
-  const all: Why[] = ["slot-taken", "own-session", "too-many", "closed", "gone", "self-booking", "invalid", "offline", "signed-out", "other-site", "blocked", "failed"];
+  const all: Why[] = ["slot-taken", "type-gone", "own-session", "too-many", "closed", "gone", "self-booking", "invalid", "offline", "signed-out", "other-site", "blocked", "failed"];
   const said = all.map((why) => bookingNo(why, "Rina"));
   expect(new Set(said).size).toBe(all.length);
   // Without an answer nobody knows whether it was sent.

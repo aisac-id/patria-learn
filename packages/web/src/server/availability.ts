@@ -8,6 +8,7 @@ import { db } from "./db";
 import { members, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorshipBookings } from "./db/schema";
 import { isShown } from "./mentors";
 import { mentorOnly, type Member } from "./permissions";
+import { lengthOf } from "./session-types";
 import { freeSlots, type Hours, type Range, type Slot } from "./slots";
 import { saving, type Refusal } from "./writing";
 
@@ -110,10 +111,10 @@ export async function saveHours(member: Member, input: unknown): Promise<{ ok: t
 /** Which bookings hold their time. A request that nobody answered before it started holds nothing any more. */
 export const holdsTime = (now: Date) => or(eq(mentorshipBookings.status, "confirmed"), and(eq(mentorshipBookings.status, "pending"), gt(mentorshipBookings.startsAt, now)));
 
-type Asked = { from?: Date; to?: Date; now: Date };
-/** Whether someone may see them, and whether the mentor is open, is for whoever asks. */
-export async function freeTimes(from: From, mentor: Omit<Hours, "week" | "days"> & { id: string }, asked: Asked): Promise<Slot[]> {
-  const { now } = asked;
+type Rules = Omit<Hours, "week" | "days"> & { id: string };
+type Window = { from?: Date; to?: Date };
+/** Reads all that the free times of a mentor come out of, and then works them out for any length of a session. */
+async function freeTimesOf(from: From, mentor: Rules, now: Date) {
   const hours = await hoursOf(from, mentor.id, dateAt(mentor.timeZone, now.getTime()));
   // From more than a week ago on, because the sessions since Monday count for the most in this week.
   const booked = await from
@@ -121,21 +122,41 @@ export async function freeTimes(from: From, mentor: Omit<Hours, "week" | "days">
     .from(mentorshipBookings)
     .where(and(eq(mentorshipBookings.mentorId, mentor.id), or(holdsTime(now), eq(mentorshipBookings.status, "completed")), gt(mentorshipBookings.endsAt, new Date(+now - 8 * 86_400_000))));
   // The shortest notice is as long as the longest pause, so one that is over is never too close to a free time.
-  return freeSlots({ ...mentor, ...hours }, { ...asked, busy: booked.filter(({ status }) => status !== "completed"), counted: booked.map(({ startsAt }) => startsAt) });
+  const busy = booked.filter(({ status }) => status !== "completed");
+  const counted = booked.map(({ startsAt }) => startsAt);
+  return (sessionMinutes: number, asked: Window = {}): Slot[] => freeSlots({ ...mentor, ...hours, sessionMinutes }, { ...asked, now, busy, counted });
 }
 
-/**
- * The free times of a mentor, for everyone: none while they are closed. Undefined when everyone gets a 404 for their
- * page. It never says why a time isn't in it.
- */
-export async function mentorSlots(id: string, asked: Partial<Asked> = {}): Promise<Slot[] | undefined> {
-  const { now = new Date() } = asked;
+/** Whether someone may see them, and whether the mentor is open, is for whoever asks. */
+export const freeTimes = async (from: From, mentor: Rules, { now, minutes = mentor.sessionMinutes, ...asked }: Window & { now: Date; minutes?: number }) => (await freeTimesOf(from, mentor, now))(minutes, asked);
+
+/** What the free times of a mentor go by. Undefined when everyone gets a 404 for their page. */
+async function rulesOf(id: string) {
   const [mentor] = await db()
     .select({ ...settings, id: members.id, open: mentorProfiles.open })
     .from(mentorProfiles)
     .innerJoin(members, eq(members.id, mentorProfiles.memberId))
     .where(and(isShown, eq(members.id, authorFrom(id) ?? "")));
-  if (!mentor) return undefined;
+  return mentor;
+}
+
+/**
+ * The free times of a mentor, for everyone: none while they are closed. With a `type` they are as long as that is, and
+ * else as long as the mentor's sessions usually are. Undefined when everyone gets a 404 for their page, and when they
+ * don't offer that. It never says why a time isn't in it.
+ */
+export async function mentorSlots(id: string, { now = new Date(), type, ...asked }: Window & { now?: Date; type?: number } = {}): Promise<Slot[] | undefined> {
+  const mentor = await rulesOf(id);
+  const minutes = mentor && (type === undefined ? mentor.sessionMinutes : await lengthOf(db(), mentor.id, type));
+  if (!mentor || minutes === undefined) return undefined;
   if (!mentor.open) return [];
-  return freeTimes(db(), mentor, { ...asked, now });
+  return freeTimes(db(), mentor, { ...asked, now, minutes });
+}
+
+/** When the free times of a mentor start, by the length of a session, for a page that lets someone pick one. */
+export async function mentorStarts(id: string, lengths: number[], now = new Date()): Promise<Record<number, number[]>> {
+  const mentor = await rulesOf(id);
+  if (!mentor?.open) return {};
+  const times = await freeTimesOf(db(), mentor, now);
+  return Object.fromEntries(lengths.map((minutes) => [minutes, times(minutes).map(({ startsAt }) => +startsAt)]));
 }

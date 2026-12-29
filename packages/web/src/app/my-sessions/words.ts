@@ -13,7 +13,7 @@ export const otherOf = ({ mentor, student }: Booked, side: Side) => (side === "s
 
 /** What a row says. Its buttons come from the page. */
 export function rowOf(session: Booked, side: Side, zone: string, now: Date): SessionRow {
-  const { id, status, mentor, student, startsAt, endsAt, purpose, link, note, reason, cancelledBy, course, shown } = session;
+  const { id, status, mentor, student, startsAt, endsAt, kind, purpose, link, note, reason, cancelledBy, course, shown } = session;
   const late = isLate(session, now);
   const willBe = status === "confirmed" && endsAt > now;
   const me = side === "student" ? student : mentor;
@@ -23,6 +23,7 @@ export function rowOf(session: Booked, side: Side, zone: string, now: Date): Ses
     // A student has no page.
     person: { name: otherOf(session, side).name, href: side === "student" && shown ? mentorPath(mentor.id) : undefined },
     ...sessionTime(+startsAt, +endsAt, zone),
+    kind: kind ?? undefined,
     purpose,
     notes: [
       ...(course ? [{ label: "About the course", text: course }] : []),

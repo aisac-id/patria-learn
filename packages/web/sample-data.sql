@@ -457,10 +457,20 @@ INSERT INTO mentor_availability_overrides (mentor_id, date, available, start_min
   SELECT member_id, current_date + differs.ahead, differs.first IS NOT NULL, differs.first * 60, differs.last * 60 FROM mentor_profiles JOIN members ON members.id = member_id
   JOIN (VALUES (9, NULL, NULL), (12, 10, 12)) AS differs (ahead, first, last) ON members.name = 'Rina';
 
+-- What Rina offers. Students don't see the last one. Sekar and Bayu say nothing about it.
+INSERT INTO mentor_session_types (mentor_id, title, description, duration_min, intake_prompt, position, active)
+  SELECT member_id, offered.title, offered.description, offered.minutes, offered.intake, offered.position, offered.active FROM mentor_profiles JOIN members ON members.id = member_id
+  JOIN (VALUES
+    ('Code review', 'We read your code together, and leave with a list of what to change.', 30, 'Send the link to your code, and say what worries you about it.', 0, true),
+    ('A quick question', 'One thing that keeps you from going on.', 15, '', 1, true),
+    ('Your portfolio', 'What someone sees in the first minute, and what they miss.', 45, 'Send the address of your site, and the kind of work you are looking for.', 2, true),
+    ('Pairing for an hour', 'We build something small together.', 60, '', 3, false)
+  ) AS offered (title, description, minutes, intake, position, active) ON members.name = 'Rina';
+
 -- Wulan asked for two sessions. Sekar confirmed hers for the first Tuesday after this week, and Rina has yet to answer for that Monday.
 -- Two weeks ago Rina and she had one, and last week another that Rina hasn't marked as completed. She cancelled one with Sekar.
-INSERT INTO mentorship_bookings (mentor_id, student_id, course_id, starts_at, ends_at, purpose, status, meeting_url, revision)
-  SELECT mentor.id, student.id, (SELECT min(courses.id) FROM courses WHERE courses.title = asked.course AND courses.author_id = mentor.id), asked.starts_at, asked.starts_at + asked.length, asked.purpose, asked.status, asked.link, asked.revision
+INSERT INTO mentorship_bookings (mentor_id, student_id, course_id, session_type_id, starts_at, ends_at, purpose, status, meeting_url, revision)
+  SELECT mentor.id, student.id, (SELECT min(courses.id) FROM courses WHERE courses.title = asked.course AND courses.author_id = mentor.id), (SELECT id FROM mentor_session_types WHERE mentor_id = mentor.id AND title = 'Code review'), asked.starts_at, asked.starts_at + asked.length, asked.purpose, asked.status, asked.link, asked.revision
   FROM (VALUES
     ('Rina', 'Responsive layouts with CSS Grid', (date_trunc('week', now() AT TIME ZONE 'Asia/Jakarta') + interval '7 days 19 hours') AT TIME ZONE 'Asia/Jakarta', interval '30 minutes', E'My grid breaks on a phone.\n\nThe page: https://example.org/shop', 'pending', '', 0),
     ('Sekar', NULL, (date_trunc('week', now() AT TIME ZONE 'Asia/Makassar') + interval '8 days 8 hours') AT TIME ZONE 'Asia/Makassar', interval '45 minutes', 'From a sketch to a first prototype.', 'confirmed', 'https://meet.example.org/sekar', 1)

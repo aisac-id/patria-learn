@@ -94,6 +94,7 @@ import { Select } from "#parts/select";
 import { SessionRows } from "#parts/session-rows";
 import { SessionState } from "#parts/session-state";
 import { SidebarLayout } from "#parts/sidebar-layout";
+import { SessionTypeEditor } from "#parts/session-type-editor";
 import { SetupChecklist } from "#parts/setup-checklist";
 import { SignInDoor } from "#parts/sign-in-door";
 import { SignInPanel } from "#parts/sign-in-panel";
@@ -231,6 +232,26 @@ const timeZones = [
   { value: "Europe/Amsterdam", label: "Amsterdam (UTC+1)", also: "Europe/Amsterdam Netherlands" },
   { value: "long", label: LONG },
 ];
+
+function EditSessionTypes() {
+  const [types, setTypes] = useState([
+    { key: "a", title: "Code review", description: "We read your code together.", minutes: 30, intake: "Send the link to your code.", active: true },
+    { key: "b", title: LONG, description: "", minutes: 45, intake: "", active: false },
+    { key: "c", title: "", description: "", minutes: 15, intake: "", active: true },
+  ]);
+  const made = useRef(0);
+  return (
+    <SessionTypeEditor
+      value={types}
+      onChange={setTypes}
+      create={() => ({ key: `new-${++made.current}`, title: "", description: "", minutes: 30, intake: "", active: true })}
+      lengths={[15, 30, 45, 60]}
+      most={4}
+      letters={{ title: 60, description: 300, intake: 300 }}
+      tried
+    />
+  );
+}
 
 function EditSchedule({ start, maxRanges = 28, maxDays = 100 }: { start: Schedule; maxRanges?: number; maxDays?: number }) {
   const [value, setValue] = useState(start);
@@ -1035,7 +1056,7 @@ export const previews: Record<string, ComponentType> = {
           label={named("Sessions you booked")}
           zone="Jakarta (UTC+7)"
           rows={[
-            { id: 1, state: "confirmed", person: { name: "Rina Putri", href: HERE }, day: "Thursday, 14 January 2027", time: "19:00 to 19:30", purpose: "My query takes four seconds.\nCan we read its plan together?", notes: [{ label: "Note from Rina Putri", text: "Bring the plan as text, not as a picture." }], callHref: "https://meet.example/rina", calendarHref: "/session.ics", actions: <ConfirmDialog trigger={{ label: "Cancel", variant: "destructive", size: "sm" }} title="Cancel this session?" description="Rina Putri gets the time back. You can book another one." confirmLabel="Cancel session" busyLabel="Cancelling" cancelLabel="Keep it" tone="danger" onConfirm={wait} /> },
+            { id: 1, state: "confirmed", person: { name: "Rina Putri", href: HERE }, day: "Thursday, 14 January 2027", time: "19:00 to 19:30", kind: "Code review", purpose: "My query takes four seconds.\nCan we read its plan together?", notes: [{ label: "Note from Rina Putri", text: "Bring the plan as text, not as a picture." }], callHref: "https://meet.example/rina", calendarHref: "/session.ics", actions: <ConfirmDialog trigger={{ label: "Cancel", variant: "destructive", size: "sm" }} title="Cancel this session?" description="Rina Putri gets the time back. You can book another one." confirmLabel="Cancel session" busyLabel="Cancelling" cancelLabel="Keep it" tone="danger" onConfirm={wait} /> },
             { id: 2, state: "cancelled", person: { name: "محمد الأمين" }, day: "Wednesday, 29 September 2027", time: "08:00 to 09:00", purpose: "أريد أن أفهم الفروع في Git.", notes: [{ label: "Why it was cancelled", text: "أنا مريض اليوم." }] },
             { id: 3, state: "not-answered", person: { name: "Bayu" }, day: "Monday, 4 January 2027", time: "23:45 to 00:15" },
           ]}
@@ -1063,6 +1084,8 @@ export const previews: Record<string, ComponentType> = {
       </Stack>
     );
   },
+
+  "session-type-editor": () => <EditSessionTypes />,
 
   "setup-checklist": () => (
     <SetupChecklist

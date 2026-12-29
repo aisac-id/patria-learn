@@ -47,6 +47,7 @@ The constraint needs `btree_gist`. It comes with Postgres, and the owner of a da
 - **In each range** the first slot starts where the range starts, and every next one a session and a pause later. With 30 minutes, a pause of 15 and "Monday, 19:00 to 21:00" that is 19:00, 19:45 and 20:30, and all three can be booked. The last session has to end inside the range, the pause after it doesn't.
 - **A slot is free** when it is neither too soon nor too far ahead, and no booking that holds its time is closer to it than the pause. So a booking from before the mentor changed the length or the pause counts too.
 - **A mentor can set the most sessions they take in a day and in a week.** Once a day or a week has that many, it has no free times. Days and weeks are those of the mentor's time zone, and a week goes from Monday to Sunday. `pending`, `confirmed` and `completed` count, so a session that took place this week does too. Declining and cancelling give the place back, and so does a request that nobody answered in time. The server checks it under the lock on the mentor's profile, with the rest.
+- **What a mentor offers has a length of its own,** from 15 to 60 minutes, such as "Code review, 30 minutes". When a mentor offers anything, their page asks a student to pick it first, and shows the slots that are as long. The hours, the pause and the most in a day and in a week are the same for all of them. A request without one stays possible: that is a session of the mentor's usual length. So sessions from before there was anything to pick, and mentors who offer nothing in particular, need no rule of their own.
 - **A range stays inside one day,** from 00:00 to 24:00 at most. Who has time from 22:00 to 01:00 gives two ranges, and no session lies across midnight.
 - **How far ahead has to be longer than the shortest notice.** The page and the server refuse anything else, because then there would never be a slot.
 - `server/slots.ts` works the slots out, from the weekly hours, the days that differ, and what is booked. It reads no clock and no database by itself, so every case can be tested.
@@ -75,6 +76,7 @@ When it is lifted again, the page is back as it was.
 |---|---|---|
 | A mentor's page: headline, about, languages, topics, time zone, whether they are open | Everyone, while the mentor has the role and the page isn't suspended | The mentor changes it, or their account is deleted |
 | A mentor's usual link to the call, and their note for students | The link: students with a confirmed booking. The note: everyone who can book | The mentor changes it, or their account is deleted |
+| What a mentor offers | Everyone, what students can pick. Members, what to write or bring for it. Only the mentor, the rest | The mentor deletes it, or their account is deleted |
 | Availability | Everyone sees the free times. Only the mentor sees the hours behind them | The mentor changes it, or their account is deleted |
 | A booking: who, when, purpose, course, state, link, note and reason | Its student and its mentor. Not admins | One of the two accounts is deleted |
 | The email address | Nobody. The site itself writes to it when mail is set up | The account is deleted |
@@ -101,6 +103,7 @@ They move into `packages/web/src/limits.ts` with the feature that uses them. A m
 | Pause between two sessions | 0 to 60 minutes. 15 to start with |
 | Shortest notice | 1 hour to 7 days. 24 hours to start with |
 | How far ahead | 1 to 90 days, and longer than the shortest notice. 30 to start with |
+| Things a mentor offers | 8, of 15, 30, 45 or 60 minutes. The name 60 letters, the rest 300 each |
 | Most sessions in a day, in a week | 1 to 10, 1 to 30. As many as fit to start with |
 | Weekly hours of one mentor | 28 ranges |
 | Days that differ | 100 |

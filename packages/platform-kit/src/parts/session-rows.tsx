@@ -15,6 +15,8 @@ export type SessionRow = {
   day: string;
   /** Such as "19:00 to 19:30". */
   time: string;
+  /** What the mentor offers that it is, such as "Code review". */
+  kind?: string;
   /** What the student wants to talk about. */
   purpose?: string;
   /** What else was written, and by whom: "Note from Rina", "Why it was cancelled". */
@@ -47,7 +49,7 @@ export function SessionRows({ label, zone, rows, headingLevel = 3 }: SessionRows
         All times are in <span className="font-semibold">{zone}</span>.
       </p>
       <ul aria-label={label} className="min-w-0 divide-y border-y">
-        {rows.map(({ id, state, person, day, time, purpose, notes = [], callHref, calendarHref, actions }) => {
+        {rows.map(({ id, state, person, day, time, kind, purpose, notes = [], callHref, calendarHref, actions }) => {
           // Buttons of several rows have the same words. These tell them apart for a screen reader.
           const which = `${person.name}, ${day}, ${time}`;
           return (
@@ -72,6 +74,7 @@ export function SessionRows({ label, zone, rows, headingLevel = 3 }: SessionRows
                   </div>
                   <SessionState state={state} />
                 </div>
+                {kind && <p className="font-semibold wrap-anywhere">{kind}</p>}
                 {purpose && <p className="whitespace-pre-line wrap-anywhere">{purpose}</p>}
                 {notes.map((note) => (
                   <div key={note.label} className="min-w-0 text-muted-foreground">

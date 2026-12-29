@@ -11,6 +11,8 @@ export type CalendarSession = {
   startsAt: Date;
   endsAt: Date;
   purpose: string;
+  /** What the mentor offers that it is, such as "Code review". */
+  kind: string | null;
   /** An http or https address, or empty. */
   link: string;
   revision: number;
@@ -44,7 +46,7 @@ function folded(line: string) {
 }
 
 /** `host`: the site's own, so that no other calendar entry in the world has the same name. */
-export function calendarFile({ id, mentor, student, startsAt, endsAt, purpose, link, revision, changedAt }: CalendarSession, host: string) {
+export function calendarFile({ id, mentor, student, startsAt, endsAt, purpose, kind, link, revision, changedAt }: CalendarSession, host: string) {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -56,7 +58,7 @@ export function calendarFile({ id, mentor, student, startsAt, endsAt, purpose, l
     `DTSTAMP:${utc(changedAt)}`,
     `DTSTART:${utc(startsAt)}`,
     `DTEND:${utc(endsAt)}`,
-    `SUMMARY:${text(`Session: ${student} and ${mentor}`)}`,
+    `SUMMARY:${text(`${kind ?? "Session"}: ${student} and ${mentor}`)}`,
     `DESCRIPTION:${text(link ? `${purpose}\n\n${link}` : purpose)}`,
     ...(link ? [`LOCATION:${text(link)}`, `URL:${link}`] : []),
     "STATUS:CONFIRMED",

@@ -213,4 +213,4 @@ What came up after M8 to M10 were planned. Issues 38, 39, 41 to 45 and 47 ask fo
 - [ ] **E3** The most sessions a mentor takes in a day and in a week (issue 37)
   - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
 - [ ] **E4** What a mentor offers, such as a code review of 30 minutes, to pick from before a time (issue 37)
-  - Next: the table, the form for the mentor, and the choice on their page.
+  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.

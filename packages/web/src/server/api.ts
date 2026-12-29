@@ -26,6 +26,7 @@ const statuses: Record<Reason, number> = {
   pending: 409,
   closed: 409,
   "slot-taken": 409,
+  "type-gone": 409,
   "own-session": 409,
   "self-booking": 422,
   invalid: 422,

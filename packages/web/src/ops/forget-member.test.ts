@@ -1,7 +1,7 @@
 import { eq, ne, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { useTestDatabase } from "../server/db/for-tests";
-import { accounts, chapters, courses, images, lessons, members, finishedLessons, lessonNotes, memberInterests, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorshipBookings, savedCourses, sessions, topics, verifications } from "../server/db/schema";
+import { accounts, chapters, courses, images, lessons, members, finishedLessons, lessonNotes, memberInterests, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorSessionTypes, mentorshipBookings, savedCourses, sessions, topics, verifications } from "../server/db/schema";
 import { startTestStorage } from "../server/storage-for-tests";
 import { forgetMember } from "./forget-member";
 
@@ -153,6 +153,8 @@ test("their applications go too, and one they answered as an admin stays without
   // Two times on one day are one day.
   await db.insert(mentorAvailabilityOverrides).values(["ana", "ana", "budi"].map((mentorId) => ({ mentorId, date: "2027-01-14", available: true, ...hours })));
   expect(await forgetMember("ana@example.com")).toContain("Hours as a mentor: 2 in a week, 1 day that differs");
+  await db.insert(mentorSessionTypes).values(["ana", "ana", "budi"].map((mentorId, position) => ({ mentorId, title: "Code review", minutes: 30, position })));
+  expect(await forgetMember("ana@example.com")).toContain("What they offer as a mentor: 2");
   expect(await db.select().from(mentorApplications)).toHaveLength(3);
   expect(await forgetMember("ana@example.com", "--yes")).toContain("Deleted.");
   expect((await db.select().from(mentorProfiles)).map((page) => page.memberId)).toEqual(["budi"]);

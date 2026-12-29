@@ -8,6 +8,7 @@ const session: CalendarSession = {
   startsAt: new Date("2027-01-14T12:00Z"),
   endsAt: new Date("2027-01-14T12:30Z"),
   purpose: "My grid",
+  kind: null,
   link: "https://meet.example.org/rina",
   revision: 1,
   changedAt: new Date("2027-01-10T08:05:09.123Z"),
@@ -15,6 +16,10 @@ const session: CalendarSession = {
 const file = (more: Partial<CalendarSession> = {}) => calendarFile({ ...session, ...more }, "learn.example.org");
 /** The lines as a calendar reads them: a line that starts with a space goes on with the one before. */
 const lines = (text: string) => text.replaceAll("\r\n ", "").split("\r\n");
+
+test("what the mentor offers is the name of the entry, with its commas marked", () => {
+  expect(lines(file({ kind: "CV, portfolio" }))).toContain("SUMMARY:CV\\, portfolio: Wulan and Rina");
+});
 
 test("a session as RFC 5545 has it", () => {
   expect(file()).toBe(
