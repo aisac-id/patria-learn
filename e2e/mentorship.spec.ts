@@ -127,7 +127,8 @@ test("a mentor declines one request, and marks a session that took place as comp
   await dialog(mentor.page).getByRole("button", { name: "Yes, it did" }).click();
   await said(mentor.page, `The session with ${student.name} is completed.`);
   await expect(list(mentor.page, past)).toContainText(["Declined", "Completed", "Not answered"]);
-  await expect(list(mentor.page, past).getByRole("button")).toHaveCount(0);
+  // All that is left to do is to write down what they talked about.
+  await expect(list(mentor.page, past).getByRole("button")).toHaveText(["Write notes"]);
 
   await student.page.goto("/my-sessions");
   await expect(list(student.page, past)).toContainText([`Note from ${mentor.name}`, "Completed", "Not answered"]);

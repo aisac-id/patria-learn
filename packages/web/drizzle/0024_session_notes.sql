@@ -1,0 +1,1 @@
+ALTER TABLE "mentorship_bookings" ADD COLUMN "session_notes" text DEFAULT '' NOT NULL;

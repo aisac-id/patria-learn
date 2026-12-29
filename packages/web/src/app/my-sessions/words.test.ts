@@ -13,6 +13,7 @@ const session: Booked = {
   link: "https://meet.example.org/rina",
   note: "Bring your code",
   reason: "",
+  notes: "",
   cancelledBy: null,
   movedBy: null,
   movedFrom: null,
@@ -63,6 +64,11 @@ test("the call and the calendar file are there until the session ends", () => {
 test("a request that nobody answered before it started says so", () => {
   expect(row({ status: "pending" }).state).toBe("pending");
   expect(row({ status: "pending" }, "mentor", session.startsAt).state).toBe("not-answered");
+});
+
+test("both read what the mentor wrote down about the call", () => {
+  const noted = { status: "completed", notes: "1. Name the areas\n2. Then the gaps", note: "", course: null } as const;
+  for (const side of ["student", "mentor"] as const) expect(notes(noted, side)).toEqual(["Notes of the session: 1. Name the areas\n2. Then the gaps"]);
 });
 
 test("one that the student missed says so to both, and to the student what they can do", () => {

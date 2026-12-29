@@ -42,7 +42,7 @@ const put = async (startsAt = at("12:00"), more: Partial<typeof mentorshipBookin
   (await db.insert(mentorshipBookings).values({ mentorId: "ana", studentId: "wulan", startsAt, endsAt: new Date(+startsAt + 1_800_000), purpose: "Mine", ...more }).returning())[0]!;
 const stored = async (id: number) => (await db.select().from(mentorshipBookings).where(eq(mentorshipBookings.id, id)))[0]!;
 
-const parts = { confirmed: { link, note: "" }, declined: { note: "" }, cancelled: { reason: "I'm ill" }, completed: {}, missed: {}, agreed: {} };
+const parts = { confirmed: { link, note: "" }, declined: { note: "" }, cancelled: { reason: "I'm ill" }, completed: {}, missed: {}, agreed: {}, noted: { notes: "Name the areas first." } };
 const input = (to: BookingChange["to"], more: object = {}) => ({ to, revision: 0, save: `save-of-${to}`, by: "hand", ...parts[to], ...more });
 const change = (who: Member, { id }: Row, to: BookingChange["to"], more?: object) => changeBooking(who, id, input(to, more));
 
@@ -79,17 +79,17 @@ describe("changing a session", () => {
     ["pending", "12:00", [], []],
     ["pending", "12:31", [], []],
     ["confirmed", "11:59", ["cancelled"], ["cancelled"]],
-    ["confirmed", "12:00", ["cancelled", "completed"], ["cancelled"]],
-    ["confirmed", "12:29", ["cancelled", "completed"], ["cancelled"]],
-    ["confirmed", "12:30", ["completed", "missed"], []],
+    ["confirmed", "12:00", ["cancelled", "completed", "noted"], ["cancelled"]],
+    ["confirmed", "12:29", ["cancelled", "completed", "noted"], ["cancelled"]],
+    ["confirmed", "12:30", ["completed", "missed", "noted"], []],
     ["declined", "11:59", [], []],
     ["cancelled", "11:59", [], []],
-    ["completed", "12:10", [], []],
+    ["completed", "12:40", ["noted"], []],
   ] as const)("%s at %s: the mentor can make it %j, and the student %j", async (status, time, mentorCan, studentCan) => {
     vi.setSystemTime(at(time));
     for (const [who, can] of [[ana, mentorCan], [wulan, studentCan]] as const) {
       const done: string[] = [];
-      for (const to of ["confirmed", "declined", "cancelled", "completed", "missed"] as const) {
+      for (const to of ["confirmed", "declined", "cancelled", "completed", "missed", "noted"] as const) {
         const row = await put(undefined, { status });
         const got = await change(who, row, to).catch((error: unknown) => error);
         if (got instanceof NotAllowed) expect([who, to]).not.toEqual([ana, to]);
@@ -123,6 +123,34 @@ describe("changing a session", () => {
     }
   });
 
+  test("the notes of a call are for its two people, stay plain text, and leave its state as it is", async () => {
+    vi.setSystemTime(at("13:00"));
+    const row = await put(undefined, { status: "completed" });
+    expect(await change(ana, row, "noted", { notes: " <b>First</b>\r\nname the areas \n" })).toEqual({ ok: true });
+    expect(await stored(row.id)).toMatchObject({ status: "completed", notes: "<b>First</b>\nname the areas", revision: 1 });
+    for (const list of [await studentSessions(wulan), await mentorSessions(ana)]) expect(list.past.sessions).toEqual([expect.objectContaining({ notes: "<b>First</b>\nname the areas" })]);
+    for (const who of [tono, budi, sari]) {
+      expect(await change(who, row, "noted", { revision: 1 })).toEqual(no("gone"));
+      expect((await studentSessions(who)).past.total + (await mentorSessions(who)).past.total).toBe(0);
+    }
+    // From a page that shows what was there before.
+    expect(await change(ana, row, "noted", { save: "from-another-tab" })).toEqual(no("changed"));
+    expect(await change(ana, row, "noted", { revision: 1, notes: "a".repeat(limits.sessionNotes + 1) })).toEqual(no("invalid"));
+    expect(await change(ana, row, "noted", { revision: 1, notes: " \n", save: "to-take-them-away" })).toEqual({ ok: true });
+    expect((await stored(row.id)).notes).toBe("");
+  });
+
+  test("notes that were written before it was completed stay", async () => {
+    vi.setSystemTime(at("12:20"));
+    const row = await put(undefined, { status: "confirmed" });
+    expect(await change(ana, row, "noted")).toEqual({ ok: true });
+    expect(await change(ana, row, "completed", { revision: 1 })).toEqual({ ok: true });
+    expect(await stored(row.id)).toMatchObject({ status: "completed", notes: "Name the areas first." });
+    vi.setSystemTime(at("13:00"));
+    const missed = await put(at("12:45"), { status: "confirmed", missedAt: at("13:00") });
+    expect(await change(ana, missed, "noted")).toEqual(no("changed"));
+  });
+
   test("one that was marked as missed can still be marked as completed, and then not as missed any more", async () => {
     vi.setSystemTime(at("13:00"));
     const row = await put(undefined, { status: "confirmed" });
@@ -139,7 +167,7 @@ describe("changing a session", () => {
 
   test("a student can't confirm, decline or complete, also not what waits", async () => {
     const row = await put();
-    for (const to of ["confirmed", "declined", "completed", "missed"] as const) await expect(change(wulan, row, to)).rejects.toThrow(NotAllowed);
+    for (const to of ["confirmed", "declined", "completed", "missed", "noted"] as const) await expect(change(wulan, row, to)).rejects.toThrow(NotAllowed);
     expect(await stored(row.id)).toEqual(row);
   });
 

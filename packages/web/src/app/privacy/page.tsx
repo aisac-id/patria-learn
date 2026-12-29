@@ -62,7 +62,7 @@ export default async function PrivacyPage() {
         </Text>
         <Text>
           If you ask a mentor for a session, we keep with whom and when it is, what you want to talk about, the course if you named one, and what became of it: whether it was confirmed, whether one of
-          you moved it and from when, whether you missed it, the link to the call, and what either of you wrote when you answered or cancelled.
+          you moved it and from when, whether you missed it, the link to the call, what either of you wrote when you answered or cancelled, and what the mentor wrote down after the call.
           Only the two of you can read that, not other members or the admins. Neither of you sees the other's email address. Everyone can see that the mentor
           isn't free at that time any more, but not why. Who misses sessions again and again can't ask for new ones for a few days. Admins see who that is and
           how many it were, not with whom.
@@ -99,7 +99,7 @@ export default async function PrivacyPage() {
         <BulletList
           items={[
             "While you sign in, a cookie lives for a few minutes. After that, one keeps you signed in for 30 days, or until you sign out.",
-            "While you write a course, a note, your page as a mentor or a request for a session, text that isn't saved yet is also kept in that browser tab. Signing out or closing the tab clears it.",
+            "While you write a course, a note, your page as a mentor, a request for a session or what you talked about in one, text that isn't saved yet is also kept in that browser tab. Signing out or closing the tab clears it.",
             "When you switch between light and dark, your browser remembers which one you chose. It isn't sent to us.",
             "The catalog remembers whether you chose covers or a list. Your browser also remembers the last lesson you opened, so the catalog can offer to go on there. Neither is sent to us.",
           ]}

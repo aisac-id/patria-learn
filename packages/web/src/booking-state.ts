@@ -20,8 +20,8 @@ type Session = {
 /** Whether a request got no answer before its time started. Nothing leads out of that. */
 export const isLate = ({ status, startsAt }: Pick<Session, "status" | "startsAt">, now: Date) => status === "pending" && startsAt <= now;
 
-/** What a member does with a session. All but "agreed", "moved" and "missed" are the state it has then. */
-export type Step = Exclude<State, "pending"> | "agreed" | "moved" | "missed";
+/** What a member does with a session. All but "agreed", "moved", "missed" and "noted" are the state it has then. */
+export type Step = Exclude<State, "pending"> | "agreed" | "moved" | "missed" | "noted";
 /** Only the student agrees, and only the mentor does the rest of what isn't for both. */
 export const onlyFor = (step: Step): Side | undefined => (step === "agreed" ? "student" : step === "cancelled" || step === "moved" ? undefined : "mentor");
 
@@ -33,6 +33,7 @@ export function canBecome(step: Step, session: Session, by: Side, now: Date) {
   if (step === "cancelled") return waits || (status === "confirmed" && endsAt > now);
   if (step === "moved") return (waits || (status === "confirmed" && startsAt > now)) && moves < limits.sessionMoves;
   if (step === "missed") return status === "confirmed" && endsAt <= now && !missedAt;
+  if (step === "noted") return status === "completed" || (status === "confirmed" && startsAt <= now && !missedAt);
   // Also one that was marked as missed by mistake.
   return status === "confirmed" && startsAt <= now;
 }

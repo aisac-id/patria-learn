@@ -10,31 +10,18 @@ import { Form } from "@patria/platform-kit/parts/form";
 import { Input } from "@patria/platform-kit/parts/input";
 import { Row } from "@patria/platform-kit/parts/row";
 import { Textarea } from "@patria/platform-kit/parts/textarea";
-import { useRef, useState } from "react";
-import { bookingPath, movePath } from "@/address";
-import { canBecome, type Side, type Step } from "@/booking-state";
+import { useState } from "react";
+import { movePath } from "@/address";
+import { canBecome, type Step } from "@/booking-state";
 import { lettersLeft, limits } from "@/limits";
-import { newSave } from "@/saving";
-import type { Booked, BookingChange } from "@/server/booking-states";
 import { cleanText } from "@/text";
-import { useChange } from "@/use-change";
 import { webAddress } from "@/web-address";
+import { SessionNotes } from "./session-notes";
+import { useSessionChange, type SessionProps } from "./use-session-change";
 import { changeNo, noLink, noReason, otherOf } from "./words";
 
-type Props = {
-  session: Booked;
-  side: Side;
-  /** Such as "Thursday, 14 January 2027, 19:00 to 19:30". */
-  when: string;
-  /** The mentor's usual link to the call. */
-  link?: string;
-  /** Whether this mentor can confirm now. */
-  confirms?: boolean;
-  now: Date;
-};
-
 /** What one of the two people can do with a session now. */
-export function SessionActions(props: Props) {
+export function SessionActions(props: SessionProps) {
   const { session, side, confirms, now } = props;
   const may = (step: Step) => canBecome(step, session, side, now);
   return (
@@ -48,6 +35,7 @@ export function SessionActions(props: Props) {
         </ButtonLink>
       )}
       {may("declined") && <Answering {...props} to="declined" />}
+      {may("noted") && <SessionNotes {...props} />}
       {may("completed") && <Ending {...props} to="completed" />}
       {may("missed") && <Ending {...props} to="missed" />}
       {/* A mentor declines what waits for them. Both free the time. */}
@@ -86,25 +74,8 @@ const words = {
   },
 };
 
-/** A change without what tells one try from another. */
-type Part<Change> = Change extends unknown ? Omit<Change, "revision" | "save" | "by"> : never;
-
-/** Sends a change of this session. The same one pressed again keeps its id, so an answer that got lost does no harm. */
-function useSessionChange({ id, revision }: Booked) {
-  const { send, busy } = useChange();
-  const last = useRef<{ what: string; save: string }>(null);
-  return {
-    busy,
-    change: (part: Part<BookingChange>) => {
-      const what = JSON.stringify(part);
-      if (last.current?.what !== what) last.current = { what, save: newSave() };
-      return send("PUT", bookingPath(id), { ...part, revision, save: last.current.save, by: "hand" });
-    },
-  };
-}
-
 /** A button that opens a dialog with room for a note, and for the link when it confirms. */
-function Answering({ session, side, when, link: usual = "", to }: Props & { to: keyof typeof words }) {
+function Answering({ session, side, when, link: usual = "", to }: SessionProps & { to: keyof typeof words }) {
   const { label, busy: busyLabel, title, then, field, help, said } = words[to];
   const { name } = otherOf(session, side);
   const { change, busy } = useSessionChange(session);
@@ -150,7 +121,7 @@ function Answering({ session, side, when, link: usual = "", to }: Props & { to: 
 }
 
 /** The student says yes to the time their mentor picked. */
-function Agreeing({ session, side, when }: Props) {
+function Agreeing({ session, side, when }: SessionProps) {
   const { name } = otherOf(session, side);
   const { change } = useSessionChange(session);
   const { say } = useAnswer();
@@ -192,7 +163,7 @@ const ends = {
 };
 
 /** The mentor says how a session ended. */
-function Ending({ session, side, when, to }: Props & { to: keyof typeof ends }) {
+function Ending({ session, side, when, to }: SessionProps & { to: keyof typeof ends }) {
   const { label, title, then, yes, said } = ends[to];
   const { name } = otherOf(session, side);
   const { change } = useSessionChange(session);

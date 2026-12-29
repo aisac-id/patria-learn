@@ -135,7 +135,7 @@ Then:
 | `mentor_profiles`, `mentor_topics` | A mentor's page: headline, about, languages, time zone, topics, how long a session is, the pause, the shortest notice and how far ahead, whether they are open, their usual link to the call and note for students, and whether an admin suspended it. There is a row from the first time they save it. Goes with the member | Built |
 | `mentor_availability`, `mentor_availability_overrides` | The hours a mentor gives each week in their own time zone, and the days that differ: a row for each range, or one that says it is a day off. Only the mentor sees them. Every save replaces them. Goes with their page | Built |
 | `mentor_session_types` | What a mentor offers: name, length, what they do in it, what a student should write or bring, the order, and whether students can pick it. Everyone sees the ones that can be picked. Goes with their page. Deleting one leaves the sessions that were booked for it | Built |
-| `mentorship_bookings` | Who booked whom, when, what for, its state, the link to the call and the notes, who moved it from when, when its two people were reminded, and whether the student missed it. No two that hold a time of the same mentor can overlap. A request that nobody answered before it started stays `pending`, and holds nothing any more. Goes with either of the two. [Decision 19](decisions/019-mentorship-booking.md) | Built. Only its two people see it: `server/bookings.ts` |
+| `mentorship_bookings` | Who booked whom, when, what for, its state, the link to the call, what the two wrote, the mentor's notes of the call, who moved it from when, when its two people were reminded, and whether the student missed it. No two that hold a time of the same mentor can overlap. A request that nobody answered before it started stays `pending`, and holds nothing any more. Goes with either of the two. [Decision 19](decisions/019-mentorship-booking.md) | Built. Only its two people see it: `server/bookings.ts` |
 
 Rules:
 
@@ -180,7 +180,7 @@ State: courses are built. A public page reads only published courses, a mentor o
 | Read a booking, and get its calendar file once it is confirmed | No | The one who booked it | Yes | No | No |
 | Confirm a booking | No | A time its mentor picked | A time the student picked, unless their page is suspended | No | No |
 | Move a booking | No | The one who booked it | Yes | No | No |
-| Decline a booking, complete it or mark it as missed | No | No | Yes | No | No |
+| Decline a booking, complete it, mark it as missed or write the notes of the call | No | No | Yes | No | No |
 | Cancel a booking | No | The one who booked it | Yes | No | No |
 | See who can't book for now, after missing sessions, and end that | No | Only for themselves | No | No | Yes |
 

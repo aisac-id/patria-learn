@@ -12,18 +12,20 @@ import { holdsTime } from "./availability";
 import { tellOther } from "./booking-mail";
 import { isPublished } from "./courses";
 import { db } from "./db";
-import { courses, members, mentorProfiles, mentorSessionTypes, mentorshipBookings } from "./db/schema";
+import { courses, members, mentorProfiles, mentorSessionTypes, mentorshipBookings, type bookingStates } from "./db/schema";
 import { hasMentorPage, isShown } from "./mentors";
 import { isMentor, NotAllowed, type Member } from "./permissions";
 import { saving } from "./writing";
 
-const words = (least: number) => z.string().transform(cleanText).pipe(z.string().min(least).max(limits.sessionNote));
+const words = (least: number, most: number = limits.sessionNote) => z.string().transform(cleanText).pipe(z.string().min(least).max(most));
 const change = z.discriminatedUnion("to", [
   saving.extend({ to: z.literal("confirmed"), link: z.string().transform(webAddress).pipe(z.string().max(limits.link)), note: words(0) }),
   saving.extend({ to: z.literal("declined"), note: words(0) }),
   saving.extend({ to: z.literal("cancelled"), reason: words(1) }),
   saving.extend({ to: z.literal("completed") }),
   saving.extend({ to: z.literal("missed") }),
+  // What the mentor wrote down about the call. Empty takes it away.
+  saving.extend({ to: z.literal("noted"), notes: words(0, limits.sessionNotes) }),
   // The student says yes to a time the mentor picked. The link is there already.
   saving.extend({ to: z.literal("agreed") }),
 ]);
@@ -37,6 +39,7 @@ export const pickedBy = ({ mentorId, movedBy }: { mentorId: string; movedBy: str
 
 /** What a change writes. */
 function written(change: Change, member: Member, now: Date) {
+  if (change.to === "noted") return { notes: change.notes };
   if (change.to === "missed") return { missedAt: now };
   if (change.to === "completed") return { missedAt: null };
   if (change.to === "confirmed") return { meetingUrl: change.link, mentorNote: change.note };
@@ -44,8 +47,14 @@ function written(change: Change, member: Member, now: Date) {
   return change.to === "cancelled" ? { cancelReason: change.reason, cancelledBy: member.id } : {};
 }
 
+/** The state it has after that. */
+function stateAfter(to: Change["to"], status: (typeof bookingStates)[number]) {
+  if (to === "noted") return status;
+  return to === "agreed" || to === "missed" ? "confirmed" : to;
+}
+
 /**
- * Confirms, declines, cancels or completes a session, marks it as missed, or agrees to the time it was moved to. Only its mentor and its
+ * Confirms, declines, cancels or completes a session, marks it as missed, keeps the notes of the call, or agrees to the time it was moved to. Only its mentor and its
  * student find it. "changed": it isn't as the page showed it any more, or it can't be brought there now.
  */
 export async function changeBooking(member: Member, id: number, input: unknown): Promise<{ ok: true } | { ok: false; why: "gone" | "invalid" | "changed" }> {
@@ -66,13 +75,13 @@ export async function changeBooking(member: Member, id: number, input: unknown):
     if (data.to === "agreed" && !(await hasMentorPage(found.mentorId, tx))) return { ok: false, why: "changed" };
     await tx
       .update(mentorshipBookings)
-      .set({ ...written(data, member, now), status: data.to === "agreed" || data.to === "missed" ? "confirmed" : data.to, revision: data.revision + 1, lastSave: data.save, updatedAt: now })
+      .set({ ...written(data, member, now), status: stateAfter(data.to, found.status), revision: data.revision + 1, lastSave: data.save, updatedAt: now })
       .where(eq(mentorshipBookings.id, id));
     isNew = true;
     return { ok: true };
   });
   // Nobody has to do anything about one that is over.
-  if (isNew && data.to !== "completed" && data.to !== "missed") tellOther(member, id, data.to === "agreed" ? "confirmed" : data.to);
+  if (isNew && data.to !== "completed" && data.to !== "missed" && data.to !== "noted") tellOther(member, id, data.to === "agreed" ? "confirmed" : data.to);
   return result;
 }
 
@@ -95,6 +104,7 @@ async function listed(which: SQL | undefined, order: SQL[], steps: number) {
       link: mentorshipBookings.meetingUrl,
       note: mentorshipBookings.mentorNote,
       reason: mentorshipBookings.cancelReason,
+      notes: mentorshipBookings.notes,
       cancelledBy: mentorshipBookings.cancelledBy,
       movedBy: mentorshipBookings.movedBy,
       movedFrom: mentorshipBookings.movedFrom,

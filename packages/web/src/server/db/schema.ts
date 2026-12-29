@@ -405,6 +405,8 @@ export const mentorshipBookings = pgTable(
     remindedHourAt: timestamp("reminder_1h_sent_at", { withTimezone: true }),
     /** When the mentor said that the student didn't come. The session stays "confirmed", so that a version from before this knows its state. */
     missedAt: timestamp("no_show_at", { withTimezone: true }),
+    /** What the mentor wrote down about the call, for both. Plain text. */
+    notes: text("session_notes").notNull().default(""),
     ...saved,
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

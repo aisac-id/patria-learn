@@ -56,6 +56,8 @@ export const limits = {
   requestsMailedPerDay: 5,
   /** What a mentor writes with an answer, and either of the two when they cancel. */
   sessionNote: 500,
+  /** What a mentor writes down after the call, for both. */
+  sessionNotes: 5000,
   /** Topics a member wants to learn about. */
   interests: 5,
   /** What a member writes for themselves under a lesson. */

@@ -27,6 +27,7 @@ const does = [
   /book-session/,
   /mentorship/,
   /missed-sessions/,
+  /session-notes/,
   /mentors\.spec/,
 ];
 const looks = { testIgnore: [...alone, ...does], dependencies: ["load"] };

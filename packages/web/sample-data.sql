@@ -489,6 +489,9 @@ INSERT INTO mentorship_bookings (mentor_id, student_id, starts_at, ends_at, purp
   JOIN members AS mentor ON mentor.name = asked.name AND mentor.id IN (SELECT member_id FROM mentor_profiles)
   JOIN members AS student ON student.name = 'Wulan' AND student.id LIKE 'sample-%';
 
+-- What Rina wrote down after the first one, for both.
+UPDATE mentorship_bookings SET session_notes = E'We looked at how a grid names its areas.\n\nNext:\n1. Draw the page on paper first.\n2. Name the areas, then set the gaps.' WHERE purpose = 'How do I start with CSS Grid?' AND student_id LIKE 'sample-%';
+
 -- Nanda missed two sessions, so they can't ask for one for a few days. Nobody can sign in as them.
 INSERT INTO members (id, name, email, email_verified, onboarded_at) VALUES ('sample-nanda', 'Nanda', 'nanda@example.com', true, now()) ON CONFLICT DO NOTHING;
 INSERT INTO mentorship_bookings (mentor_id, student_id, starts_at, ends_at, purpose, status, meeting_url, no_show_at, revision)

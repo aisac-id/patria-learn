@@ -10,7 +10,7 @@ export const otherOf = ({ mentor, student }: Booked, side: Side) => (side === "s
 
 /** What a row says. Its buttons come from the page. */
 export function rowOf(session: Booked, side: Side, zone: string, now: Date): SessionRow {
-  const { id, status, mentor, student, startsAt, endsAt, kind, purpose, link, note, reason, cancelledBy, movedBy, movedFrom, pickedBy, missedAt, course, shown } = session;
+  const { id, status, mentor, student, startsAt, endsAt, kind, purpose, link, note, notes, reason, cancelledBy, movedBy, movedFrom, pickedBy, missedAt, course, shown } = session;
   const late = isLate(session, now);
   const willBe = status === "confirmed" && endsAt > now;
   const me = side === "student" ? student : mentor;
@@ -26,6 +26,7 @@ export function rowOf(session: Booked, side: Side, zone: string, now: Date): Ses
       ...(movedFrom ? [moved(session, { by: movedBy === me.id ? "You" : otherOf(session, side).name, from: movedFrom, zone, asks: status === "pending" && !late && shown && pickedBy !== side })] : []),
       ...(course ? [{ label: "About the course", text: course }] : []),
       ...(note ? [{ label: side === "mentor" ? "Your note" : `Note from ${mentor.name}`, text: note }] : []),
+      ...(notes ? [{ label: "Notes of the session", text: notes }] : []),
       ...(reason ? [{ label: cancelledBy === me.id ? "Why you cancelled" : `Why ${otherOf(session, side).name} cancelled`, text: reason }] : []),
       ...(side === "student" && status === "confirmed" && missedAt ? [{ label: `${mentor.name} marked it as missed`, text: "If you were there, tell them. They can still change it." }] : []),
       // Not why: that is between the mentor and the admins.
@@ -72,6 +73,7 @@ export function changeNo(why: Why) {
   }
 }
 
+export const notesNo = "This session changed meanwhile, so the notes weren't saved. What you typed is still here: open them again.";
 export const noLink = "This isn't a link. Copy it from the address bar of your call.";
 export const noReason = "Say why, so the other person knows.";
 

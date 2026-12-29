@@ -47,6 +47,14 @@ A mentor gives their time for free, and nobody else can have a time that was hel
 - **An admin can end it.** They see who can't ask, how many sessions it goes by and for how long, but not which sessions or with whom: those stay between their two people. What was missed until then doesn't count any more.
 - Nobody else sees it: a mentor who is asked by a student doesn't read that the student missed sessions with others.
 
+## Notes of the call
+
+Once a session has started, its mentor can write down what the two talked about and what comes next. Both read it under the session, on `/my-sessions` and `/my-mentorship`.
+
+- **Only the mentor writes.** Two people in one text need to see each other type, or one of them loses something. A student has notes of their own under each lesson, and can ask for another session.
+- It is plain text, at most 5,000 letters, and part of the booking: the same two people, the same revision, gone with it. From a page that shows an older state nothing is saved, and what was typed stays in the tab.
+- A session that the student missed has none. Its state stays as it is when notes are written.
+
 ## No time is booked twice
 
 Two things hold it, because each alone has a gap:
@@ -103,7 +111,7 @@ When it is lifted again, the page is back as it was.
 | A mentor's usual link to the call, and their note for students | The link: students with a confirmed booking. The note: everyone who can book | The mentor changes it, or their account is deleted |
 | What a mentor offers | Everyone, what students can pick. Members, what to write or bring for it. Only the mentor, the rest | The mentor deletes it, or their account is deleted |
 | Availability | Everyone sees the free times. Only the mentor sees the hours behind them | The mentor changes it, or their account is deleted |
-| A booking: who, when, purpose, course, state, link, note and reason, who moved it from when, and whether the student missed it | Its student and its mentor. Not admins | One of the two accounts is deleted |
+| A booking: who, when, purpose, course, state, link, note, reason and notes of the call, who moved it from when, and whether the student missed it | Its student and its mentor. Not admins | One of the two accounts is deleted |
 | That a member can't ask for sessions now, and how many they missed | That member and the admins | It ends after 7 days |
 | The email address | Nobody. The site itself writes to it when mail is set up | The account is deleted |
 
@@ -123,6 +131,7 @@ They move into `packages/web/src/limits.ts` with the feature that uses them. A m
 | Note for students before they book | 500 letters |
 | Purpose of a session | 1,000 letters |
 | Note of a mentor, reason for cancelling or declining | 500 letters |
+| Notes of the call | 5,000 letters |
 | Link to the call | 500 letters |
 | Languages, topics of one mentor | 5 each |
 | Length of a session | 30, 45 or 60 minutes. 30 to start with |
