@@ -91,6 +91,12 @@ test("a member marks lessons as finished, and goes on with the next one on anoth
   await expect(unmark(page)).toBeFocused();
   // The list beside the lesson says so too, without a reload, and only for this lesson.
   await expect(beside.filter({ hasText: "Finished" })).toHaveText([/Turn it on/]);
+  // Paper has no use for a button.
+  await page.emulateMedia({ media: "print" });
+  await expect(title(page, "Turn it on")).toBeVisible();
+  await expect(unmark(page)).toBeHidden();
+  await expect(page.getByRole("link", { name: "See My learning" })).toBeHidden();
+  await page.emulateMedia({ media: "screen" });
 
   const phone = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 } });
   await signInAsNew(phone, name);

@@ -29,6 +29,7 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | A filter with a few choices, all in sight | `QuickFilter` |
 | A lesson with its list of lessons beside it | `SidebarLayout` (in the page, not in a `layout.tsx`) with `LessonList`, a `LessonAside` as `beside`, and a `Page` of width `column` with `LessonHeader`, `LessonBody` and `LessonNav`. Give the layout a `sheetId` and the header the same `outlineId`: on a phone the list is then in a sheet behind a button under the title |
 | A lesson the reader finished, in a list | `finished` on the lesson in a `LessonList` or a `CourseOutline`: a check, and the word for a screen reader |
+| What a member does with the lesson they read | `LessonTools` around the buttons, under the text. It isn't on paper |
 | The end of a course | `CourseEnd`, instead of the last `LessonNav` |
 | A box to find a lesson in a list of more than 20 | `LessonSearch`, with `NoLessonFound`. `LessonList` and `CourseOutline` bring their own |
 | Bold, italic or a new line in lesson text | `Strong`, `Emphasis`, `LineBreak` |

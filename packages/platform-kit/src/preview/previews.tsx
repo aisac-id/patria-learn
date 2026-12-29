@@ -69,6 +69,7 @@ import { LessonSearch, NoLessonFound } from "#parts/lesson-search";
 import { MoreCourses } from "#parts/more-courses";
 import { StartReading } from "#parts/start-reading";
 import { CourseEnd, LessonNav } from "#parts/lesson-nav";
+import { LessonTools } from "#parts/lesson-tools";
 import { Logo } from "#parts/logo";
 import { Menu } from "#parts/menu";
 import { ModeScope } from "#parts/mode-scope";
@@ -1077,6 +1078,14 @@ export const previews: Record<string, ComponentType> = {
       </Stack>
     );
   },
+
+  "lesson-tools": () => (
+    <LessonTools>
+      <Row>
+        <Button icon="check">Mark as finished</Button>
+      </Row>
+    </LessonTools>
+  ),
 
   "lesson-nav": () => {
     const named = useNamed();

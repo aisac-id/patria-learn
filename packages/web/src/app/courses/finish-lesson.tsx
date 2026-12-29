@@ -2,6 +2,7 @@
 
 import { Answer } from "@patria/platform-kit/parts/answer";
 import { Button } from "@patria/platform-kit/parts/button";
+import { LessonTools } from "@patria/platform-kit/parts/lesson-tools";
 import { Row } from "@patria/platform-kit/parts/row";
 import { TextLink } from "@patria/platform-kit/parts/text-link";
 import { useRouter } from "next/navigation";
@@ -28,18 +29,20 @@ export function FinishLesson({ id, finished: before }: { id: number; finished: b
     router.refresh();
   }
   return (
-    <Row>
-      <Button icon={finished ? undefined : "check"} loading={busy} busyLabel="Saving" onClick={() => void press()}>
-        {finished ? "Mark as not finished" : "Mark as finished"}
-      </Button>
-      <Answer bad={problem !== undefined}>
-        {problem ??
-          (finished && (
-            <>
-              Finished. <TextLink href="/my-learning">See My learning</TextLink>
-            </>
-          ))}
-      </Answer>
-    </Row>
+    <LessonTools>
+      <Row>
+        <Button icon={finished ? undefined : "check"} loading={busy} busyLabel="Saving" onClick={() => void press()}>
+          {finished ? "Mark as not finished" : "Mark as finished"}
+        </Button>
+        <Answer bad={problem !== undefined}>
+          {problem ??
+            (finished && (
+              <>
+                Finished. <TextLink href="/my-learning">See My learning</TextLink>
+              </>
+            ))}
+        </Answer>
+      </Row>
+    </LessonTools>
   );
 }
