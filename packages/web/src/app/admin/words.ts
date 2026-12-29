@@ -29,6 +29,8 @@ export const answerRefused = say({
 
 export const roleRefused = say({ gone: "That member isn't there any more." });
 
+export const pageRefused = say({ gone: "That mentor has no page any more." });
+
 export const topicRefused = say({
   gone: "That topic isn't there any more.",
   "no-name": "Give the topic a name.",

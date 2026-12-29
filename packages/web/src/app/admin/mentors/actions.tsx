@@ -11,7 +11,7 @@ import { Row } from "@patria/platform-kit/parts/row";
 import { Textarea } from "@patria/platform-kit/parts/textarea";
 import { useState } from "react";
 import { limits } from "@/limits";
-import { answerRefused, roleRefused } from "../words";
+import { answerRefused, pageRefused, roleRefused } from "../words";
 import { useChange } from "@/use-change";
 
 const answers = {
@@ -73,6 +73,44 @@ function Answering({ id, name, answer }: { id: number; name: string; answer: key
         </Row>
       </Form>
     </Dialog>
+  );
+}
+
+/** Suspends a mentor's page, or shows it again. */
+export function PageButton({ id, name, page }: { id: string; name: string; page: "shown" | "suspended" }) {
+  const { send, busy } = useChange();
+  const { say } = useAnswer();
+  const [problem, setProblem] = useState<string>();
+
+  async function show() {
+    const got = await send("DELETE", `/api/admin/mentors/${id}/suspended`);
+    say(got.ok ? { text: `Everyone can see the page of ${name} again.` } : { text: `The page of ${name} is still suspended. ${pageRefused(got.why)}`, bad: true });
+  }
+
+  if (page === "suspended") {
+    return (
+      <Button size="sm" loading={busy} busyLabel="Showing" onClick={() => void show()}>
+        Show page again
+      </Button>
+    );
+  }
+  return (
+    <ConfirmDialog
+      trigger={{ label: "Suspend page", variant: "outline", size: "sm" }}
+      title={`Suspend the page of ${name}?`}
+      description="Nobody else can see it from now on, and it leaves the list of mentors. They stay a mentor, their courses stay online, and their page tells them that an admin suspended it."
+      confirmLabel="Suspend"
+      busyLabel="Suspending"
+      tone="danger"
+      errorMessage={problem}
+      onConfirm={async () => {
+        const got = await send("PUT", `/api/admin/mentors/${id}/suspended`);
+        if (got.ok) return say({ text: `The page of ${name} is suspended.`, act: { label: "Show it again", run: show } });
+        if (got.why === "gone") return say({ text: pageRefused(got.why), bad: true });
+        setProblem(pageRefused(got.why));
+        throw new Error(got.why);
+      }}
+    />
   );
 }
 

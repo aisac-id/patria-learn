@@ -1,6 +1,6 @@
 /** An admin answers who asks to become a mentor, and gives and takes the role. It changes members, so it runs in a throwaway stack only. */
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { inTestStack, isSound, run, showIn, signIn, signInAsNew, watchErrors } from "./helpers";
+import { giveRole, inTestStack, isSound, run, showIn, signIn, signInAsNew, watchErrors } from "./helpers";
 
 // MAY_CHANGE is for another copy of the site that may be thrown away, with sample-data.sql in it.
 test.skip(!inTestStack && !process.env.MAY_CHANGE, "changes members");
@@ -117,6 +117,52 @@ test("an admin finds a member by name, makes them a mentor, and takes the role a
   await member.close();
 });
 
+test("an admin suspends a mentor's page, and shows it again", async ({ page, browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const name = someone();
+  const mentor = await student(browser, baseURL, name);
+  giveRole(name, "mentor");
+  const id = run(`SELECT id FROM members WHERE name = '${name}'`).trim();
+  await signIn(page, "Admin Sari", `/admin/mentors?q=${encodeURIComponent(name)}`);
+  const found = item(page, "Members", name);
+  // There is no page to suspend before they saved it.
+  await expect(found.getByRole("button")).toHaveText(["Take the role away"]);
+  run(`INSERT INTO mentor_profiles (member_id, headline, bio, languages, time_zone, open_for_sessions) VALUES ('${id}', 'Backend developer', 'About me', '{English}', 'UTC', true)`);
+  await page.reload();
+  const address = `/mentors/${id}`;
+  const status = async () => (await mentor.request.get(address)).status();
+  const listed = async () => (await mentor.request.get(`/mentors?q=${encodeURIComponent(name)}`)).text().then((text) => text.includes(address));
+  expect([await status(), await listed()]).toEqual([200, true]);
+  await expect(found.getByRole("link", { name })).toHaveAttribute("href", address);
+
+  await found.getByRole("button", { name: "Suspend page" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("their courses stay online");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Suspend", exact: true }).click();
+  await expect(answer(page, `The page of ${name} is suspended.`)).toBeFocused();
+  await expect(found).toContainText("Page suspended");
+  await expect(found.getByRole("link", { name })).toHaveCount(0);
+  expect([await status(), await listed()]).toEqual([404, false]);
+  await mentor.goto("/my-mentorship/profile");
+  await expect(mentor.getByText("An admin suspended your page.")).toBeVisible();
+  for (const [mode, width] of [["light", 1280], ["dark", 1280], ["light", 390], ["dark", 320]] as const) {
+    await showIn(page, mode);
+    await page.setViewportSize({ width, height: 844 });
+    await isSound(page, errors);
+  }
+
+  // From the line that says it, and later from the list.
+  await page.getByRole("button", { name: "Show it again" }).click();
+  await expect(answer(page, `Everyone can see the page of ${name} again.`)).toBeFocused();
+  expect([await status(), await listed()]).toEqual([200, true]);
+  run(`UPDATE mentor_profiles SET suspended_at = now() WHERE member_id = '${id}'`);
+  await page.reload();
+  await found.getByRole("button", { name: "Show page again" }).press("Enter");
+  await expect(answer(page, `Everyone can see the page of ${name} again.`)).toBeFocused();
+  await expect(found).not.toContainText("Page suspended");
+  expect(await status()).toBe(200);
+  await mentor.close();
+});
+
 test("only admins see it or change a role", async ({ page, browser, baseURL }) => {
   await page.goto("/admin/mentors");
   await expect(page).toHaveURL(/\/sign-in\?next=%2Fadmin%2Fmentors$/);
@@ -126,7 +172,7 @@ test("only admins see it or change a role", async ({ page, browser, baseURL }) =
   await expect(title(member, "Only admins can open this page")).toBeVisible();
   const id = run(`SELECT id FROM members WHERE name = '${name}'`).trim();
   const headers = { origin: new URL(member.url()).origin };
-  for (const [method, path] of [["PUT", `/api/admin/mentors/${id}`], ["DELETE", `/api/admin/mentors/${id}`], ["PUT", "/api/admin/mentors/applications/1"]] as const) {
+  for (const [method, path] of [["PUT", `/api/admin/mentors/${id}`], ["DELETE", `/api/admin/mentors/${id}`], ["PUT", `/api/admin/mentors/${id}/suspended`], ["DELETE", `/api/admin/mentors/${id}/suspended`], ["PUT", "/api/admin/mentors/applications/1"]] as const) {
     expect((await page.request.fetch(path, { method, headers })).status(), `nobody, ${method} ${path}`).toBe(401);
     expect((await member.request.fetch(path, { method, headers })).status(), `member, ${method} ${path}`).toBe(403);
   }

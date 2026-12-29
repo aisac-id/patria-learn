@@ -6,7 +6,7 @@ import { cleanLine } from "../text";
 import { byName, has, searchable, wordsOf } from "./courses";
 import { coverPicture, type CoverPicture } from "./cover";
 import { db } from "./db";
-import { courses, members, mentorApplications, topics } from "./db/schema";
+import { courses, members, mentorApplications, mentorProfiles, topics } from "./db/schema";
 import { adminOnly, type Member } from "./permissions";
 
 /** How many more a list shows with each step. */
@@ -150,7 +150,7 @@ const holdMember = async (tx: Tx, memberId: string) => (await tx.select({ id: me
 
 /**
  * Members by name. Without a search only the mentors. `published` is how many courses of theirs anyone can read: what
- * else they have is theirs to know.
+ * else they have is theirs to know. `page` is a mentor's page, or null before they saved it and without the role.
  */
 export async function adminMembers(member: Member | undefined, { search = "", steps = 1 }: { search?: string; steps?: number } = {}) {
   adminOnly(member);
@@ -160,11 +160,19 @@ export async function adminMembers(member: Member | undefined, { search = "", st
   const found = await db().$count(members, which);
   const shown = within(steps, found);
   const people = await db()
-    .select({ id: members.id, name: members.name, role: members.role, joinedAt: members.createdAt, published: count(courses.id) })
+    .select({
+      id: members.id,
+      name: members.name,
+      role: members.role,
+      joinedAt: members.createdAt,
+      published: count(courses.id),
+      page: sql<"shown" | "suspended" | null>`case when ${members.role} <> 'mentor' or ${mentorProfiles.memberId} is null then null when ${mentorProfiles.suspendedAt} is null then 'shown' else 'suspended' end`,
+    })
     .from(members)
+    .leftJoin(mentorProfiles, eq(mentorProfiles.memberId, members.id))
     .leftJoin(courses, and(eq(courses.authorId, members.id), eq(courses.status, "published")))
     .where(which)
-    .groupBy(members.id)
+    .groupBy(members.id, mentorProfiles.memberId)
     .orderBy(byName(name), asc(members.createdAt), asc(members.id))
     .limit(shown * perAdminPage);
   return { members: people, found, steps: shown };
@@ -182,6 +190,18 @@ export async function giveRole(member: Member | undefined, memberId: string, rol
     if (role === "mentor") await tx.update(mentorApplications).set({ status: "approved", reviewedBy: member.id, reviewedAt: sql`now()` }).where(and(eq(mentorApplications.memberId, memberId), waiting));
     return true;
   });
+}
+
+/**
+ * Suspends a mentor's page, or shows it again. While it is suspended only they can see it, and nothing in it is lost.
+ * Their courses and their role stay. False when they have no page.
+ */
+export async function suspendPage(member: Member | undefined, memberId: string, suspended: boolean) {
+  adminOnly(member);
+  // Suspended twice, it keeps the first time.
+  const suspendedAt = suspended ? sql`coalesce(${mentorProfiles.suspendedAt}, now())` : null;
+  const changed = await db().update(mentorProfiles).set({ suspendedAt }).where(eq(mentorProfiles.memberId, memberId)).returning({ id: mentorProfiles.memberId });
+  return changed.length > 0;
 }
 
 /** Every topic, the hidden ones too. */

@@ -183,8 +183,8 @@ A student finds a mentor and books a session. [Decision 19](decisions/019-mentor
 
 - [ ] **B1** Kit parts for mentors, availability and booking (issue 30)
   - Next: the first part is built: a mentor's card, the list of cards, the top of a mentor's page, and the state of a session. Run `bun run test:site` on it. Then the editor for a mentor's hours, the picker for a free time, and the list of sessions, each a change of its own.
-- [ ] **B2** A mentor's page, and the list of mentors (issue 31)
-  - Next: the page, its editor and the list are built. Build the admin's button to suspend a page.
+- [x] **B2** A mentor's page, and the list of mentors (issue 31)
+  - Proof: `bun run test:site` passes with 308 tests, 2 skipped. In it a new mentor writes their page, a visitor without an account reads it and finds it in the list by a word, a topic and "Only open", and the author's name on a course leads to it. An admin suspends it with the button: for everyone else the page answers 404 and leaves the list, the mentor reads why, and it comes back as it was. So it does without the role. The pages were looked at in light, in dark and at 320 and 390 pixels. `bun run test:migrations` keeps every row of 0.2.0 with sample data. Of five faults planted in the suspending, one at a time, the quick tests found all five. Among 5,000 mentors a search takes 0.3 seconds.
 - [ ] **B3** Availability, and the free slots worked out from it (issue 32)
 - [ ] **B4** Booking a session, never twice the same time, and a file for the calendar once it is confirmed (issue 33)
 - [ ] **B5** The sessions of a student and of a mentor, and mail when the server has a mail server (issue 34)

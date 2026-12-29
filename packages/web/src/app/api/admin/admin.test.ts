@@ -1,11 +1,12 @@
 import { sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { useTestDatabase } from "../../../server/db/for-tests";
-import { chapters, courses, lessons, members, mentorApplications, topics } from "../../../server/db/schema";
+import { chapters, courses, lessons, members, mentorApplications, mentorProfiles, topics } from "../../../server/db/schema";
 import { currentMember } from "../../../server/member";
 import type { Member } from "../../../server/permissions";
 import { PUT as answerOne } from "./mentors/applications/[application]/route";
 import { DELETE as takeRole, PUT as giveRole } from "./mentors/[member]/route";
+import { DELETE as showPage, PUT as suspendPage } from "./mentors/[member]/suspended/route";
 import { DELETE as allowAgain, PUT as takeOff } from "./courses/[course]/taken-off/route";
 import { DELETE as show, PUT as hide } from "./topics/[topic]/hidden/route";
 import { PUT as rename } from "./topics/[topic]/route";
@@ -35,6 +36,12 @@ beforeEach(async () => {
     { id: ana.id, name: ana.name, email: "ana@example.com", role: "mentor" },
     { id: sari.id, name: sari.name, email: "sari@example.com" },
     { id: "budi", name: "Budi", email: "budi@example.com" },
+    { id: "dewi", name: "Dewi", email: "dewi@example.com", role: "mentor" },
+  ]);
+  const page = { headline: "Developer", bio: "Me", languages: ["English"], timeZone: "UTC" };
+  await db.insert(mentorProfiles).values([
+    { ...page, memberId: "ana" },
+    { ...page, memberId: "dewi", suspendedAt: new Date("2026-02-01") },
   ]);
   await db.insert(mentorApplications).values({ memberId: "budi", headline: "Developer", bio: "I teach", expertise: "SQL" });
   const course = { description: "About", level: "Beginner" as const, topicId: 1, authorId: ana.id, authorName: ana.name, publishedAt: new Date("2026-01-01") };
@@ -53,6 +60,7 @@ const everything = async () => ({
   courses: await db.select().from(courses).orderBy(courses.id),
   members: await db.select().from(members).orderBy(members.id),
   applications: await db.select().from(mentorApplications).orderBy(mentorApplications.id),
+  pages: await db.select().from(mentorProfiles).orderBy(mentorProfiles.memberId),
 });
 
 type Route = (request: Request, props: { params: Promise<{ course: string; topic: string; application: string; member: string }> }) => Promise<Response>;
@@ -75,6 +83,8 @@ const addresses: Record<string, [Route, number | string, string?]> = {
   "answer an application": [answerOne, 1, '{"answer":"approved"}'],
   "give the role": [giveRole, "budi"],
   "take the role away": [takeRole, "ana"],
+  "suspend a mentor's page": [suspendPage, "ana"],
+  "show a mentor's page again": [showPage, "dewi"],
 };
 
 describe.each(Object.entries(addresses))("%s", (name, [route, number, body]) => {
@@ -104,11 +114,12 @@ test("a number that can't be one in the database is gone, also for a member who 
     expect((await call(hide, number))[0], number).toBe(404);
   }
   for (const number of ["0", "-1", "abc", "99999999999", "999"]) expect((await call(answerOne, number, '{"answer":"approved"}'))[0], number).toBe(404);
-  for (const id of ["nobody", "", "a b", "'", "\0", "a".repeat(65)]) for (const route of [giveRole, takeRole]) expect((await call(route, id))[0], JSON.stringify(id)).toBe(404);
+  for (const id of ["nobody", "", "a b", "'", "\0", "a".repeat(65)]) for (const route of [giveRole, takeRole, suspendPage, showPage]) expect((await call(route, id))[0], JSON.stringify(id)).toBe(404);
   vi.mocked(currentMember).mockResolvedValue(ana);
   expect(await call(takeOff, "abc")).toEqual([403, "not-allowed"]);
   expect(await call(answerOne, "abc")).toEqual([403, "not-allowed"]);
   expect(await call(giveRole, "nobody")).toEqual([403, "not-allowed"]);
+  expect(await call(suspendPage, "nobody")).toEqual([403, "not-allowed"]);
 });
 
 test("each refusal has its own answer, and changes nothing", async () => {
@@ -123,6 +134,8 @@ test("each refusal has its own answer, and changes nothing", async () => {
   expect(await call(addOne, 0, '{"name":"backend"}')).toEqual([409, "taken"]);
   expect(await call(rename, 2, '{"name":"BACKEND"}')).toEqual([409, "taken"]);
   for (const body of [undefined, "null", "{}", '{"answer":"maybe"}', JSON.stringify({ answer: "declined", note: "a".repeat(501) })]) expect(await call(answerOne, 1, body), body).toEqual([422, "invalid"]);
+  // A member without a page.
+  for (const route of [suspendPage, showPage]) expect(await call(route, "budi")).toEqual([404, "gone"]);
   // The only shown topic stays.
   expect(await call(hide, 1)).toEqual([409, "last-one"]);
   expect(await everything()).toEqual(before);

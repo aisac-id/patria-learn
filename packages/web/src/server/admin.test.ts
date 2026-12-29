@@ -2,10 +2,10 @@ import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { publishedCourse } from "./courses";
 import * as admin from "./admin";
-import { addTopic, adminCourses, adminMembers, adminOrders, allTopics, allowAgain, answerApplication, giveRole, hideTopic, howManyWait, perAdminPage, renameTopic, takeOff, waitingApplications } from "./admin";
+import { addTopic, adminCourses, adminMembers, adminOrders, allTopics, allowAgain, answerApplication, giveRole, hideTopic, howManyWait, perAdminPage, renameTopic, suspendPage, takeOff, waitingApplications } from "./admin";
 import { apply, myApplication } from "./applications";
 import { askedInside, useTestDatabase } from "./db/for-tests";
-import { chapters, courses, lessons, members, mentorApplications, topics } from "./db/schema";
+import { chapters, courses, lessons, members, mentorApplications, mentorProfiles, topics } from "./db/schema";
 import type { AdminList, AdminOrder } from "./admin";
 import type { Member } from "./permissions";
 import { limits } from "../limits";
@@ -45,6 +45,7 @@ const everything = async () => ({
   lessons: await db.select().from(lessons).orderBy(lessons.id),
   members: await db.select().from(members).orderBy(members.id),
   applications: await db.select().from(mentorApplications).orderBy(mentorApplications.id),
+  pages: await db.select().from(mentorProfiles).orderBy(mentorProfiles.memberId),
 });
 
 /** Ana's course, published in January with one written lesson, unless told otherwise. */
@@ -57,6 +58,8 @@ async function seed(values: Partial<typeof courses.$inferInsert> = {}) {
   const [lesson] = await db.insert(lessons).values({ chapterId: chapter!.id, title: "a", position: 0, body: words }).returning();
   return { id: course!.id, chapterId: chapter!.id, lessonId: lesson!.id };
 }
+/** Ana's page as a mentor. */
+const makePage = () => db.insert(mentorProfiles).values({ memberId: ana.id, headline: "Developer", bio: "Me", languages: ["English"], timeZone: "UTC", open: true });
 const row = async (id: number) => (await db.select().from(courses).where(eq(courses.id, id)))[0]!;
 const takenOff = { status: "unpublished" as const, takenOffAt: new Date("2026-02-01") };
 /** What a row of an admin's list shows of a seeded course, besides its title, author and dates. */
@@ -81,6 +84,8 @@ describe("only admins", () => {
     "adminMembers, searched": (who) => adminMembers(who, { search: "budi" }),
     giveRole: (who) => giveRole(who, budi.id, "mentor"),
     "giveRole, taken away": (who) => giveRole(who, ana.id, "student"),
+    suspendPage: (who) => suspendPage(who, ana.id, true),
+    "suspendPage, shown again": (who) => suspendPage(who, ana.id, false),
   };
 
   test("every function of admin.ts is in the table", () => {
@@ -100,6 +105,7 @@ describe("only admins", () => {
     test.each(Object.keys(impostors))(`${name} refuses %s and changes nothing`, async (who) => {
       const published = await seed();
       const off = await seed(takenOff);
+      await makePage();
       const before = await everything();
       await expect(call(impostors[who] as Who, published.id, off.id)).rejects.toThrow("This member may not do this");
       expect(await everything()).toEqual(before);
@@ -108,6 +114,7 @@ describe("only admins", () => {
     test(`${name} works for an admin`, async () => {
       const published = await seed();
       const off = await seed(takenOff);
+      await makePage();
       const answer = await call(sari, published.id, off.id);
       expect(answer).not.toBe(false);
       expect(answer).not.toBe("gone");
@@ -490,7 +497,7 @@ describe("adminMembers", () => {
     await seed();
     await seed({ status: "draft", publishedAt: null });
     await seed(takenOff);
-    expect((await adminMembers(sari, { search: "ana" })).members).toEqual([{ id: "ana", name: "Ana", role: "student", joinedAt: expect.any(Date), published: 1 }]);
+    expect((await adminMembers(sari, { search: "ana" })).members).toEqual([{ id: "ana", name: "Ana", role: "student", joinedAt: expect.any(Date), published: 1, page: null }]);
     expect((await adminMembers(sari, { search: "budi" })).members[0]!.published).toBe(0);
   });
 
@@ -529,5 +536,44 @@ describe("giveRole", () => {
     const before = await everything();
     await giveRole(sari, "ana", "student");
     expect({ ...(await everything()), members: [] }).toEqual({ ...before, members: [] });
+  });
+});
+
+describe("suspendPage", () => {
+  const pageOf = async (id: string) => (await adminMembers(sari, { search: id })).members[0]!.page;
+  const saved = async () => (await db.select().from(mentorProfiles))[0]!;
+
+  test("takes only the page off, keeps the first time, and shows it again as it was", async () => {
+    await db.update(members).set({ role: "mentor" }).where(eq(members.id, "ana"));
+    await seed();
+    await makePage();
+    const before = await saved();
+    const [all, page] = [await everything(), await pageOf("ana")];
+    expect(page).toBe("shown");
+    expect(await suspendPage(sari, "ana", true)).toBe(true);
+    expect(await pageOf("ana")).toBe("suspended");
+    const { suspendedAt } = await saved();
+    expect(suspendedAt).toBeInstanceOf(Date);
+    await db.update(mentorProfiles).set({ suspendedAt: new Date("2026-01-01") });
+    expect(await suspendPage(sari, "ana", true)).toBe(true);
+    expect((await saved()).suspendedAt).toEqual(new Date("2026-01-01"));
+    // Their role and their courses stay.
+    expect({ ...(await everything()), pages: [] }).toEqual({ ...all, pages: [] });
+    for (let twice = 0; twice < 2; twice++) expect(await suspendPage(sari, "ana", false)).toBe(true);
+    expect(await saved()).toEqual(before);
+    expect(await pageOf("ana")).toBe("shown");
+  });
+
+  test("a mentor who saved no page has none to suspend, and a page without the role isn't shown as one", async () => {
+    await db.update(members).set({ role: "mentor" }).where(eq(members.id, "ana"));
+    expect(await pageOf("ana")).toBeNull();
+    for (const id of ["ana", "nobody"]) for (const suspended of [true, false]) expect(await suspendPage(sari, id, suspended), id).toBe(false);
+    await makePage();
+    await giveRole(sari, "ana", "student");
+    expect(await pageOf("ana")).toBeNull();
+    // Suspended before the role is back, it stays suspended.
+    await suspendPage(sari, "ana", true);
+    await giveRole(sari, "ana", "mentor");
+    expect(await pageOf("ana")).toBe("suspended");
   });
 });

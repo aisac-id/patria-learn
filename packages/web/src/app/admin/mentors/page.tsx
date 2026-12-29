@@ -14,14 +14,14 @@ import { StateMessage } from "@patria/platform-kit/parts/state-message";
 import { Text } from "@patria/platform-kit/parts/text";
 import type { Metadata } from "next";
 import { forbidden } from "next/navigation";
-import { catalogPath } from "@/address";
+import { catalogPath, mentorPath } from "@/address";
 import { ago } from "@/ago";
 import { adminMembers, perAdminPage, waitingApplications } from "@/server/admin";
 import { cleanSearch } from "@/server/courses";
 import { memberOrSignIn } from "@/server/member";
 import { shownAddress } from "@/web-address";
 import { adminPages, mentorsPath } from "../address";
-import { AnswerButtons, RoleButton } from "./actions";
+import { AnswerButtons, PageButton, RoleButton } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Mentors, for admins", robots: { index: false, follow: false } };
@@ -53,13 +53,24 @@ export default async function MentorsPage({ searchParams }: Props) {
               {people.members.length > 0 ? (
                 <ItemList
                   label="Members"
-                  items={people.members.map(({ id, name, role, joinedAt, published }) => ({
+                  items={people.members.map(({ id, name, role, joinedAt, published, page }) => ({
                     id,
                     title: name,
-                    href: published ? catalogPath({ author: id }) : undefined,
-                    badges: <Badge tone={role === "mentor" ? "secondary" : "muted"}>{role === "mentor" ? "Mentor" : "Student"}</Badge>,
+                    // Their page has their courses too.
+                    href: page === "shown" ? mentorPath(id) : published ? catalogPath({ author: id }) : undefined,
+                    badges: (
+                      <>
+                        <Badge tone={role === "mentor" ? "secondary" : "muted"}>{role === "mentor" ? "Mentor" : "Student"}</Badge>
+                        {page === "suspended" && <Badge tone="danger">Page suspended</Badge>}
+                      </>
+                    ),
                     meta: `Joined ${ago(joinedAt, now)} · ${published === 1 ? "1 published course" : `${published} published courses`}`,
-                    actions: <RoleButton id={id} name={name} role={role} />,
+                    actions: (
+                      <>
+                        {page && <PageButton id={id} name={name} page={page} />}
+                        <RoleButton id={id} name={name} role={role} />
+                      </>
+                    ),
                   }))}
                 />
               ) : q ? (
