@@ -34,7 +34,7 @@ The features and their order are in [progress.md](progress.md).
 ## What's in v2
 
 - Roles: student, mentor and admin, and a way to ask to become a mentor.
-- A page for each mentor, and a list of mentors to filter by topic.
+- A page for each mentor, and a list of mentors to filter by topic. A new mentor sees what is left to do before a student can book them.
 - Sessions of one mentor and one student: the mentor's availability, booking a slot, confirming, cancelling, a file for the calendar, and mail when the server has a mail server.
 - On a course's page: what a reader will learn.
 - For students: saved courses, the lessons they finished, and notes only they can read.

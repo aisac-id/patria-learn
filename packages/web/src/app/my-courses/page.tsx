@@ -1,3 +1,4 @@
+import { Alert } from "@patria/platform-kit/parts/alert";
 import { AnswerLine, Answers } from "@patria/platform-kit/parts/answer-line";
 import { Button, ButtonLink } from "@patria/platform-kit/parts/button";
 import { MyCourseRows } from "@patria/platform-kit/parts/my-course-rows";
@@ -15,6 +16,7 @@ import { coursePath } from "@/address";
 import { ago } from "@/ago";
 import { limits } from "@/limits";
 import { memberOrSignIn } from "@/server/member";
+import { mentorSetup } from "@/server/mentor-setup";
 import { isMentor } from "@/server/permissions";
 import { myCourses } from "@/server/writing";
 import { coverKind } from "../cover";
@@ -71,6 +73,7 @@ export default async function MyCoursesPage({ searchParams }: { searchParams: Pr
     if (!courses.length) forbidden();
     return <KeptCourses courses={courses} />;
   }
+  const { page: hasPage, hidden } = await mentorSetup(member);
   const shown = courses.filter((course) => !show || stateOf(course) === show);
   const amount = (state: string) => courses.filter((course) => stateOf(course) === state).length;
   // Only states that a course is in, and the one that was asked for.
@@ -102,6 +105,11 @@ export default async function MyCoursesPage({ searchParams }: { searchParams: Pr
         }
       />
       <Said />
+      {!hasPage && !hidden && (
+        <Alert title="Students can ask you for a session once you have a mentor page.">
+          <TextLink alone href="/my-mentorship">See the first steps</TextLink>
+        </Alert>
+      )}
       {choices.length > 1 && <QuickFilter label="Show" choices={[{ label: "All", href: path(), count: courses.length, current: !show }, ...choices]} />}
       {shown.length ? (
         <MyCourseRows

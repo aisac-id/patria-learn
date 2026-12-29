@@ -94,6 +94,7 @@ import { Select } from "#parts/select";
 import { SessionRows } from "#parts/session-rows";
 import { SessionState } from "#parts/session-state";
 import { SidebarLayout } from "#parts/sidebar-layout";
+import { SetupChecklist } from "#parts/setup-checklist";
 import { SignInDoor } from "#parts/sign-in-door";
 import { SignInPanel } from "#parts/sign-in-panel";
 import { SiteFooter } from "#parts/site-footer";
@@ -1062,6 +1063,20 @@ export const previews: Record<string, ComponentType> = {
       </Stack>
     );
   },
+
+  "setup-checklist": () => (
+    <SetupChecklist
+      title="Before students can book you"
+      description="Do them in any order."
+      steps={[
+        { label: "Write your page", done: true, href: HERE },
+        { label: "Say when you have time", hint: "At least one hour in a week.", done: false, href: HERE },
+        { label: LONG, hint: LONG, done: false, href: HERE },
+        { label: "Write a course", done: false, optional: true, href: HERE },
+      ]}
+      dismiss={<Button size="sm">Hide this list</Button>}
+    />
+  ),
 
   "session-state": () => (
     <Row>

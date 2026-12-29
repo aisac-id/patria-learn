@@ -31,6 +31,7 @@ import { SearchBox } from "../src/parts/search-box";
 import { QuickFilter } from "../src/parts/quick-filter";
 import { SessionRows, type SessionRow } from "../src/parts/session-rows";
 import { SessionState } from "../src/parts/session-state";
+import { SetupChecklist } from "../src/parts/setup-checklist";
 import { SidebarLayout } from "../src/parts/sidebar-layout";
 import { SiteHeader } from "../src/parts/site-header";
 import { Skeleton } from "../src/parts/skeleton";
@@ -221,6 +222,25 @@ test("MentorHeader shows everything it is given, and no empty facts", () => {
   const bare = html(h(MentorHeader, { name: "Bayu", open: false }));
   expect(text(bare)).toBe("BayuClosed for new sessions");
   expect(bare).not.toContain("<dl");
+});
+
+describe("SetupChecklist", () => {
+  const steps = [
+    { label: "Write your page", hint: "Who you are.", done: true, href: "/page" },
+    { label: "Give your hours", hint: "One is enough.", done: false, href: "/hours" },
+    { label: "Write a course", done: false, optional: true, href: "/course" },
+  ];
+  const draw = () => html(h(SetupChecklist, { title: "Start", steps }));
+
+  test("it counts only the steps that are needed, and says of each one in words where it stands", () => {
+    expect(draw().replaceAll("<!-- -->", "")).toContain("1 of 2 steps done");
+    expect([...draw().matchAll(/>(Done|To do|If you want)</g)].map(([, word]) => word)).toEqual(["Done", "To do", "If you want"]);
+  });
+  test("only what is left to do leads somewhere, and says what it is for", () => {
+    expect(draw()).not.toContain('href="/page"');
+    expect(draw()).not.toContain("Who you are.");
+    for (const part of ['href="/hours"', "One is enough.", 'href="/course"']) expect(draw()).toContain(part);
+  });
 });
 
 describe("SessionRows", () => {

@@ -36,6 +36,8 @@ export const members = pgTable(
     onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
     /** An IANA name, such as "Asia/Jakarta". Empty when they never gave one. */
     timeZone: text("time_zone"),
+    /** When a mentor put the list of first steps away. Here and not with their page, because they may never make one. */
+    setupHiddenAt: timestamp("setup_hidden_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

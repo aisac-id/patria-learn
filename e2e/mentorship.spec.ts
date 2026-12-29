@@ -27,7 +27,9 @@ async function newcomer(browser: Browser, what: string) {
 async function newMentor(browser: Browser) {
   const mentor = await newcomer(browser, "Mentor");
   giveRole(mentor.name, "mentor");
-  run(`INSERT INTO mentor_profiles (member_id, headline, bio, languages, time_zone, meeting_url, open_for_sessions, revision) VALUES ('${mentor.id}', 'Developer', 'Me', '{English}', 'Asia/Jakarta', 'https://meet.example.org/usual', true, 1)`);
+  run(`INSERT INTO mentor_profiles (member_id, headline, bio, languages, time_zone, meeting_url, open_for_sessions, revision) VALUES ('${mentor.id}', 'Developer', 'Me', '{English}', 'Asia/Jakarta', 'https://meet.example.org/usual', true, 1);
+    INSERT INTO mentor_topics (mentor_id, topic_id) SELECT '${mentor.id}', min(id) FROM topics;
+    INSERT INTO mentor_availability (mentor_id, day_of_week, start_minute, end_minute) VALUES ('${mentor.id}', 1, 600, 660)`);
   return mentor;
 }
 /** A session as it is stored: `starts` as Postgres adds it to now. */

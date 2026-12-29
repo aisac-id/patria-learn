@@ -229,13 +229,14 @@ Three rules the tables can't show:
 | `/mentors/<id>` | A mentor's page: about them, their courses, and booking a session. The id is the member's, as in `?author=`. 404 until they saved it, while it is suspended, and without the role | Built |
 | `/my-mentorship/profile` | A mentor edits their page. Only the button saves it, because everyone reads it. Nobody signed in goes to `/sign-in` first, and a member who isn't a mentor gets status 403 | Built |
 | `/api/my-mentorship/profile` | Saves that page (PUT), with the `revision` it started from. Mentors only, and only from this site | Built |
+| `/api/my-mentorship/checklist/dismiss` | Hides that list for good (POST). Mentors only, and only from this site | Built |
 | `/my-mentorship/availability` | A mentor says when they have time: the hours of each weekday, the days that differ, the pause, the shortest notice and how far ahead. Before they made their page it leads there. Only the button saves. Mentors only, as for their page | Built |
 | `/api/my-mentorship/availability` | Saves all of that at once (PUT), with the `revision` of their page. Mentors only, and only from this site | Built |
 | `/api/mentors/<id>/slots?from=&to=` | A mentor's free slots, as moments in UTC. For everyone. None while they are closed, and 404 when their page is | Built |
 | `/api/mentorship/bookings` | Books a session (POST). Members only, and only from this site. The same request twice is stored once. A time that isn't free, a fourth session ahead and a second one at the same time get 409 | Built |
 | `/api/mentorship/bookings/<id>/calendar.ics` | A confirmed session for a calendar, and 404 for any other. Only for its two people | Built |
 | `/my-sessions` | The sessions a member booked: ahead, and past or called off, 20 more of each at a time. They can cancel one, with a reason. Members only | Built |
-| `/my-mentorship` | The requests and sessions a mentor has: they confirm with the link to the call, decline, cancel, and mark one as completed. Links to their page and hours. Also for someone who was a mentor and still has some, and 403 for other members | Built |
+| `/my-mentorship` | The requests and sessions a mentor has: they confirm with the link to the call, decline, cancel, and mark one as completed. Links to their page and hours, and lists what a new mentor does first. Also for someone who was a mentor and still has some, and 403 for other members | Built |
 | `/api/mentorship/bookings/<id>` | Confirms, declines, cancels or completes a session (PUT), with the `revision` the page showed. Only for its two people, each what they may, and only from this site. 409 when it changed since | Built |
 
 Public pages give their one address (canonical) and tags for link previews, all from `SITE_ADDRESS`. A topic, a level and a page of the catalog have their own. A search or another order has the one of the same list without it. While `OPEN_TO_SEARCH` is `no`, every page says `noindex`.

@@ -21,6 +21,7 @@ const does = [
   /my-notes/,
   /mentor-page/,
   /mentor-hours/,
+  /mentor-checklist/,
   /book-session/,
   /mentorship/,
   /mentors\.spec/,

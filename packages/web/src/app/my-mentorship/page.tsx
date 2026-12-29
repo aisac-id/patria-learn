@@ -5,18 +5,24 @@ import { Page } from "@patria/platform-kit/parts/page";
 import { PageHeader } from "@patria/platform-kit/parts/page-header";
 import { QuickFilter } from "@patria/platform-kit/parts/quick-filter";
 import { Section } from "@patria/platform-kit/parts/section";
+import { SetupChecklist } from "@patria/platform-kit/parts/setup-checklist";
 import { Stack } from "@patria/platform-kit/parts/stack";
 import { StateMessage } from "@patria/platform-kit/parts/state-message";
 import { Text } from "@patria/platform-kit/parts/text";
+import { TextLink } from "@patria/platform-kit/parts/text-link";
 import type { Metadata } from "next";
 import { forbidden } from "next/navigation";
+import { mentorPath } from "@/address";
 import { answering, mentorSessions, sessionsPerStep, waitingRequests, wasAsked } from "@/server/booking-states";
 import { memberOrSignIn } from "@/server/member";
+import { isSetUp, mentorSetup } from "@/server/mentor-setup";
 import { isMentor } from "@/server/permissions";
 import { More } from "../more";
 import { BookedSessions } from "../my-sessions/booked-sessions";
 import { stepsPath } from "../my-sessions/words";
+import { HideSetup } from "./hide-setup";
 import { mentorPages } from "./pages";
+import { setupSteps } from "./setup";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "My mentorship" };
@@ -31,20 +37,23 @@ export default async function MyMentorshipPage({ searchParams }: { searchParams:
   if (!mentors && !(await wasAsked(member))) forbidden();
   const asked = await searchParams;
   const now = new Date();
-  const [page, waiting, { ahead, past }] = await Promise.all([answering(member), waitingRequests(member, now), mentorSessions(member, { ahead: number(asked.ahead), past: number(asked.past) }, now)]);
+  const [page, setup, waiting, { ahead, past }] = await Promise.all([answering(member), mentors ? mentorSetup(member) : undefined, waitingRequests(member, now), mentorSessions(member, { ahead: number(asked.ahead), past: number(asked.past) }, now)]);
   const list = { side: "mentor", zone: page?.timeZone ?? "UTC", link: page?.link, confirms: page?.confirms ?? false, now } as const;
+  // Nothing they do makes a suspended page bookable.
+  const steps = setup && !setup.hidden && !isSetUp(setup) && !page?.suspended ? setupSteps(setup) : undefined;
   const requests = ahead.sessions.filter(({ status }) => status === "pending");
   const confirmed = ahead.sessions.filter(({ status }) => status !== "pending");
   return (
     <Page name="my-mentorship" width="medium" gap="md">
       {mentors && <QuickFilter label="Mentor pages" choices={mentorPages("sessions", waiting)} />}
       <Answers>
-        <PageHeader title="My mentorship" description="The sessions students asked you for. Only you and that student see them." />
+        <PageHeader title="My mentorship" description="The sessions students asked you for. Only you and that student see them." meta={mentors && page && !page.suspended && <TextLink alone href={mentorPath(member.id)}>See your page as everyone sees it</TextLink>} />
         {!mentors && <Alert title="You aren't a mentor any more, so you can't confirm sessions. You can still decline, cancel and complete the ones you have." />}
         {mentors && page?.suspended && <Alert tone="danger" title="An admin suspended your page, so you can't confirm sessions. You can still decline, cancel and complete the ones you have." />}
         <AnswerLine />
+        {steps && <SetupChecklist title="Before students can book you" description="If you only want to write courses, hide this list." steps={steps} dismiss={<HideSetup />} />}
         {ahead.total + past.total === 0 ? (
-          <NoneYet page={page} />
+          !steps && <NoneYet page={page} />
         ) : (
           <Stack gap="xl">
             <Section title="Waiting for your answer" description={requests.length ? "The time is held until you answer, or until it starts." : undefined}>
