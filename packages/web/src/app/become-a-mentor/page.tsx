@@ -30,12 +30,13 @@ export default async function BecomeAMentorPage() {
 function Already({ sent }: { sent?: MyApplication }) {
   return (
     <>
-      <PageHeader title="You're a mentor" description="You can write courses and publish them. Readers see your name on them." />
+      <PageHeader title="You're a mentor" description="You can write courses and publish them. Readers see your name on them, and a page about you once you make one." />
       {sent?.status === "approved" && sent.note && <Alert title="A note from an admin">{sent.note}</Alert>}
       <Row>
         <ButtonLink href="/my-courses/new" variant="primary">
           Write a course
         </ButtonLink>
+        <ButtonLink href="/my-mentorship/profile">My mentor page</ButtonLink>
         <ButtonLink href="/my-courses">Go to my courses</ButtonLink>
       </Row>
     </>

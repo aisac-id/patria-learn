@@ -6,7 +6,9 @@ import { adminCourses, allTopics, waitingApplications } from "../server/admin";
 import { listPublished, notesOf, savedBy } from "../server/courses";
 import { useTestDatabase } from "../server/db/for-tests";
 import { accounts, lessons, members, savedCourses } from "../server/db/schema";
+import { publicMentor } from "../server/mentors";
 import { myCourses } from "../server/writing";
+import { knownZone } from "../time-zone";
 
 const file = readFileSync(join(import.meta.dirname, "../../sample-data.sql"), "utf8");
 const rina = { id: "sample-rina", name: "Rina", image: null, role: "mentor" as const, isAdmin: false };
@@ -36,6 +38,12 @@ test("whoever wrote a course is a mentor. Wulan and the admin are students", asy
 
 test("Wulan waits for an answer", async () => {
   expect((await waitingApplications(sari)).applications.map((one) => one.name)).toEqual(["Wulan"]);
+});
+
+test("three mentors have a page, with a time zone and topics that exist, and Dimas has none", async () => {
+  const ids = (await database.select().from(members).where(eq(members.role, "mentor"))).map((member) => member.id);
+  const pages = (await Promise.all(ids.map((id) => publicMentor(id)))).filter((page) => page !== undefined);
+  expect(pages.map((page) => [page.name, page.open, knownZone(page.timeZone), page.topics.length]).sort()).toEqual([["Bayu", false, "Asia/Jakarta", 1], ["Rina", true, "Asia/Jakarta", 2], ["Sekar", true, "Asia/Makassar", 1]]);
 });
 
 test("Wulan saved two courses that can be read, and one that can't", async () => {

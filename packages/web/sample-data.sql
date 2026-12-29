@@ -427,6 +427,20 @@ INSERT INTO mentor_applications (member_id, headline, bio, expertise, portfolio_
   SELECT id, 'Frontend developer, 4 years', E'I build web shops, and I explain CSS to my colleagues every week.\n\nI want to write it down once, for everyone.', 'CSS, HTML, accessible forms', 'https://example.org/wulan', now() - interval '3 days'
   FROM members WHERE name = 'Wulan' AND id LIKE 'sample-%';
 
+-- Three of the mentors have a page: two take new sessions, one doesn't. Dimas has none yet.
+INSERT INTO mentor_profiles (member_id, headline, bio, languages, time_zone, session_minutes, meeting_url, booking_note, open_for_sessions, revision)
+  SELECT courses.author_id, page.headline, page.bio, page.languages, page.zone, page.minutes, page.link, page.note, page.open, 1
+  FROM (VALUES
+    ('Rina', 'Frontend developer, 8 years of CSS', E'I make web shops that also work on an old phone.\n\nBring the page that looks wrong. We find out why together.', ARRAY['Indonesian', 'English'], 'Asia/Jakarta', 30, 'https://meet.example.org/rina', 'Send a link to your page or your code when you ask.', true),
+    ('Sekar', 'Product designer who writes her own prototypes', 'I help you get from a sketch to something people can press.', ARRAY['Indonesian'], 'Asia/Makassar', 45, '', '', true),
+    ('Bayu', 'Backend developer at a hospital', 'Databases, and the code around them.', ARRAY['Indonesian', 'Javanese'], 'Asia/Jakarta', 60, '', '', false)
+  ) AS page (name, headline, bio, languages, zone, minutes, link, note, open)
+  JOIN (SELECT DISTINCT author_name, author_id FROM courses) AS courses ON courses.author_name = page.name;
+INSERT INTO mentor_topics (mentor_id, topic_id)
+  SELECT member_id, topics.id FROM mentor_profiles JOIN members ON members.id = member_id
+  JOIN (VALUES ('Rina', 'Frontend'), ('Rina', 'Design'), ('Sekar', 'Design'), ('Bayu', 'Backend')) AS picked (name, topic) ON picked.name = members.name
+  JOIN topics ON topics.name = picked.topic;
+
 -- Wulan saved three courses. One of them was unpublished since, so her list shows two.
 INSERT INTO saved_courses (member_id, course_id, created_at)
   SELECT members.id, courses.id, now() - saved.ago

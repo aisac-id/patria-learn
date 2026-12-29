@@ -15,6 +15,7 @@ import { Breadcrumb } from "#parts/breadcrumb";
 import { Button, ButtonLink, IconButton } from "#parts/button";
 import { Callout } from "#parts/callout";
 import { Card } from "#parts/card";
+import { CheckGroup } from "#parts/check-group";
 import { CodeBlock, InlineCode } from "#parts/code-block";
 import { ConfirmDialog } from "#parts/confirm-dialog";
 import { CourseCard } from "#parts/course-card";
@@ -889,6 +890,20 @@ export const previews: Record<string, ComponentType> = {
       </Card>
     </Stack>
   ),
+
+  "check-group": () => {
+    const [picked, setPicked] = useState(["1", "3"]);
+    return (
+      <Field label="Topics" help="At most 3. With 3 picked, the others wait.">
+        <CheckGroup
+          options={["Frontend", "Backend", "UI/UX", "Mobile", LONG, "قواعد البيانات"].map((label, at) => ({ value: String(at), label }))}
+          value={picked}
+          onValueChange={setPicked}
+          most={3}
+        />
+      </Field>
+    );
+  },
 
   "code-block": () => {
     const named = useNamed();

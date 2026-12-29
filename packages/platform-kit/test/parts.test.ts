@@ -4,6 +4,7 @@ import { renderToStaticMarkup as html } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { buttonClasses } from "../src/lib/button-classes";
 import { Avatar } from "../src/parts/avatar";
+import { CheckGroup } from "../src/parts/check-group";
 import { CodeBlock, InlineCode } from "../src/parts/code-block";
 import { Callout } from "../src/parts/callout";
 import { Breadcrumb } from "../src/parts/breadcrumb";
@@ -12,6 +13,7 @@ import { CourseCard } from "../src/parts/course-card";
 import { CourseCover } from "../src/parts/course-cover";
 import { CourseGrid } from "../src/parts/course-grid";
 import { CourseHeader } from "../src/parts/course-header";
+import { Field } from "../src/parts/field";
 import { Emphasis, LineBreak, Strong } from "../src/parts/inline-text";
 import { BulletList } from "../src/parts/lesson-body";
 import { LessonList } from "../src/parts/lesson-list";
@@ -311,5 +313,25 @@ describe("the lessons a reader finished", () => {
     expect(button([1, 2])).toEqual(["/c", "Go on with lesson 3Next is C"]);
     expect(button([2])).toEqual(["/a", "Go on with lesson 1Next is A"]);
     expect(button([1, 2, 3])).toEqual(["/a", "Read it againYou finished every lesson"]);
+  });
+});
+
+describe("CheckGroup", () => {
+  const options = ["Frontend", "Backend", "Mobile"].map((label, at) => ({ value: String(at), label }));
+  const boxes = (value: string[], most?: number) =>
+    [...html(h(CheckGroup, { label: "Topics", options, value, onValueChange: () => {}, most })).matchAll(/<[^>]*role="checkbox"[^>]*>/g)].map(([box]) => ({ checked: box.includes('aria-checked="true"'), disabled: box.includes("data-disabled") }));
+
+  test("with the most checked, only the others wait: a checked one can still be taken off", () => {
+    expect(boxes(["0", "2"], 2)).toEqual([{ checked: true, disabled: false }, { checked: false, disabled: true }, { checked: true, disabled: false }]);
+    expect(boxes(["0"], 2).some((box) => box.disabled)).toBe(false);
+    expect(boxes(["0", "1", "2"]).some((box) => box.disabled)).toBe(false);
+  });
+
+  test("the group takes its name, its help and its error from the Field around it", () => {
+    const markup = html(h(Field, { label: "Topics", help: "At most 5.", error: "Pick fewer.", children: h(CheckGroup, { options, value: [], onValueChange: () => {} }) }));
+    const [group] = markup.match(/<div[^>]*role="group"[^>]*>/)!;
+    const named = (attribute: string) => group.match(new RegExp(`${attribute}="([^"]*)"`))![1]!.split(" ").map((id) => text(markup.match(new RegExp(`<(\\w+)[^>]* id="${id}"[^>]*>.*?</\\1>`))![0]));
+    expect(named("aria-labelledby")).toEqual(["Topics"]);
+    expect(named("aria-describedby").join(" ")).toContain("Pick fewer.");
   });
 });

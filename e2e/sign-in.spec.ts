@@ -112,7 +112,7 @@ test("on a phone the header of a member is two rows, and \"Write a course\" is i
   expect((await place(page.getByRole("searchbox"))).y).toBeGreaterThanOrEqual(logo.y + logo.height);
   await expect(page.getByRole("banner").getByRole("link", { name: "Write a course" })).toBeHidden();
   await openAccountMenu(page);
-  await expect(page.getByRole("menuitem")).toHaveText(["My learning", "My courses", "Write a course", "Sign out"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["My learning", "My courses", "My mentor page", "Write a course", "Sign out"]);
   await page.close();
 });
 
@@ -142,7 +142,7 @@ test("the header of a member, and of an admin", async ({ page }) => {
   await page.goto("/");
   await openAccountMenu(page);
   await expect(page.getByRole("menu")).toContainText("Rina");
-  await expect(page.getByRole("menuitem")).toHaveText(["My learning", "My courses", "Sign out"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["My learning", "My courses", "My mentor page", "Sign out"]);
   await page.keyboard.press("Escape");
   await signOut(page);
   await signIn(page, "Admin Sari");

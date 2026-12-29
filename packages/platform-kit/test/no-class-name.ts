@@ -26,6 +26,7 @@ type Parts =
   & typeof import("../src/parts/button")
   & typeof import("../src/parts/callout")
   & typeof import("../src/parts/card")
+  & typeof import("../src/parts/check-group")
   & typeof import("../src/parts/code-block")
   & typeof import("../src/parts/confirm-dialog")
   & typeof import("../src/parts/cover-picker")

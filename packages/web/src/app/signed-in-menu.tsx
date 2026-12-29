@@ -60,6 +60,7 @@ function Account({ name, image, isAdmin, writes, hasList, applies }: Props) {
         items={[
           { label: "My learning", href: "/my-learning" },
           ...(hasList ? [{ label: "My courses", href: "/my-courses" }] : []),
+          ...(writes ? [{ label: "My mentor page", href: "/my-mentorship/profile" }] : []),
           // The header has no room for its button on a phone.
           ...(writes ? [{ label: "Write a course", href: "/my-courses/new", phoneOnly: true }] : []),
           ...(applies ? [{ label: "Become a mentor", href: "/become-a-mentor" }] : []),

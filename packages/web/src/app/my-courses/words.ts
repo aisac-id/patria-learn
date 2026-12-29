@@ -1,5 +1,5 @@
 /**
- * What the writing pages, and the note under a lesson, say about saving and about a "no". One home, so each sentence is true wherever it shows.
+ * What the writing pages, the note under a lesson and a mentor's page say about saving and about a "no". One home, so each sentence is true wherever it shows.
  * "Saved" only comes from a state that means the server said so.
  */
 import type { SaveStateProps } from "@patria/platform-kit/parts/save-state";
@@ -9,7 +9,7 @@ import type { Reason } from "@/server/api";
 
 /** Why the server said no, or that no answer came. Reasons these pages can't get fall to the general sentence. */
 type Why = Reason | "offline" | "blocked";
-export type What = "course" | "lesson" | "note";
+export type What = "course" | "lesson" | "note" | "mentor-page";
 
 const signedOut = "You're signed out. Sign in again in a new tab, then come back here.";
 const notMentor = "You aren't a mentor any more, so nothing can be saved here.";
@@ -45,6 +45,7 @@ function refused(why: Why, what: What): string {
       return "This was changed somewhere else, maybe in another tab. Copy what you still need, then reload.";
     case "invalid":
       if (what === "note") break;
+      if (what === "mentor-page") return "Not saved. Check the fields, and pick topics from the list. Maybe an admin changed it: reload the page to see.";
       return what === "course"
         ? "Not saved. Check that the course, every chapter and every lesson has a title, and pick a topic from the list."
         : "Not saved. A lesson needs a title, and text this editor can save.";

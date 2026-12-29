@@ -113,7 +113,7 @@ Then:
 | `pictures/` | The pictures and files as the site has them now |
 | `deleted/<date>/` | Pictures and files that were removed that day, 30 days |
 
-`ops forget-member <email>` deletes a member with their courses, pictures, files, applications to become a mentor, sessions and sign-ins. Without `--yes` it only shows them.
+`ops forget-member <email>` deletes a member with their courses, pictures, files, applications to become a mentor, page as a mentor, sessions and sign-ins. Without `--yes` it only shows them.
 
 ## Data
 
@@ -130,7 +130,7 @@ Then:
 | `saved_courses` | Which courses a member saved, and when. Only they see it. A row stays while its course is unpublished, and goes with the course or the member | Built |
 | `finished_lessons` | Which lessons a member marked as finished, and when. Only they see it. Goes with the lesson or the member | Built |
 | `lesson_notes` | What a member wrote for themselves under a lesson, and whether they bookmarked it. Only they see it. An emptied one keeps its row, without the words, so a second tab notices. Goes with the lesson or the member | Built |
-| `mentor_profiles`, `mentor_topics` | A mentor's page: headline, about, languages, time zone, topics, how long a session is, whether they are open, and whether an admin suspended it | Planned: B2 |
+| `mentor_profiles`, `mentor_topics` | A mentor's page: headline, about, languages, time zone, topics, how long a session is, whether they are open, their usual link to the call and note for students, and whether an admin suspended it. There is a row from the first time they save it. Goes with the member | Built. No button to suspend it yet: B2 |
 | `mentor_availability`, `mentor_availability_overrides` | The hours a mentor gives each week in their own time zone, and the days that differ | Planned: B3 |
 | `mentorship_bookings` | Who booked whom, when, what for, its state, the link to the call and the notes. No two that hold a time of the same mentor can overlap. [Decision 19](decisions/019-mentorship-booking.md) | Planned: B4 |
 
@@ -222,8 +222,9 @@ Three rules the tables can't show:
 | `/api/my-learning/lessons/34/note` | Saves a member's own note under a lesson of a published course (PUT), with the `revision` it started from. Members only, and only from this site. Any other lesson answers 404 | Built |
 | `/api/my-learning/lessons/34/bookmarked` | Bookmarks a lesson of a published course (PUT) or takes that back (DELETE). Members only, and only from this site. Any other lesson answers 404 | Built |
 | `/mentors` | The mentors who saved their page, to filter by topic, search, and keep only those who are open | Planned: B2 |
-| `/mentors/<id>` | A mentor's page: about them, their courses, and booking a session. The id is the member's, as in `?author=`. 404 until they saved it, while it is suspended, and without the role | Planned: B2, booking in B4 |
-| `/my-mentorship/profile`, `/api/my-mentorship/profile` | A mentor edits their page. Mentors only | Planned: B2 |
+| `/mentors/<id>` | A mentor's page: about them, their courses, and booking a session. The id is the member's, as in `?author=`. 404 until they saved it, while it is suspended, and without the role | Built, booking in B4 |
+| `/my-mentorship/profile` | A mentor edits their page. Only the button saves it, because everyone reads it. Nobody signed in goes to `/sign-in` first, and a member who isn't a mentor gets status 403 | Built |
+| `/api/my-mentorship/profile` | Saves that page (PUT), with the `revision` it started from. Mentors only, and only from this site | Built |
 | `/my-mentorship/availability`, `/api/my-mentorship/availability` | A mentor's weekly hours and the days that differ. Mentors only | Planned: B3 |
 | `/api/mentors/<id>/slots?from=&to=` | A mentor's free slots, as moments in UTC. For everyone | Planned: B3 |
 | `/api/mentorship/bookings` | Books a session. Members only, and only from the site's own pages | Planned: B4 |

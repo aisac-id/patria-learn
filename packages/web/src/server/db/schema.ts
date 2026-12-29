@@ -248,6 +248,45 @@ export const finishedLessons = pgTable(
   (table) => [primaryKey({ columns: [table.memberId, table.lessonId] }), index("finished_lessons_lesson").on(table.lessonId)],
 );
 
+/**
+ * A mentor's page. There is a row from the first time they save it. Everyone sees it while they have the role and it isn't
+ * suspended: `server/mentors.ts`. docs/decisions/019-mentorship-booking.md
+ */
+export const mentorProfiles = pgTable(
+  "mentor_profiles",
+  {
+    memberId: text("member_id").primaryKey().references(() => members.id, { onDelete: "cascade" }),
+    headline: text().notNull(),
+    bio: text().notNull(),
+    languages: text().array().notNull().default([]),
+    /** An IANA name, such as "Asia/Jakarta". */
+    timeZone: text("time_zone").notNull(),
+    sessionMinutes: integer("session_minutes").notNull().default(30),
+    /** Their usual link to the call: an http or https address, or empty. Not for everyone. */
+    meetingUrl: text("meeting_url").notNull().default(""),
+    /** For a student who is about to book. Not for everyone. */
+    bookingNote: text("booking_note").notNull().default(""),
+    /** Whether they take new sessions. */
+    open: boolean("open_for_sessions").notNull().default(false),
+    /** When an admin took the page away. */
+    suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+    ...saved,
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [check("mentor_profiles_session_minutes", sql`${table.sessionMinutes} in (30, 45, 60)`)],
+);
+
+/** What a mentor can help with, from the admin's list of topics. */
+export const mentorTopics = pgTable(
+  "mentor_topics",
+  {
+    mentorId: text("mentor_id").notNull().references(() => mentorProfiles.memberId, { onDelete: "cascade" }),
+    topicId: integer("topic_id").notNull().references(() => topics.id),
+  },
+  (table) => [primaryKey({ columns: [table.mentorId, table.topicId] }), index("mentor_topics_topic").on(table.topicId)],
+);
+
 /** What a member wrote for themselves under a lesson, and whether they bookmarked it. Only they see it, through `server/learning.ts`. It goes with the lesson or the member. */
 export const lessonNotes = pgTable(
   "lesson_notes",

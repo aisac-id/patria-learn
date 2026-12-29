@@ -60,9 +60,11 @@ export const cutLetters = (page: Page) =>
 
 /** Shows the page in light or dark, and the pages after it, as if its button in the header was pressed. A dialog may be in the way of that button. */
 export async function showIn(page: Page, mode: "light" | "dark") {
-  await page.evaluate((mode) => {
+  await page.evaluate(async (mode) => {
     localStorage.setItem("mode", mode);
     document.documentElement.classList.toggle("dark", mode === "dark");
+    // A button's own color fades and its letters change at once, so for a moment they can't be read.
+    await Promise.allSettled(document.getAnimations().map((each) => each instanceof CSSTransition && each.finished));
   }, mode);
 }
 
