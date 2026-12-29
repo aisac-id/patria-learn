@@ -24,8 +24,13 @@ export const limits = {
   bio: 2000,
   expertise: 500,
   link: 500,
+  /** What a member writes for themselves under a lesson. */
+  note: 5000,
   /** What an admin writes with the answer. */
   adminNote: 500,
   /** A member's pictures and files together. */
   imageBytesPerMember: 100_000_000,
 } as const;
+
+/** Under a field, once it's nearly full. */
+export const lettersLeft = (most: number, text: string) => (most - text.length <= most / 10 ? `${most - text.length} ${most - text.length === 1 ? "letter" : "letters"} left` : undefined);

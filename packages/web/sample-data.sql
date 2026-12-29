@@ -440,6 +440,11 @@ INSERT INTO finished_lessons (member_id, lesson_id, finished_at)
     WHERE courses.title = 'Figma auto layout' ORDER BY chapters.position, lessons.position LIMIT 2) AS first
   WHERE members.name = 'Wulan' AND members.id LIKE 'sample-%';
 
+-- And wrote herself a note under the second one.
+INSERT INTO lesson_notes (member_id, lesson_id, text, revision, updated_at)
+  SELECT member_id, lesson_id, E'Padding is inside the frame, spacing is between the children.\n\nTry this on the profile card.', 1, finished_at
+  FROM finished_lessons JOIN lessons ON lessons.id = lesson_id AND lessons.title = 'Padding and spacing' WHERE member_id LIKE 'sample-%';
+
 -- When its author last changed it, which orders "My courses".
 UPDATE courses SET created_at = now() - interval '5 days', updated_at = now() - interval '2 hours' WHERE title = 'Animation with CSS';
 UPDATE courses SET created_at = now() - interval '9 days', updated_at = now() - interval '3 days' WHERE title = 'Draft about Git';

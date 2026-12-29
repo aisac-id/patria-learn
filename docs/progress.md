@@ -197,3 +197,4 @@ Issues 35 to 39, 41 to 45 and 47 ask for more. Each gets a line here when [produ
 - [ ] **C2** Saved courses, and the lessons a student finished (issue 40)
   - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
 - [ ] **C3** A student's own notes and marked lessons (issue 46)
+  - Next: the note under a lesson is built. Build `/my-learning/notes`, which lists the notes, and marking a lesson to come back to.

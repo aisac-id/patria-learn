@@ -247,3 +247,16 @@ export const finishedLessons = pgTable(
   },
   (table) => [primaryKey({ columns: [table.memberId, table.lessonId] }), index("finished_lessons_lesson").on(table.lessonId)],
 );
+
+/** What a member wrote for themselves under a lesson. Only they see it, through `server/learning.ts`. It goes with the lesson or the member. */
+export const lessonNotes = pgTable(
+  "lesson_notes",
+  {
+    memberId: text("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    lessonId: integer("lesson_id").notNull().references(() => lessons.id, { onDelete: "cascade" }),
+    text: text().notNull().default(""),
+    ...saved,
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.memberId, table.lessonId] }), index("lesson_notes_lesson").on(table.lessonId)],
+);

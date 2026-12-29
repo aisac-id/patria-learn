@@ -29,7 +29,7 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | A filter with a few choices, all in sight | `QuickFilter` |
 | A lesson with its list of lessons beside it | `SidebarLayout` (in the page, not in a `layout.tsx`) with `LessonList`, a `LessonAside` as `beside`, and a `Page` of width `column` with `LessonHeader`, `LessonBody` and `LessonNav`. Give the layout a `sheetId` and the header the same `outlineId`: on a phone the list is then in a sheet behind a button under the title |
 | A lesson the reader finished, in a list | `finished` on the lesson in a `LessonList` or a `CourseOutline`: a check, and the word for a screen reader |
-| What a member does with the lesson they read | `LessonTools` around the buttons, under the text. It isn't on paper |
+| What a member does with the lesson they read | `LessonTools` around the buttons and their note, under the text. It isn't on paper |
 | The end of a course | `CourseEnd`, instead of the last `LessonNav` |
 | A box to find a lesson in a list of more than 20 | `LessonSearch`, with `NoLessonFound`. `LessonList` and `CourseOutline` bring their own |
 | Bold, italic or a new line in lesson text | `Strong`, `Emphasis`, `LineBreak` |
@@ -111,7 +111,7 @@ On a slow phone a page can be read and typed in for two or three seconds before 
 - **A long list of lessons fades out at both ends,** so no row is cut in half.
 - **A lesson written right to left** runs that way as a whole. `LessonBody` takes `rtl`; code doesn't count when the site decides it.
 - **Reading works without the page's script.** "Copy", the box to find a lesson and "You stopped here" need it, and aren't there without it.
-- **What a reader's browser keeps** about their reading is only the last lesson (`lib/last-lesson.ts`).
+- **What a reader's browser keeps** about their reading is only the last lesson (`lib/last-lesson.ts`), and in the tab a note that isn't saved yet.
 
 ## Paper
 

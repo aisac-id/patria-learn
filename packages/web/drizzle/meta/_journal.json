@@ -85,6 +85,13 @@
       "when": 1798502442867,
       "tag": "0011_finished_lessons",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798504400188,
+      "tag": "0012_lesson_notes",
+      "breakpoints": true
     }
   ]
 }

@@ -2,15 +2,13 @@
 
 import { Answer } from "@patria/platform-kit/parts/answer";
 import { Button } from "@patria/platform-kit/parts/button";
-import { LessonTools } from "@patria/platform-kit/parts/lesson-tools";
-import { Row } from "@patria/platform-kit/parts/row";
 import { TextLink } from "@patria/platform-kit/parts/text-link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { change } from "@/change";
 import { finishRefused } from "../my-learning/words";
 
-/** Under a lesson: the member who reads it marks it as finished, or takes that back. A visitor doesn't get this button. */
+/** In the row under a lesson: the member who reads it marks it as finished, or takes that back. */
 export function FinishLesson({ id, finished: before }: { id: number; finished: boolean }) {
   const router = useRouter();
   const [finished, setFinished] = useState(before);
@@ -29,20 +27,18 @@ export function FinishLesson({ id, finished: before }: { id: number; finished: b
     router.refresh();
   }
   return (
-    <LessonTools>
-      <Row>
-        <Button icon={finished ? undefined : "check"} loading={busy} busyLabel="Saving" onClick={() => void press()}>
-          {finished ? "Mark as not finished" : "Mark as finished"}
-        </Button>
-        <Answer bad={problem !== undefined}>
-          {problem ??
-            (finished && (
-              <>
-                Finished. <TextLink href="/my-learning">See My learning</TextLink>
-              </>
-            ))}
-        </Answer>
-      </Row>
-    </LessonTools>
+    <>
+      <Button icon={finished ? undefined : "check"} loading={busy} busyLabel="Saving" onClick={() => void press()}>
+        {finished ? "Mark as not finished" : "Mark as finished"}
+      </Button>
+      <Answer bad={problem !== undefined}>
+        {problem ??
+          (finished && (
+            <>
+              Finished. <TextLink href="/my-learning">See My learning</TextLink>
+            </>
+          ))}
+      </Answer>
+    </>
   );
 }

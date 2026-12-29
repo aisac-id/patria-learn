@@ -78,7 +78,7 @@ const outline = z
   .max(limits.chaptersPerCourse)
   .refine((all) => all.reduce((sum, chapter) => sum + chapter.lessons.length, 0) <= limits.lessonsPerCourse);
 /** How a page saves. `revision` is the one it started from, and `save` is a new id for each try to save something new. */
-const saving = z.object({ revision: z.int().nonnegative(), save: z.string().regex(/^[\w-]{8,64}$/), by: z.enum(["itself", "hand"]) });
+export const saving = z.object({ revision: z.int().nonnegative(), save: z.string().regex(/^[\w-]{8,64}$/), by: z.enum(["itself", "hand"]) });
 
 /** Any finite number, brought inside the limits. */
 const within = ([least, most]: readonly [number, number]) => z.number().transform((number) => Math.min(most, Math.max(least, number)));

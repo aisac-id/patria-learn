@@ -1,8 +1,14 @@
 /** What a member keeps about their own learning. Everyone reads and changes only their own, and only about published courses. */
 import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import { limits } from "../limits";
+import { canBeSeen, clean } from "../text";
 import { db } from "./db";
-import { chapters, courses, finishedLessons, lessons, savedCourses } from "./db/schema";
+import { chapters, courses, finishedLessons, lessonNotes, lessons, savedCourses } from "./db/schema";
 import type { Member } from "./permissions";
+import { saving, type Refusal } from "./writing";
+
+type Tx = Parameters<Parameters<ReturnType<typeof db>["transaction"]>[0]>[0];
 
 const mine = (member: Member, courseId: number) => and(eq(savedCourses.memberId, member.id), eq(savedCourses.courseId, courseId));
 
@@ -25,23 +31,29 @@ export async function unsaveCourse(member: Member, courseId: number): Promise<{ 
 
 export const isSaved = async (member: Member, courseId: number) => (await db().$count(savedCourses, mine(member, courseId))) > 0;
 
+/** The course of a lesson that readers see. Held until the end of the change, so it can't be deleted or unpublished in between. */
+async function readable(tx: Tx, lessonId: number) {
+  const [found] = await tx
+    .select({ courseId: courses.id })
+    .from(lessons)
+    .innerJoin(chapters, eq(chapters.id, lessons.chapterId))
+    .innerJoin(courses, eq(courses.id, chapters.courseId))
+    .where(and(eq(lessons.id, lessonId), eq(lessons.empty, false), eq(courses.status, "published")))
+    .for("share");
+  return found?.courseId;
+}
+
 /**
  * Marks a lesson that readers see as finished. Its course is saved with it, so My learning has every course someone is in.
  * Again is fine, and keeps the first day. Any other lesson is "gone".
  */
 export async function finishLesson(member: Member, lessonId: number): Promise<{ ok: true } | { ok: false; why: "gone" }> {
   return db().transaction(async (tx) => {
-    const [found] = await tx
-      .select({ courseId: courses.id })
-      .from(lessons)
-      .innerJoin(chapters, eq(chapters.id, lessons.chapterId))
-      .innerJoin(courses, eq(courses.id, chapters.courseId))
-      .where(and(eq(lessons.id, lessonId), eq(lessons.empty, false), eq(courses.status, "published")))
-      .for("share");
-    if (!found) return { ok: false, why: "gone" };
+    const courseId = await readable(tx, lessonId);
+    if (courseId === undefined) return { ok: false, why: "gone" };
     const marked = await tx.insert(finishedLessons).values({ memberId: member.id, lessonId }).onConflictDoNothing().returning({ lessonId: finishedLessons.lessonId });
     // Only the first time: someone who removed the course since doesn't get it back from a second press.
-    if (marked.length) await tx.insert(savedCourses).values({ memberId: member.id, courseId: found.courseId }).onConflictDoNothing();
+    if (marked.length) await tx.insert(savedCourses).values({ memberId: member.id, courseId }).onConflictDoNothing();
     return { ok: true };
   });
 }
@@ -61,4 +73,36 @@ export async function finishedIn(member: Member, courseId: number) {
     .innerJoin(chapters, eq(chapters.id, lessons.chapterId))
     .where(and(eq(finishedLessons.memberId, member.id), eq(chapters.courseId, courseId)));
   return rows.map(({ id }) => id);
+}
+
+const myNote = (member: Member, lessonId: number) => and(eq(lessonNotes.memberId, member.id), eq(lessonNotes.lessonId, lessonId));
+/** As it was typed, so code keeps its spaces. */
+const note = saving.extend({ text: z.string().transform((text) => (canBeSeen(text) ? clean(text).replace(/\r\n?/g, "\n") : "")) });
+
+/** What they wrote under this lesson, and the revision a page starts from. */
+export async function noteOf(member: Member, lessonId: number) {
+  const [found] = await db().select({ text: lessonNotes.text, revision: lessonNotes.revision }).from(lessonNotes).where(myNote(member, lessonId));
+  return found ?? { text: "", revision: 0 };
+}
+
+/**
+ * Saves a note under a lesson that readers see, by the rules of `saving.ts`: "changed" when it was saved from somewhere
+ * else since. An emptied note keeps its row, without the words, so another tab still notices.
+ */
+export async function saveNote(member: Member, lessonId: number, input: unknown): Promise<{ ok: true; revision: number } | { ok: false; why: Refusal }> {
+  const { success, data } = note.safeParse(input);
+  if (!success) return { ok: false, why: "invalid" };
+  const { revision, save, text } = data;
+  if (text.length > limits.note) return { ok: false, why: "too-long" };
+  return db().transaction(async (tx) => {
+    if ((await readable(tx, lessonId)) === undefined) return { ok: false, why: "gone" };
+    // First a row, so two first saves at the same moment go one after the other as well.
+    await tx.insert(lessonNotes).values({ memberId: member.id, lessonId }).onConflictDoNothing();
+    const [now] = await tx.select({ revision: lessonNotes.revision, lastSave: lessonNotes.lastSave }).from(lessonNotes).where(myNote(member, lessonId)).for("update");
+    // Saved before, and only the answer got lost.
+    if (now!.lastSave === save) return { ok: true, revision: revision + 1 };
+    if (now!.revision !== revision) return { ok: false, why: "changed" };
+    await tx.update(lessonNotes).set({ text, revision: revision + 1, lastSave: save, updatedAt: new Date() }).where(myNote(member, lessonId));
+    return { ok: true, revision: revision + 1 };
+  });
 }

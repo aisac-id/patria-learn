@@ -2,10 +2,11 @@ import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { DELETE, PUT } from "../app/api/my-learning/courses/[course]/route";
 import { DELETE as unmark, PUT as mark } from "../app/api/my-learning/lessons/[lesson]/finished/route";
+import { PUT as write } from "../app/api/my-learning/lessons/[lesson]/note/route";
 import { savedBy, savedPerStep } from "./courses";
 import { useTestDatabase } from "./db/for-tests";
-import { chapters, courses, finishedLessons, lessons, members, savedCourses, topics } from "./db/schema";
-import { finishedIn, finishLesson, isSaved, saveCourse, unfinishLesson, unsaveCourse } from "./learning";
+import { chapters, courses, finishedLessons, lessonNotes, lessons, members, savedCourses, topics } from "./db/schema";
+import { finishedIn, finishLesson, isSaved, noteOf, saveCourse, saveNote, unfinishLesson, unsaveCourse } from "./learning";
 import { currentMember } from "./member";
 import type { Member } from "./permissions";
 
@@ -23,7 +24,7 @@ beforeAll(async () => {
 }, 30_000);
 beforeEach(async () => {
   vi.mocked(currentMember).mockResolvedValue(ana);
-  await db.execute(sql`truncate members, topics, courses, chapters, lessons, saved_courses, finished_lessons restart identity cascade`);
+  await db.execute(sql`truncate members, topics, courses, chapters, lessons, saved_courses, finished_lessons, lesson_notes restart identity cascade`);
   await db.insert(topics).values({ name: "Backend", position: 1 });
   await db.insert(members).values([ana, budi].map(({ id, name }) => ({ id, name, email: `${id}@example.com` })));
   await db.insert(courses).values([
@@ -129,19 +130,21 @@ describe("/api/my-learning/courses/<course>", () => {
   });
 });
 
+/** Git has the lessons 1 to 4 in two chapters, and 3 is empty. The draft has 5, the unpublished course 6 and SQL 7. */
+async function withLessons() {
+  await db.insert(chapters).values([
+    { courseId: git, title: "Second", position: 1 },
+    { courseId: git, title: "First", position: 0 },
+    { courseId: draft, title: "Start", position: 0 },
+    { courseId: unpublished, title: "Start", position: 0 },
+    { courseId: sqlCourse, title: "Start", position: 0 },
+  ]);
+  const lesson = (chapterId: number, title: string, position = 0, empty = false) => ({ chapterId, title, position, empty, body: {} });
+  await db.insert(lessons).values([lesson(1, "Last"), lesson(2, "Two", 1), lesson(2, "Empty", 2, true), lesson(2, "One", 0), lesson(3, "Draft"), lesson(4, "Unpublished"), lesson(5, "Select")]);
+}
+
 describe("finished lessons", () => {
-  /** Git has the lessons 1 to 4 in two chapters, and 3 is empty. The draft has 5, the unpublished course 6 and SQL 7. */
-  beforeEach(async () => {
-    await db.insert(chapters).values([
-      { courseId: git, title: "Second", position: 1 },
-      { courseId: git, title: "First", position: 0 },
-      { courseId: draft, title: "Start", position: 0 },
-      { courseId: unpublished, title: "Start", position: 0 },
-      { courseId: sqlCourse, title: "Start", position: 0 },
-    ]);
-    const lesson = (chapterId: number, title: string, position = 0, empty = false) => ({ chapterId, title, position, empty, body: {} });
-    await db.insert(lessons).values([lesson(1, "Last"), lesson(2, "Two", 1), lesson(2, "Empty", 2, true), lesson(2, "One", 0), lesson(3, "Draft"), lesson(4, "Unpublished"), lesson(5, "Select")]);
-  });
+  beforeEach(withLessons);
   const marks = () => db.select({ member: finishedLessons.memberId, lesson: finishedLessons.lessonId }).from(finishedLessons).orderBy(finishedLessons.memberId, finishedLessons.lessonId);
 
   test("a lesson is marked for whoever asks, and its course is saved with it", async () => {
@@ -219,5 +222,88 @@ describe("finished lessons", () => {
     vi.mocked(currentMember).mockResolvedValue(ana);
     expect(await call(unmark, "4")).toBe(200);
     expect(await marks()).toEqual([]);
+  });
+});
+
+describe("notes", () => {
+  beforeEach(withLessons);
+  let saves = 0;
+  const typed = (text: unknown, revision = 0, save = `save-${++saves}-of-this-test`) => ({ text, revision, save, by: "itself" });
+  const rows = () => db.select({ member: lessonNotes.memberId, lesson: lessonNotes.lessonId, text: lessonNotes.text, revision: lessonNotes.revision }).from(lessonNotes).orderBy(lessonNotes.memberId, lessonNotes.lessonId);
+
+  test("a note is for whoever wrote it, and for one lesson", async () => {
+    expect(await noteOf(ana, 4)).toEqual({ text: "", revision: 0 });
+    expect(await saveNote(ana, 4, typed("Read this twice."))).toEqual({ ok: true, revision: 1 });
+    expect(await saveNote(ana, 4, typed("Read this three times.", 1))).toEqual({ ok: true, revision: 2 });
+    expect(await saveNote(budi, 4, typed("Mine."))).toEqual({ ok: true, revision: 1 });
+    expect([await noteOf(ana, 4), await noteOf(budi, 4), await noteOf(ana, 2)]).toEqual([
+      { text: "Read this three times.", revision: 2 },
+      { text: "Mine.", revision: 1 },
+      { text: "", revision: 0 },
+    ]);
+    // It isn't a sign that they are in the course, or that they finished anything.
+    expect([await all(), await finishedIn(ana, git)]).toEqual([[], []]);
+  });
+
+  test("it stays as it was typed, without what the database refuses", async () => {
+    await saveNote(ana, 4, typed("  if (a) {\r\n\tb();\r\n\n\n  }  \0\ud800"));
+    expect((await noteOf(ana, 4)).text).toBe("  if (a) {\n\tb();\n\n\n  }  ");
+    // Nothing to see is no note.
+    await saveNote(ana, 4, typed(" \n\u200b ", 1));
+    expect(await noteOf(ana, 4)).toEqual({ text: "", revision: 2 });
+  });
+
+  test("a second tab never overwrites what the first one saved, also when that was the first note or an emptied one", async () => {
+    await saveNote(ana, 4, typed("First tab"));
+    expect(await saveNote(ana, 4, typed("Second tab"))).toEqual({ ok: false, why: "changed" });
+    await saveNote(ana, 4, typed("", 1));
+    expect(await saveNote(ana, 4, typed("Second tab", 1))).toEqual({ ok: false, why: "changed" });
+    expect(await saveNote(ana, 4, typed("Second tab", 7))).toEqual({ ok: false, why: "changed" });
+    expect(await noteOf(ana, 4)).toEqual({ text: "", revision: 2 });
+    // At the same moment only one of them gets in.
+    const both = await Promise.all([saveNote(ana, 2, typed("One")), saveNote(ana, 2, typed("Other"))]);
+    expect(both.filter(({ ok }) => ok)).toHaveLength(1);
+    expect((await noteOf(ana, 2)).revision).toBe(1);
+  });
+
+  test("the same save again is fine: only its answer got lost", async () => {
+    const save = typed("Once");
+    expect([await saveNote(ana, 4, save), await saveNote(ana, 4, save)]).toEqual([{ ok: true, revision: 1 }, { ok: true, revision: 1 }]);
+    expect(await rows()).toEqual([{ member: "ana", lesson: 4, text: "Once", revision: 1 }]);
+  });
+
+  test("under a lesson that readers don't see, or with something that isn't a note, nothing is stored", async () => {
+    for (const lesson of [3, 5, 6, 99]) expect(await saveNote(ana, lesson, typed("Hello")), String(lesson)).toEqual({ ok: false, why: "gone" });
+    for (const input of [undefined, {}, typed(5), { ...typed("a"), save: "no" }, { ...typed("a"), revision: -1 }]) expect(await saveNote(ana, 4, input)).toEqual({ ok: false, why: "invalid" });
+    expect(await saveNote(ana, 4, typed("a".repeat(5001)))).toEqual({ ok: false, why: "too-long" });
+    expect(await rows()).toEqual([]);
+    expect(await saveNote(ana, 4, typed("a".repeat(5000)))).toEqual({ ok: true, revision: 1 });
+  });
+
+  test("it stays when the course is unpublished, and goes with the lesson and with the member", async () => {
+    await saveNote(ana, 4, typed("Four"));
+    await saveNote(ana, 2, typed("Two"));
+    await saveNote(budi, 2, typed("Budi's"));
+    await db.update(courses).set({ status: "unpublished" }).where(eq(courses.id, git));
+    expect(await saveNote(ana, 4, typed("Later", 1))).toEqual({ ok: false, why: "gone" });
+    expect(await noteOf(ana, 4)).toEqual({ text: "Four", revision: 1 });
+    await db.delete(lessons).where(eq(lessons.id, 4));
+    await db.delete(members).where(eq(members.id, "budi"));
+    expect(await rows()).toEqual([{ member: "ana", lesson: 2, text: "Two", revision: 1 }]);
+  });
+
+  test("the address saves for the member who asks, and refuses everyone else", async () => {
+    const call = async (lesson: string, input: unknown, origin = "http://site.test") => {
+      const answer = await write(new Request("http://site.test/", { method: "PUT", headers: { origin }, body: JSON.stringify(input) }), { params: Promise.resolve({ lesson }) });
+      return [answer.status, ((await answer.json()) as { revision?: number }).revision];
+    };
+    expect(await call("4", typed("Hello"))).toEqual([200, 1]);
+    expect((await call("4", typed("Again")))[0]).toBe(409);
+    expect((await call("4", typed("a".repeat(5001), 1)))[0]).toBe(422);
+    for (const lesson of ["3", "5", "abc", "99999999999"]) expect((await call(lesson, typed("Hello")))[0], lesson).toBe(404);
+    expect((await call("4", typed("Hello", 1), "http://other.test"))[0]).toBe(403);
+    vi.mocked(currentMember).mockResolvedValue(undefined);
+    expect((await call("4", typed("Hello", 1)))[0]).toBe(401);
+    expect(await rows()).toEqual([{ member: "ana", lesson: 4, text: "Hello", revision: 1 }]);
   });
 });

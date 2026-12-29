@@ -2,7 +2,7 @@
 import { notFound, unstable_rethrow } from "next/navigation";
 import { lessonPath } from "@/address";
 import type { publishedCourse } from "@/server/courses";
-import { finishedIn, isSaved } from "@/server/learning";
+import { finishedIn, isSaved, noteOf } from "@/server/learning";
 import { currentMember } from "@/server/member";
 import { whatWentWrong } from "@/server/what-went-wrong";
 
@@ -12,15 +12,15 @@ type Course = NonNullable<Awaited<ReturnType<typeof publishedCourse>>>;
 export const found = <T>(value: T | undefined): T => value ?? notFound();
 
 /**
- * Whether the reader saved this course, and the lessons of it that they finished. Undefined for a visitor, and when it
- * can't be told: reading goes on without it.
+ * Whether the reader saved this course, the lessons of it that they finished, and what they wrote under this one.
+ * Undefined for a visitor, and when it can't be told: reading goes on without it.
  */
-export async function readerOf(courseId: number) {
+export async function readerOf(courseId: number, lessonId?: number) {
   try {
     const member = await currentMember();
     if (!member) return undefined;
-    const [saved, finished] = await Promise.all([isSaved(member, courseId), finishedIn(member, courseId)]);
-    return { saved, finished };
+    const [saved, finished, note] = await Promise.all([isSaved(member, courseId), finishedIn(member, courseId), lessonId === undefined ? undefined : noteOf(member, lessonId)]);
+    return { id: member.id, saved, finished, note };
   } catch (error) {
     unstable_rethrow(error);
     console.error("A course page couldn't tell how far its reader is:", whatWentWrong(error));

@@ -1082,6 +1082,7 @@ export const previews: Record<string, ComponentType> = {
   "lesson-tools": () => (
     <LessonTools>
       <Row>
+        <Button>Write a note</Button>
         <Button icon="check">Mark as finished</Button>
       </Row>
     </LessonTools>

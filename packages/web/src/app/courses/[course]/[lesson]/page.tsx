@@ -15,7 +15,7 @@ import { pageTags } from "@/server/link-tags";
 import { siteName } from "@/site";
 import { coverKind } from "../../../cover";
 import { More } from "../../more";
-import { FinishLesson } from "../../finish-lesson";
+import { MemberTools } from "../../member-tools";
 import { found, lessonList, readerOf } from "../../shared";
 
 export const dynamic = "force-dynamic";
@@ -48,7 +48,7 @@ const outline = "lesson-outline";
 
 export default async function LessonPage(props: Props) {
   const { course, lesson, previous, next } = await lessonAt(props);
-  const [further, reader] = await Promise.all([next ? undefined : moreCourses(course.id), readerOf(course.id)]);
+  const [further, reader] = await Promise.all([next ? undefined : moreCourses(course.id), readerOf(course.id, lesson.id)]);
   const link = (to: typeof previous) => to && { title: to.title, href: lessonPath(course, to) };
   return (
     <SidebarLayout
@@ -75,8 +75,8 @@ export default async function LessonPage(props: Props) {
           }}
         />
         <LessonBlocks body={lesson.body} />
-        {/* A new one for each lesson: it keeps what was pressed. */}
-        {reader && <FinishLesson key={lesson.id} id={lesson.id} finished={reader.finished.includes(lesson.id)} />}
+        {/* A new one for each lesson: it keeps what was pressed and typed. */}
+        {reader?.note && <MemberTools key={lesson.id} memberId={reader.id} lesson={lesson.id} note={reader.note} finished={reader.finished.includes(lesson.id)} />}
         {next ? (
           <LessonNav previous={link(previous)} next={link(next)} />
         ) : (

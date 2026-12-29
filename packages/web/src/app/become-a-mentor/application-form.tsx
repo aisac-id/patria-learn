@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { change } from "@/change";
 import { focusSoon } from "@/focus";
-import { limits } from "@/limits";
+import { lettersLeft as left, limits } from "@/limits";
 import { findUnsaved, forgetUnsaved, keepUnsaved } from "@/unsaved";
 import { applyNo, empty, missing, type Fields } from "./words";
 
@@ -20,7 +20,6 @@ import { applyNo, empty, missing, type Fields } from "./words";
 const path = "/api/mentor-applications";
 const names = Object.keys(empty) as (keyof Fields)[];
 const idOf = (name: keyof Fields) => `application-${name}`;
-const left = (most: number, text: string) => (most - text.length <= most / 10 ? `${most - text.length} ${most - text.length === 1 ? "letter" : "letters"} left` : undefined);
 
 /** `before`: what they sent the last time, to go on from. */
 export function ApplicationForm({ memberId, before }: { memberId: string; before?: Fields }) {
