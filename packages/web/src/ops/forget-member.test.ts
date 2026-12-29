@@ -1,7 +1,7 @@
 import { eq, ne, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { useTestDatabase } from "../server/db/for-tests";
-import { accounts, chapters, courses, images, lessons, members, finishedLessons, lessonNotes, mentorApplications, mentorProfiles, savedCourses, sessions, topics, verifications } from "../server/db/schema";
+import { accounts, chapters, courses, images, lessons, members, finishedLessons, lessonNotes, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, savedCourses, sessions, topics, verifications } from "../server/db/schema";
 import { startTestStorage } from "../server/storage-for-tests";
 import { forgetMember } from "./forget-member";
 
@@ -147,10 +147,16 @@ test("their applications go too, and one they answered as an admin stays without
   ]);
   expect(await forgetMember("ana@example.com")).toContain("Applications to become a mentor: 2\nPage as a mentor: no");
   await db.insert(mentorProfiles).values(["ana", "budi"].map((memberId) => ({ memberId, headline: "Mentor", bio: "Me", timeZone: "UTC" })));
-  expect(await forgetMember("ana@example.com")).toContain("Page as a mentor: yes");
+  expect(await forgetMember("ana@example.com")).toContain("Page as a mentor: yes\nHours as a mentor: 0 in a week, 0 days that differ");
+  const hours = { from: 540, to: 600 };
+  await db.insert(mentorAvailability).values(["ana", "ana", "budi"].map((mentorId, day) => ({ mentorId, day, ...hours })));
+  // Two times on one day are one day.
+  await db.insert(mentorAvailabilityOverrides).values(["ana", "ana", "budi"].map((mentorId) => ({ mentorId, date: "2027-01-14", available: true, ...hours })));
+  expect(await forgetMember("ana@example.com")).toContain("Hours as a mentor: 2 in a week, 1 day that differs");
   expect(await db.select().from(mentorApplications)).toHaveLength(3);
   expect(await forgetMember("ana@example.com", "--yes")).toContain("Deleted.");
   expect((await db.select().from(mentorProfiles)).map((page) => page.memberId)).toEqual(["budi"]);
+  for (const table of [mentorAvailability, mentorAvailabilityOverrides]) expect((await db.select().from(table)).map((row) => row.mentorId)).toEqual(["budi"]);
   const left = await db.select().from(mentorApplications);
   expect(left.map(({ memberId, reviewedBy, reviewNote, status }) => [memberId, reviewedBy, reviewNote, status])).toEqual([["budi", null, "Tell us more", "declined"]]);
   expect(await everything()).toEqual(onlyBudi);

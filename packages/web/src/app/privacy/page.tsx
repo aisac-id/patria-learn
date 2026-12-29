@@ -53,7 +53,8 @@ export default async function PrivacyPage() {
         <Text>
           If you are a mentor and save a page about yourself, everyone can read it, also without an account: your name, what you write about yourself, your
           topics, languages and time zone, and whether you take new sessions. We also keep how long your sessions are, your usual link to the call and what
-          a student should know before they ask. Only you see those. An admin can suspend the page, and then only you see any of it.
+          a student should know before they ask. Only you see those. If you say when you have time, everyone can see the free times that come out of it, but only you see the hours you gave. An admin can suspend
+          the page, and then only you see any of this.
         </Text>
         <Text>
           If you save a course, or mark a lesson as finished or bookmark it, we keep which one and when, so you find it on each of your devices. The same goes for a note you write
@@ -127,7 +128,7 @@ export default async function PrivacyPage() {
           items={[
             "Your account and your courses: until you delete a course, or ask us to delete everything.",
             "What you sent to become a mentor, with its answer: as long as your account.",
-            "Your page as a mentor: as long as your account. While you aren't a mentor, nobody sees it.",
+            "Your page and your hours as a mentor: as long as your account. While you aren't a mentor, nobody sees them.",
             "Which courses you saved, and which lessons you finished or bookmarked: until you take that back, or as long as your account.",
             "Your notes: until you clear them, or as long as your account. When a lesson is deleted, the notes under it are deleted too.",
             "A picture or a file that none of your lessons uses: at least a week, then a nightly clean-up removes it. When your space for pictures and files is full, it can go after a day.",
@@ -140,7 +141,7 @@ export default async function PrivacyPage() {
       <Section title="Having everything deleted">
         <Text>
           You can delete a course yourself, in My courses. To have everything deleted, ask us. We then remove your account, your sign-ins, your courses,
-          your pictures and files, what you sent to become a mentor, your page as a mentor, which courses you saved, which lessons you finished or bookmarked, and your notes. Copies stay in the backups for about 30 days. If we have to bring back a backup from before you asked, we delete your things
+          your pictures and files, what you sent to become a mentor, your page and your hours as a mentor, which courses you saved, which lessons you finished or bookmarked, and your notes. Copies stay in the backups for about 30 days. If we have to bring back a backup from before you asked, we delete your things
           again.
         </Text>
       </Section>

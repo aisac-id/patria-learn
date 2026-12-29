@@ -90,3 +90,6 @@ export function dateProblem(days: DifferentDay[], date: string, today: string): 
 
 /** In the order of the dates, and a day off until it gets hours. */
 export const addDay = (days: DifferentDay[], date: string, key: string): DifferentDay[] => [...days, { key, date, ranges: [] }].sort((a, b) => (a.date < b.date ? -1 : 1));
+
+/** Whether the editor shows a problem with any of the hours. They can't be saved then. */
+export const hasProblem = ({ week, days, minutes }: Schedule) => [...week, ...days.map((day) => day.ranges)].some((ranges) => ranges.some((range) => rangeProblem(ranges, range, minutes)));

@@ -7,9 +7,9 @@
  * same transaction, so running it again after a crash finishes it, also when the member's row is already gone. The
  * note is a row of `verifications`: the one table for short-lived things, which backups leave empty.
  */
-import { and, eq, isNotNull, ne, sql } from "drizzle-orm";
+import { and, countDistinct, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "../server/db";
-import { courses, finishedLessons, images, lessonNotes, members, mentorApplications, mentorProfiles, savedCourses, verifications } from "../server/db/schema";
+import { courses, finishedLessons, images, lessonNotes, members, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, savedCourses, verifications } from "../server/db/schema";
 import { deleteFiles } from "../server/image-cleanup";
 
 const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
@@ -50,6 +50,8 @@ export async function forgetMember(address = "", flag?: string): Promise<string>
   const uploads = await db().select({ bytes: images.bytes, kind: images.kind }).from(images).where(eq(images.memberId, member.id));
   const applications = await db().$count(mentorApplications, eq(mentorApplications.memberId, member.id));
   const page = await db().$count(mentorProfiles, eq(mentorProfiles.memberId, member.id));
+  const weekly = await db().$count(mentorAvailability, eq(mentorAvailability.mentorId, member.id));
+  const [{ differ }] = (await db().select({ differ: countDistinct(mentorAvailabilityOverrides.date) }).from(mentorAvailabilityOverrides).where(eq(mentorAvailabilityOverrides.mentorId, member.id))) as [{ differ: number }];
   const saved = await db().$count(savedCourses, eq(savedCourses.memberId, member.id));
   const finished = await db().$count(finishedLessons, eq(finishedLessons.memberId, member.id));
   // An emptied note is no note any more, though its row is still there.
@@ -64,6 +66,7 @@ export async function forgetMember(address = "", flag?: string): Promise<string>
     line("Files", uploads.filter((one) => one.kind !== null)),
     `Applications to become a mentor: ${applications}`,
     `Page as a mentor: ${page ? "yes" : "no"}`,
+    `Hours as a mentor: ${weekly} in a week, ${many(differ, "day")} that ${differ === 1 ? "differs" : "differ"}`,
     `Saved courses: ${saved}`,
     `Finished lessons: ${finished}`,
     `Notes under lessons: ${notes}`,

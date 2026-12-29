@@ -29,6 +29,13 @@ export const limits = {
   language: 40,
   topicsOfMentor: 5,
   bookingNote: 500,
+  /** A mentor's hours: times in a week, and days that differ from it. */
+  hoursPerWeek: 28,
+  daysThatDiffer: 100,
+  /** The most a mentor can set, for the pause between two sessions, the shortest notice and how far ahead. */
+  pauseMinutes: 60,
+  noticeHours: 168,
+  daysAhead: 90,
   /** What a member writes for themselves under a lesson. */
   note: 5000,
   /** What an admin writes with the answer. */

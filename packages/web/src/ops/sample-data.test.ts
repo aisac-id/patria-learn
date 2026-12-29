@@ -6,6 +6,7 @@ import { adminCourses, allTopics, waitingApplications } from "../server/admin";
 import { listPublished, notesOf, savedBy } from "../server/courses";
 import { useTestDatabase } from "../server/db/for-tests";
 import { accounts, lessons, members, savedCourses } from "../server/db/schema";
+import { mentorSlots, myHours } from "../server/availability";
 import { publicMentor } from "../server/mentors";
 import { myCourses } from "../server/writing";
 import { knownZone } from "../time-zone";
@@ -44,6 +45,16 @@ test("three mentors have a page, with a time zone and topics that exist, and Dim
   const ids = (await database.select().from(members).where(eq(members.role, "mentor"))).map((member) => member.id);
   const pages = (await Promise.all(ids.map((id) => publicMentor(id)))).filter((page) => page !== undefined);
   expect(pages.map((page) => [page.name, page.open, knownZone(page.timeZone), page.topics.length]).sort()).toEqual([["Bayu", false, "Asia/Jakarta", 1], ["Rina", true, "Asia/Jakarta", 2], ["Sekar", true, "Asia/Makassar", 1]]);
+});
+
+test("Rina and Sekar have free times on every kind of day, and Bayu is closed", async () => {
+  const [ofRina, ofSekar, ofBayu] = (await Promise.all(["sample-rina", "sample-sekar", "sample-bayu"].map((id) => mentorSlots(id)))) as [object[], object[], object[]];
+  expect(ofRina.length).toBeGreaterThan(20);
+  expect(ofSekar.length).toBeGreaterThan(20);
+  expect(ofBayu).toEqual([]);
+  const { hours } = (await myHours(rina))!;
+  expect(hours.week.map((day) => day.length)).toEqual([1, 0, 1, 0, 0, 2, 0]);
+  expect(hours.days.map(({ ranges }) => ranges)).toEqual([[], [{ from: 600, to: 720 }]]);
 });
 
 test("Wulan saved two courses that can be read, and one that can't", async () => {

@@ -441,6 +441,14 @@ INSERT INTO mentor_topics (mentor_id, topic_id)
   JOIN (VALUES ('Rina', 'Frontend'), ('Rina', 'Design'), ('Sekar', 'Design'), ('Bayu', 'Backend')) AS picked (name, topic) ON picked.name = members.name
   JOIN topics ON topics.name = picked.topic;
 
+-- When they have time. Rina has a day off soon, and one with other hours. Bayu has hours too, but is closed.
+INSERT INTO mentor_availability (mentor_id, day_of_week, start_minute, end_minute)
+  SELECT member_id, given.day, given.first * 60, given.last * 60 FROM mentor_profiles JOIN members ON members.id = member_id
+  JOIN (VALUES ('Rina', 0, 19, 21), ('Rina', 2, 19, 21), ('Rina', 5, 9, 12), ('Rina', 5, 13, 15), ('Sekar', 1, 8, 11), ('Sekar', 3, 8, 11), ('Bayu', 4, 20, 22)) AS given (name, day, first, last) ON given.name = members.name;
+INSERT INTO mentor_availability_overrides (mentor_id, date, available, start_minute, end_minute)
+  SELECT member_id, current_date + differs.ahead, differs.first IS NOT NULL, differs.first * 60, differs.last * 60 FROM mentor_profiles JOIN members ON members.id = member_id
+  JOIN (VALUES (9, NULL, NULL), (12, 10, 12)) AS differs (ahead, first, last) ON members.name = 'Rina';
+
 -- Wulan saved three courses. One of them was unpublished since, so her list shows two.
 INSERT INTO saved_courses (member_id, course_id, created_at)
   SELECT members.id, courses.id, now() - saved.ago

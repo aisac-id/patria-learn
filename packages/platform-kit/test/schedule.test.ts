@@ -55,6 +55,9 @@ test("an empty day starts with the hours of another", () => {
 test("hours that overlap or are too short say so, and hours that touch don't", () => {
   const day = hours("09:00-11:00 11:00-11:45 10:30-11:15 19:00-19:30");
   expect(day.map((range) => schedule.rangeProblem(day, range, 45))).toEqual([undefined, undefined, "This overlaps 09:00 to 11:00.", "Too short for a session of 45 minutes."]);
+  const all = (monday: string, differs: string): Schedule => ({ timeZone: "UTC", minutes: 45, week: [hours(monday), [], [], [], [], [], []], days: [{ key: "d", date: "2027-01-14", ranges: hours(differs) }] });
+  const [fine, wrong] = ["09:00-11:00 11:00-12:00", "09:00-11:00 10:00-12:00"];
+  expect([[fine, fine], [fine, ""], [wrong, fine], [fine, wrong], ["09:00-09:30", ""]].map(([monday, differs]) => schedule.hasProblem(all(monday!, differs!)))).toEqual([false, false, true, true, true]);
 });
 
 test("a date is said with its weekday, whatever the server's time zone", () => {

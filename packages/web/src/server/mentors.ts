@@ -16,7 +16,8 @@ import { members, mentorProfiles, mentorTopics, topics } from "./db/schema";
 import { mentorOnly, type Member } from "./permissions";
 import { saving, type Refusal } from "./writing";
 
-const isShown = and(eq(members.role, "mentor"), isNull(mentorProfiles.suspendedAt));
+/** Whether everyone sees a mentor's page. */
+export const isShown = and(eq(members.role, "mentor"), isNull(mentorProfiles.suspendedAt));
 
 /** A mentor's page, for everyone, or undefined. Their link to the call and their note for students aren't in it. */
 export const publicMentor = cache(async (id: string) => {

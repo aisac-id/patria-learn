@@ -1,0 +1,118 @@
+/** When a mentor has time: the hours they give, which only they see, and the free times that come out of them. */
+import { and, asc, eq, gte } from "drizzle-orm";
+import { z } from "zod";
+import { authorFrom } from "../address";
+import { limits, sessionLengths } from "../limits";
+import { dateAt, knownZone } from "../time-zone";
+import { db } from "./db";
+import { members, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles } from "./db/schema";
+import { isShown } from "./mentors";
+import { mentorOnly, type Member } from "./permissions";
+import { freeSlots, type Range, type Slot } from "./slots";
+import { saving, type Refusal } from "./writing";
+
+const settings = {
+  timeZone: mentorProfiles.timeZone,
+  sessionMinutes: mentorProfiles.sessionMinutes,
+  pauseMinutes: mentorProfiles.pauseMinutes,
+  noticeHours: mentorProfiles.noticeHours,
+  daysAhead: mentorProfiles.daysAhead,
+};
+
+/** The week, Monday first, and the days that differ from a date on. */
+async function hoursOf(mentorId: string, since: string) {
+  const [weekly, differ] = await Promise.all([
+    db().select().from(mentorAvailability).where(eq(mentorAvailability.mentorId, mentorId)).orderBy(asc(mentorAvailability.from)),
+    db()
+      .select()
+      .from(mentorAvailabilityOverrides)
+      .where(and(eq(mentorAvailabilityOverrides.mentorId, mentorId), gte(mentorAvailabilityOverrides.date, since)))
+      .orderBy(asc(mentorAvailabilityOverrides.date), asc(mentorAvailabilityOverrides.from)),
+  ]);
+  const week = Array.from({ length: 7 }, (_, day) => weekly.filter((row) => row.day === day).map(({ from, to }): Range => ({ from, to })));
+  const days = new Map<string, Range[]>();
+  for (const { date, from, to } of differ) days.set(date, [...(days.get(date) ?? []), ...(from !== null && to !== null ? [{ from, to }] : [])]);
+  return { week, days };
+}
+
+/** A mentor's own hours, without the days that are over. Undefined before they saved their page the first time. */
+export async function myHours(member: Member, now = new Date()) {
+  mentorOnly(member);
+  const [found] = await db().select({ ...settings, open: mentorProfiles.open, suspendedAt: mentorProfiles.suspendedAt, revision: mentorProfiles.revision }).from(mentorProfiles).where(eq(mentorProfiles.memberId, member.id));
+  if (!found) return undefined;
+  const { open, suspendedAt, revision, ...own } = found;
+  const { week, days } = await hoursOf(member.id, dateAt(own.timeZone, now.getTime()));
+  return { hours: { ...own, week, days: [...days].map(([date, ranges]) => ({ date, ranges })) }, open, suspended: suspendedAt !== null, revision };
+}
+export type MyHours = NonNullable<Awaited<ReturnType<typeof myHours>>>["hours"];
+
+const range = z.object({ from: z.int().min(0).max(1439), to: z.int().min(1).max(1440) });
+/** In order, none over another. More than fit into a day can't be that, so it isn't even looked at. */
+const ranges = z
+  .array(range)
+  .max((24 * 60) / sessionLengths[0])
+  .transform((all) => [...all].sort((a, b) => a.from - b.from))
+  .refine((all) => all.every(({ from }, at) => !at || all[at - 1]!.to <= from));
+/** The database has no year 0, which this text could name. */
+const date = z.iso.date().refine((text) => text >= "2000");
+const hours = saving
+  .extend({
+    timeZone: z.string().transform(knownZone).pipe(z.string()),
+    sessionMinutes: z.literal(sessionLengths),
+    pauseMinutes: z.int().min(0).max(limits.pauseMinutes),
+    noticeHours: z.int().min(1).max(limits.noticeHours),
+    daysAhead: z.int().min(1).max(limits.daysAhead),
+    week: z.array(ranges).length(7),
+    days: z.array(z.object({ date, ranges })).max(limits.daysThatDiffer),
+  })
+  .refine(({ daysAhead, noticeHours }) => daysAhead * 24 > noticeHours)
+  .refine(({ week }) => week.flat().length <= limits.hoursPerWeek)
+  .refine(({ days }) => new Set(days.map(({ date }) => date)).size === days.length)
+  // A time too short for a session would never be offered, and they would wonder why.
+  .refine(({ week, days, sessionMinutes }) => [...week, ...days.map((day) => day.ranges)].flat().every(({ from, to }) => to - from >= sessionMinutes));
+
+/**
+ * Saves a mentor's hours, all of them at once. It shares its revision with their page, because both change the time zone
+ * and the length of a session: so "changed" also when the page was saved since. "gone" without a page.
+ */
+export async function saveHours(member: Member, input: unknown): Promise<{ ok: true; revision: number } | { ok: false; why: Refusal }> {
+  mentorOnly(member);
+  const { success, data } = hours.safeParse(input);
+  if (!success) return { ok: false, why: "invalid" };
+  const { revision, save, by: _, week, days, ...own } = data;
+  return db().transaction(async (tx) => {
+    // As when they save their page: one after the other.
+    await tx.select({ id: members.id }).from(members).where(eq(members.id, member.id)).for("no key update");
+    const [now] = await tx.select({ revision: mentorProfiles.revision, lastSave: mentorProfiles.lastSave }).from(mentorProfiles).where(eq(mentorProfiles.memberId, member.id));
+    if (!now) return { ok: false, why: "gone" };
+    // Saved before, and only the answer got lost.
+    if (now.lastSave === save) return { ok: true, revision: revision + 1 };
+    if (now.revision !== revision) return { ok: false, why: "changed" };
+
+    const mentorId = member.id;
+    await tx.update(mentorProfiles).set({ ...own, revision: revision + 1, lastSave: save, updatedAt: new Date() }).where(eq(mentorProfiles.memberId, mentorId));
+    await tx.delete(mentorAvailability).where(eq(mentorAvailability.mentorId, mentorId));
+    await tx.delete(mentorAvailabilityOverrides).where(eq(mentorAvailabilityOverrides.mentorId, mentorId));
+    const weekly = week.flatMap((all, day) => all.map((one) => ({ mentorId, day, ...one })));
+    const differ = days.flatMap(({ date, ranges }) => (ranges.length ? ranges.map((one) => ({ mentorId, date, available: true, ...one })) : [{ mentorId, date, available: false }]));
+    if (weekly.length) await tx.insert(mentorAvailability).values(weekly);
+    if (differ.length) await tx.insert(mentorAvailabilityOverrides).values(differ);
+    return { ok: true, revision: revision + 1 };
+  });
+}
+
+/**
+ * The free times of a mentor, for everyone: none while they are closed. Undefined when everyone gets a 404 for their
+ * page. It never says why a time isn't in it.
+ */
+export async function mentorSlots(id: string, asked: { from?: Date; to?: Date; now?: Date } = {}): Promise<Slot[] | undefined> {
+  const { now = new Date() } = asked;
+  const [mentor] = await db()
+    .select({ ...settings, id: members.id, open: mentorProfiles.open })
+    .from(mentorProfiles)
+    .innerJoin(members, eq(members.id, mentorProfiles.memberId))
+    .where(and(isShown, eq(members.id, authorFrom(id) ?? "")));
+  if (!mentor) return undefined;
+  if (!mentor.open) return [];
+  return freeSlots({ ...mentor, ...(await hoursOf(mentor.id, dateAt(mentor.timeZone, now.getTime()))) }, { ...asked, now });
+}

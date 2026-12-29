@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, check, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 /** For saving: a page says which revision it started from, so it never overwrites a newer one without knowing. */
 const saved = {
@@ -262,6 +262,11 @@ export const mentorProfiles = pgTable(
     /** An IANA name, such as "Asia/Jakarta". */
     timeZone: text("time_zone").notNull(),
     sessionMinutes: integer("session_minutes").notNull().default(30),
+    /** Between two sessions. */
+    pauseMinutes: integer("buffer_minutes").notNull().default(15),
+    /** The shortest notice, and how far ahead a student can ask. */
+    noticeHours: integer("min_notice_hours").notNull().default(24),
+    daysAhead: integer("max_advance_days").notNull().default(30),
     /** Their usual link to the call: an http or https address, or empty. Not for everyone. */
     meetingUrl: text("meeting_url").notNull().default(""),
     /** For a student who is about to book. Not for everyone. */
@@ -274,7 +279,52 @@ export const mentorProfiles = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [check("mentor_profiles_session_minutes", sql`${table.sessionMinutes} in (30, 45, 60)`)],
+  (table) => [
+    check("mentor_profiles_session_minutes", sql`${table.sessionMinutes} in (30, 45, 60)`),
+    check("mentor_profiles_buffer_minutes", sql`${table.pauseMinutes} between 0 and 60`),
+    // Longer than the shortest notice, or there would never be a time to ask for.
+    check("mentor_profiles_notice_and_advance", sql`${table.noticeHours} between 1 and 168 and ${table.daysAhead} between 1 and 90 and ${table.daysAhead} * 24 > ${table.noticeHours}`),
+  ],
+);
+
+/** The hours a mentor gives every week, in their own time zone, in minutes after midnight: `server/availability.ts`. */
+export const mentorAvailability = pgTable(
+  "mentor_availability",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    mentorId: text("mentor_id").notNull().references(() => mentorProfiles.memberId, { onDelete: "cascade" }),
+    /** Monday is 0. */
+    day: integer("day_of_week").notNull(),
+    from: integer("start_minute").notNull(),
+    /** 1440 is midnight at the end of the day. */
+    to: integer("end_minute").notNull(),
+  },
+  (table) => [
+    index("mentor_availability_mentor").on(table.mentorId),
+    check("mentor_availability_day", sql`${table.day} between 0 and 6`),
+    check("mentor_availability_range", sql`${table.from} >= 0 and ${table.to} > ${table.from} and ${table.to} <= 1440`),
+  ],
+);
+
+/** The days on which a mentor's week doesn't count: a row for each range of such a day, or one that says it is a day off. */
+export const mentorAvailabilityOverrides = pgTable(
+  "mentor_availability_overrides",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    mentorId: text("mentor_id").notNull().references(() => mentorProfiles.memberId, { onDelete: "cascade" }),
+    /** Where the mentor is. */
+    date: date({ mode: "string" }).notNull(),
+    available: boolean().notNull(),
+    from: integer("start_minute"),
+    to: integer("end_minute"),
+  },
+  (table) => [
+    index("mentor_availability_overrides_mentor").on(table.mentorId, table.date),
+    check(
+      "mentor_availability_overrides_range",
+      sql`case when ${table.available} then ${table.from} is not null and ${table.to} is not null and ${table.from} >= 0 and ${table.to} > ${table.from} and ${table.to} <= 1440 else ${table.from} is null and ${table.to} is null end`,
+    ),
+  ],
 );
 
 /** What a mentor can help with, from the admin's list of topics. */

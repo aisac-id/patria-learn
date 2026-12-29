@@ -1,4 +1,5 @@
 import { Page } from "@patria/platform-kit/parts/page";
+import { QuickFilter } from "@patria/platform-kit/parts/quick-filter";
 import type { Metadata } from "next";
 import { mentorPath } from "@/address";
 import { myApplication } from "@/server/applications";
@@ -6,6 +7,7 @@ import { mentorOrRefused } from "@/server/member";
 import { myMentorPage } from "@/server/mentors";
 import { listTopics } from "@/server/topics";
 import { zoneChoices } from "@/time-zone";
+import { mentorPages } from "../pages";
 import { MentorForm } from "./mentor-form";
 import type { Fields } from "./words";
 
@@ -29,7 +31,8 @@ export default async function MyMentorPage() {
     open: page?.open ?? false,
   };
   return (
-    <Page name="my-mentor-page" width="narrow">
+    <Page name="my-mentor-page" width="narrow" gap="md">
+      <QuickFilter label="Mentor pages" choices={mentorPages("page")} />
       <MentorForm
         memberId={member.id}
         page={fields}

@@ -12,6 +12,7 @@ import { Field } from "#parts/field";
 import { SearchSelect, type SearchOption } from "#parts/search-select";
 import { Select } from "#parts/select";
 
+export { hasProblem } from "#lib/schedule";
 export type { DifferentDay, Schedule, TimeRange } from "#lib/schedule";
 
 export type ScheduleEditorProps = {
@@ -64,7 +65,7 @@ export function ScheduleEditor({ value, onChange, timeZones, lengths, today, max
       </div>
 
       <div className="min-w-0">
-        <h2 className="text-card-title">Hours every week</h2>
+        <h2 className="text-h2">Hours every week</h2>
         <ul className="mt-3 border-b">
           {week.map((ranges, at) => (
             <DayRow key={weekdays[at]} id={weekdays[at]!} name={weekdays[at]!} ranges={ranges} minutes={minutes} like={like(at)} full={weekFull} newKey={newKey} onChange={setWeek(at)} />
@@ -74,7 +75,7 @@ export function ScheduleEditor({ value, onChange, timeZones, lengths, today, max
       </div>
 
       <div className="min-w-0">
-        <h2 className="text-card-title">Days that differ</h2>
+        <h2 className="text-h2">Days that differ</h2>
         <p className="mt-1 text-muted-foreground">On these days the hours above don't count. A day without hours is a day off.</p>
         {days.length > 0 && (
           <ul className="mt-3 border-b">
