@@ -14,7 +14,7 @@ const usage = `bun run server <command>
   restore                      list the backups
   restore <time|latest> [--replace] [--version <v>] [--without-missing-pictures]
   forget-member <email> [--yes]
-  logs [app|nginx|db|storage|nightly|alive|release|restore]`;
+  logs [app|nginx|db|storage|nightly|alive|reminders|release|restore]`;
 
 const [command = "", ...args] = process.argv.slice(2);
 const target = online();
@@ -54,7 +54,7 @@ if (command === "setup") {
 } else {
   const [what = "app"] = args;
   if (["app", "nginx", "db", "storage"].includes(what)) there(["docker", "logs", "--tail", "200", `patria-learn-${what}-1`]);
-  if (["nightly", "alive"].includes(what)) there(["journalctl", "--no-pager", "-n", "200", "-u", `patria-${what}`]);
+  if (["nightly", "alive", "reminders"].includes(what)) there(["journalctl", "--no-pager", "-n", "200", "-u", `patria-${what}`]);
   if (["release", "restore"].includes(what)) there(["tail", "-n", "200", `${what}.log`]);
   stop(usage);
 }

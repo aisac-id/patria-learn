@@ -1,9 +1,9 @@
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { limits } from "../limits";
-import { wordsFor } from "./booking-mail";
 import { moveBooking } from "./booking-moves";
 import { changeBooking } from "./booking-states";
+import { wordsFor } from "./booking-words";
 import { createBooking } from "./bookings";
 import { useTestDatabase } from "./db/for-tests";
 import { members, mentorAvailability, mentorProfiles, mentorshipBookings } from "./db/schema";

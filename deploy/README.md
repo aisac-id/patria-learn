@@ -49,6 +49,8 @@ Every script works from this folder, wherever it lies itself: `server.env`, `cer
 |---|---|---|
 | `alive.sh` | Sends the sign of life when the site works | `patria-alive.timer`, `server/setup-server.sh` once |
 | `patria-alive.service`, `patria-alive.timer` | Run `alive.sh` every 5 minutes | systemd. `server/setup-server.sh` installs them |
+| `reminders.sh` | Sends the reminders of sessions, when there is a mail server in the settings | `patria-reminders.timer` |
+| `patria-reminders.service`, `patria-reminders.timer` | Run `reminders.sh` every 10 minutes | systemd. `server/setup-server.sh` installs them |
 | `patria-nightly.service`, `patria-nightly.timer` | Run `backup/nightly.sh` every night at 03:00 | systemd. `server/setup-server.sh` installs them |
 
 ## Not in Git

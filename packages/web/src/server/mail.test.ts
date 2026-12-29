@@ -1,6 +1,6 @@
 import { createServer, type AddressInfo, type Server } from "node:net";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { sendMail, sendsMail } from "./mail";
+import { openMail, sendMail, sendsMail, whyNot } from "./mail";
 import { settings } from "./settings";
 
 vi.mock("./settings", () => ({ settings: vi.fn() }));
@@ -66,6 +66,30 @@ test("it says so when the mail server refuses, or isn't there", async () => {
   await expect(sendMail(letter)).rejects.toMatchObject({ responseCode: 550 });
   await new Promise((done) => server.close(done));
   await expect(sendMail(letter)).rejects.toMatchObject({ code: expect.stringMatching(/^E/) });
+});
+
+test("many mails go over one connection, once the mail server let the site in", async () => {
+  const post = await openMail();
+  expect(got.filter((line) => line.startsWith("MAIL"))).toEqual([]);
+  await post.send(letter);
+  await post.send({ ...letter, to: "wulan@example.com" });
+  post.close();
+  expect(got.filter((line) => line.startsWith("EHLO"))).toHaveLength(2);
+  expect(got.filter((line) => line.startsWith("RCPT"))).toEqual(["RCPT TO:<rina@example.com>", "RCPT TO:<wulan@example.com>"]);
+});
+
+test("it says before the first mail that the mail server is away, or doesn't let the site in", async () => {
+  mail({ SMTP_USER: "me", SMTP_PASS: "very-secret" });
+  answers.STARTTLS = "454 not now";
+  await expect(openMail()).rejects.toThrow();
+  mail({});
+  await new Promise((done) => server.close(done));
+  await expect(openMail()).rejects.toMatchObject({ code: expect.stringMatching(/^E/) });
+});
+
+test("only the kind of error is said, never its words", () => {
+  expect(whyNot(Object.assign(new Error("550 no such person: rina@example.com"), { code: "EENVELOPE", responseCode: 550 }))).toBe("EENVELOPE 550");
+  for (const error of [new Error("rina@example.com"), undefined, null, "rina@example.com"]) expect(whyNot(error)).toBe("no reason given");
 });
 
 test("without a mail server there is no mail", () => {

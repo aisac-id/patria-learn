@@ -1,0 +1,2 @@
+ALTER TABLE "mentorship_bookings" ADD COLUMN "reminder_24h_sent_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "mentorship_bookings" ADD COLUMN "reminder_1h_sent_at" timestamp with time zone;

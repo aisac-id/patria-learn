@@ -69,6 +69,7 @@ The constraint needs `btree_gist`. It comes with Postgres, and the owner of a da
 - **The link to the call** is any address that `safeLink` allows. The site makes no calls itself. Only the student and the mentor see it, and the student only once it is confirmed.
 - **The calendar file** follows RFC 5545, so every calendar opens it. Only a confirmed booking has one, and any other answers 404: the file holds the link, which a student may not see before that. It holds the time, the names, the purpose and the link. It holds no email address, so it has no organiser or guest list: calendars know those by their address.
 - **Mail** goes through any SMTP server, by settings: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`. Without them the site works the same and sends nothing, so a page never says that a mail was sent. A mail goes out after the booking is stored. When it fails, the booking stands, and the server notes that it failed, without an address or a word of the booking.
+- **Reminders** go to both, a day and an hour before a confirmed session. A timer on the server asks for them every 10 minutes, with `ops send-reminders`. The booking is marked before its mails go out, so nobody is reminded twice, and a mail that the server refuses at that moment is lost. A mail server that is away altogether is noticed before anything is marked, and the next run does it. Who confirmed less than a day before gets only the later one, because they have just had a mail. A session that moves is reminded of again.
 
 ## When a mentor can be booked
 
@@ -122,4 +123,4 @@ They move into `packages/web/src/limits.ts` with the feature that uses them. A m
 | Bookings of one student that hold a time and lie ahead | 3 |
 | Moves of one session | 3 |
 
-**The price.** A mentor who never answers holds a time until it passes. Reminders would help. They aren't planned yet (issue 38).
+**The price.** A mentor who never answers holds a time until it passes. A mail to a mentor who hasn't answered would help. Nobody has asked for it yet: the reminders are only for sessions that are confirmed.

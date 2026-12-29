@@ -1,0 +1,10 @@
+[Unit]
+Description=Patria Learn: reminders of sessions every 10 minutes
+
+[Timer]
+# Not at the full 5 minutes of the sign of life.
+OnCalendar=*:2/10
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

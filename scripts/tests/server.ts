@@ -33,7 +33,7 @@ const plants: Record<string, [file: string, from: string, to: string]> = {
   release: ["deploy/server/release.sh", 'if [[ $current != "$wanted" ]]; then save previous "$current"; fi', "true"],
   visit: ["deploy/server/nginx.server.conf", "ssl_verify_client on;", "ssl_verify_client optional;"],
   alive: ["deploy/timers/alive.sh", "((used < 90))", "((used < 101))"],
-  restart: ["deploy/server/setup-server.sh", "systemctl enable --now --quiet patria-alive.timer patria-nightly.timer", "systemctl start patria-alive.timer patria-nightly.timer"],
+  restart: ["deploy/server/setup-server.sh", "systemctl enable --now --quiet patria-alive.timer patria-nightly.timer patria-reminders.timer", "systemctl start patria-alive.timer patria-nightly.timer patria-reminders.timer"],
   restore: ["deploy/backup/restore.sh", 'have[key] != "pictures" && "deleted/"', '0 && "deleted/"'],
   logs: ["deploy/nginx.conf", "$status $body_bytes_sent $request_time", "$status $body_bytes_sent $request_time $http_x_forwarded_for"],
 };
@@ -418,8 +418,8 @@ async function rehearse() {
     let back = "";
     await until("the site to be back", 150, async () => (back = await version()) === live).catch(() => {});
     expect("the site is back without anyone", back === live, back);
-    const timers = (await first("systemctl is-active patria-alive.timer patria-nightly.timer")).out.trim();
-    expect("both timers are back", timers === "active\nactive", timers);
+    const timers = (await first("systemctl is-active patria-alive.timer patria-nightly.timer patria-reminders.timer")).out.trim();
+    expect("the three timers are back", timers === "active\nactive\nactive", timers);
     const firewall = (await first("ufw status | head -n 1")).out.trim();
     expect("the firewall is back", firewall === "Status: active", firewall);
     const passwords = (await first("sshd -T | grep -E '^passwordauthentication '")).out.trim();

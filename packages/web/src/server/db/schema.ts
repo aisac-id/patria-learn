@@ -398,6 +398,9 @@ export const mentorshipBookings = pgTable(
     movedBy: text("moved_by").references(() => members.id, { onDelete: "set null" }),
     movedFrom: timestamp("moved_from", { withTimezone: true }),
     moves: integer().notNull().default(0),
+    /** When its two people were reminded, a day and an hour before. Empty again when it moves. */
+    remindedDayAt: timestamp("reminder_24h_sent_at", { withTimezone: true }),
+    remindedHourAt: timestamp("reminder_1h_sent_at", { withTimezone: true }),
     ...saved,
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

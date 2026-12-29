@@ -228,9 +228,9 @@ else
   same "Docker runs with these settings"
 fi
 
-step "7. The nightly backup and the sign of life"
+step "7. The nightly backup, the sign of life and the reminders"
 units=
-for unit in patria-alive.service patria-alive.timer patria-nightly.service patria-nightly.timer; do
+for unit in patria-alive.service patria-alive.timer patria-nightly.service patria-nightly.timer patria-reminders.service patria-reminders.timer; do
   [[ -f timers/$unit ]] || stop "timers/$unit is missing in $here."
   # The files name /opt/patria-learn. When this folder lies elsewhere, they get its name.
   # Not through a pipe: a failure to write would stop only that side of it.
@@ -238,8 +238,8 @@ for unit in patria-alive.service patria-alive.timer patria-nightly.service patri
   if write "/etc/systemd/system/$unit" <<<"$text"; then units=yes; fi
 done
 systemctl daemon-reload
-systemctl enable --now --quiet patria-alive.timer patria-nightly.timer
-if [[ -n $units ]]; then changed "a backup runs every night at 03:00, and a sign of life goes out every 5 minutes"; else same "both timers are on"; fi
+systemctl enable --now --quiet patria-alive.timer patria-nightly.timer patria-reminders.timer
+if [[ -n $units ]]; then changed "a backup runs every night at 03:00, a sign of life goes out every 5 minutes, and reminders of sessions every 10"; else same "the three timers are on"; fi
 
 step "8. First sign of life"
 if [[ -f server.env ]]; then

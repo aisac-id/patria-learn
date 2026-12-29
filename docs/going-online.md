@@ -129,11 +129,12 @@ Google's page also names a link to terms of service. The site has no such page y
 
 ### 10. Mail about sessions, if you want it
 
-The site works without this. With it, a mentor gets a mail when a student asks for a session, and each of the two when the other answers or cancels.
+The site works without this. With it, a mentor gets a mail when a student asks for a session, and each of the two when the other answers, moves or cancels. Both are reminded a day and an hour before.
 
 1. Take any mail server that speaks SMTP: your mailbox's own, or a service that sends mail for sites. It has to allow the address the mails come from.
 2. In `online.env`: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM`. The password only goes over an encrypted connection.
 3. Release the version that is online once more. Then book a session with a second account, and look whether the mail comes. When it doesn't, `bun run server logs app` has a line that starts with "A mail about a session wasn't sent".
+4. On a server that was set up before there were reminders: `bun run server setup` once more. `bun run server status` then lists `reminders`, and `bun run server logs reminders` says what it sent.
 
 `/privacy` then names the mail server by itself. Look whether what it says is true for yours.
 

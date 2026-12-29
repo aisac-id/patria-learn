@@ -5,6 +5,7 @@
 import { resolve } from "node:path";
 import { cleanImages } from "../server/image-cleanup";
 import { removeEndedSignIns } from "../server/ended-sign-ins";
+import { sendReminders } from "../server/reminders";
 import { settingsProblems } from "../server/settings";
 import { ensureBucket } from "./bucket";
 import { forgetMember } from "./forget-member";
@@ -42,6 +43,7 @@ const commands: Record<string, (...args: string[]) => Promise<string>> = {
     const did = `Removed ${removed} unused ${removed === 1 ? "picture or file" : "pictures and files"}, ${(bytes / 1_000_000).toFixed(1)} MB, and ${ended} sign-in${ended === 1 ? "" : "s"} that ended.`;
     return filesLeft ? `${did} ${filesLeft} of their files couldn't be deleted and are still in the image storage.` : did;
   },
+  "send-reminders": () => sendReminders(),
   "forget-member": (email, flag, ...rest) => forgetMember(email, rest.length ? "too many" : flag),
   async smoke(address) {
     if (!address) throw new Error("Say which address to open: smoke http://nginx");

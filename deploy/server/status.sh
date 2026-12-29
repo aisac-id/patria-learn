@@ -16,7 +16,7 @@ df -h / | awk 'NR == 2 { print "Disk:           " $5 " full, " $4 " free" }'
 free -h | awk '/^Mem:/ { print "Memory:         " $7 " of " $2 " free" }'
 [[ ! -f /var/run/reboot-required ]] || say "A restart for an update is due at 04:30."
 say
-for job in nightly alive; do
+for job in nightly alive reminders; do
   last=$(systemctl show "patria-$job.service" --property=ExecMainStartTimestamp --value)
   result=$(systemctl show "patria-$job.service" --property=Result --value)
   next=$(systemctl show "patria-$job.timer" --property=NextElapseUSecRealtime --value)

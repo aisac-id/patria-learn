@@ -60,6 +60,16 @@ describe("alive.sh", () => {
   });
 });
 
+test("reminders.sh starts the command only when there is a mail server", slow, () => {
+  const { out, status } = bash(`
+mkdir timers server && cp "$repo/deploy/timers/reminders.sh" timers/
+printf 'echo "ops: $*"\\n' >server/ops.sh
+for line in "" "SMTP_HOST=" "SMTP_HOST=smtp.example.org"; do printf '%s\\n' "$line" >server.env; bash timers/reminders.sh; done
+rm server.env; bash timers/reminders.sh`);
+  expect(out.trim().split("\n")).toEqual([1, 2, 3, 4].map((at) => (at === 3 ? "ops: send-reminders" : "SMTP_HOST is empty, so no reminders are sent.")));
+  expect(status).toBe(0);
+});
+
 test("setup-server.sh stops when a file can't be written, also inside an if", slow, () => {
   const { out } = bash(`
 eval "$(sed -n '/^stop() /p; /^write() {/,/^}/p' "$repo/deploy/server/setup-server.sh")"
@@ -89,7 +99,7 @@ test("every script on the server reads server.env as this PC read online.env", s
   expect(sent).toContain("DATABASE_URL=postgres://patria:${POSTGRES_PASSWORD}@db:5432/patria\n");
   expect(parseEnv(sent)).toEqual(parseEnv(written));
   const names = Object.keys(parseEnv(written)).filter((name) => name !== "DATABASE_URL");
-  const scripts = ["server/release.sh", "timers/alive.sh", "server/setup-server.sh", "backup/backup-lib.sh"];
+  const scripts = ["server/release.sh", "timers/alive.sh", "timers/reminders.sh", "server/setup-server.sh", "backup/backup-lib.sh"];
   const { out } = bash(`
 printf %s ${quote(sent)} >server.env
 settings=server.env

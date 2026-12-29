@@ -76,7 +76,7 @@ export async function moveBooking(member: Member, id: number, input: unknown): P
       if (clash(others, { startsAt, endsAt }) || +startsAt === +found.startsAt || !free.some((slot) => +slot.startsAt === +startsAt)) return { ok: false, why: "slot-taken" };
       await tx
         .update(mentorshipBookings)
-        .set({ startsAt, endsAt, status: "pending", movedBy: member.id, movedFrom: found.startsAt, moves: found.moves + 1, ...(by === "mentor" && { meetingUrl: link }), revision: data.revision + 1, lastSave: data.save, updatedAt: now })
+        .set({ startsAt, endsAt, status: "pending", movedBy: member.id, movedFrom: found.startsAt, moves: found.moves + 1, remindedDayAt: null, remindedHourAt: null, ...(by === "mentor" && { meetingUrl: link }), revision: data.revision + 1, lastSave: data.save, updatedAt: now })
         .where(eq(mentorshipBookings.id, id));
       isNew = true;
       return { ok: true };
