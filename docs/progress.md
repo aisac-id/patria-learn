@@ -206,41 +206,41 @@ A course says what it teaches, and a student keeps their place in it. C1 needs n
 
 What came up after M8 to M10 were planned.
 
-- [ ] **E1** The first visit of a member: their time zone, learning or teaching, and topics (issue 35)
-  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
-- [ ] **E2** What a new mentor does first, on their own page (issue 36)
-  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
-- [ ] **E3** The most sessions a mentor takes in a day and in a week (issue 37)
-  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
-- [ ] **E4** What a mentor offers, such as a code review of 30 minutes, to pick from before a time (issue 37)
-  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
-- [ ] **E5** Moving a session to another time, by either of its two people (issue 38)
-  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
+- [x] **E1** The first visit of a member: their time zone, learning or teaching, and topics (issue 35)
+  - Proof: `bun run test:site` passes with 399 tests, 2 skipped. In it a new member answers once and goes on to where they were going, and someone who wants to teach goes on to asking for it. Who skips it keeps nothing and isn't asked again, and nobody has to answer to use the site. Of 10 faults planted in it, one at a time, the quick tests found all 10. `bun run test:migrations` keeps every row of 0.2.0 with sample data. The pages were looked at in light at 1280 pixels and in dark at 390.
+- [x] **E2** What a new mentor does first, on their own page (issue 36)
+  - Proof: `bun run test:site` passes with 399 tests, 2 skipped. In it a new mentor is led from one step to the next, and the list goes when all is done. Someone who only writes hides it for good, also when the first try gets no answer. Of 8 faults planted in it, one at a time, the quick tests found all 8. `bun run test:migrations` keeps every row of 0.2.0 with sample data. The pages were looked at in light at 1280 pixels and in dark at 390.
+- [x] **E3** The most sessions a mentor takes in a day and in a week (issue 37)
+  - Proof: `bun run test:site` passes with 399 tests, 2 skipped. In it a day and a week that are full have no free times, until a session is called off. Of 12 faults planted in it, one at a time, the quick tests found all 12. `bun run test:migrations` keeps every row of 0.2.0 with sample data. The pages were looked at in light at 1280 pixels and in dark at 390.
+- [x] **E4** What a mentor offers, such as a code review of 30 minutes, to pick from before a time (issue 37)
+  - Proof: `bun run test:site` passes with 399 tests, 2 skipped. In it a mentor says what they offer, and a student picks one of them, then a time that is as long. One that is gone meanwhile is said, and a second tab never overwrites the list. Of 20 faults planted in it, one at a time, the quick tests found all 20. `bun run test:migrations` keeps every row of 0.2.0 with sample data. The pages were looked at in light at 1280 pixels and in dark at 390.
+- [x] **E5** Moving a session to another time, by either of its two people (issue 38)
+  - Proof: `bun run test:site` passes with 399 tests, 2 skipped. In it a student moves a session and the mentor confirms the new time, and the other way around. A time that someone else took meanwhile isn't given twice. Of 18 faults planted in it, one at a time, the quick tests found all 18. `bun run test:migrations` keeps every row of 0.2.0 with sample data. The pages were looked at in light at 1280 pixels and in dark at 390.
 - [ ] **E6** A reminder a day and an hour before a session, when the server has a mail server (issue 38)
-  - Next: it is built. Run `bun run test:site`, `bun run test:migrations` and `bun run test:server` on it.
-- [ ] **E7** Sessions that a student missed, and a short break for who misses them again and again (issue 38)
-  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
-- [ ] **E8** Notes of a session, by its mentor and for both (issue 39)
-  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
-- [ ] **E9** Reviews of sessions on a mentor's page, and how many they completed (issue 39)
-  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
-- [ ] **E10** From a lesson to a session about it with its author (part of issue 41)
-  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
-- [ ] **E11** Questions under a lesson, with one answer from its author (issue 41)
-  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
-- [ ] **E12** Group sessions: a mentor plans one, and members take a seat (issue 42)
-  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
-- [ ] **E13** Settings: time zone, topics, what a mentor should know about a student, and no mail for who wants none (part of issue 43)
-  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
-- [ ] **E14** Deleting one's own account in the settings (issue 43)
-  - Next: it is built. Run `bun run test:site` on it.
-- [ ] **E15** Mail about a group session, to who has a seat, when the server has a mail server (issue 42)
-  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
-- [ ] **E16** Saving a mentor, and a mail once they have free times (issue 45)
-  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
-- [ ] **E17** My learning as one page: what to go on with, the next sessions, and what fits the topics a member picked (issue 44)
-  - Next: it is built. Run `bun run test:site` on it.
-- [ ] **E18** Assignments: something to build, after a chapter or at the end of a course (part of issue 47)
-  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
-- [ ] **E19** Handing in work for an assignment, with feedback from the author of the course (issue 47)
-  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
+  - Next: it is built, and `bun run test:site` and `bun run test:migrations` pass on it. Run from the site's own image with a small mail server beside it, two runs of the command at the same moment sent one mail to each person for each session, and a third none. Run `bun run test:server` on it, which starts the timer.
+- [x] **E7** Sessions that a student missed, and a short break for who misses them again and again (issue 38)
+  - Proof: `bun run test:site` passes with 399 tests, 2 skipped. In it a mentor says twice that a student didn't come, the student can't ask for a few days, and an admin ends that. The admin reads neither the sessions nor the mentor. Of 14 faults planted in it, one at a time, the quick tests found all 14. `bun run test:migrations` keeps every row of 0.2.0 with sample data. The pages were looked at in light at 1280 pixels and in dark at 390.
+- [x] **E8** Notes of a session, by its mentor and for both (issue 39)
+  - Proof: `bun run test:site` passes with 399 tests, 2 skipped. In it a mentor writes down what the two talked about, and the student reads it. Notes that were changed in another tab aren't written over, and what was typed is still there. Of 8 faults planted in the notes and the reviews, one at a time, the quick tests found all 8. `bun run test:migrations` keeps every row of 0.2.0 with sample data. The pages were looked at in light at 1280 pixels and in dark at 390.
+- [x] **E9** Reviews of sessions on a mentor's page, and how many they completed (issue 39)
+  - Proof: `bun run test:site` passes with 399 tests, 2 skipped. In it a student writes a review, everyone reads it on the mentor's page, and an admin hides it and shows it again. Of 8 faults planted in the notes and the reviews, one at a time, the quick tests found all 8. `bun run test:migrations` keeps every row of 0.2.0 with sample data. The pages were looked at in light at 1280 pixels and in dark at 390.
+- [x] **E10** From a lesson to a session about it with its author (part of issue 41)
+  - Proof: `bun run test:site` passes with 399 tests, 2 skipped. In it a reader who is stuck asks the author about that lesson, and both see which one it is. `bun run test:migrations` keeps every row of 0.2.0 with sample data. The pages were looked at in light at 1280 pixels and in dark at 390.
+- [x] **E11** Questions under a lesson, with one answer from its author (issue 41)
+  - Proof: `bun run test:site` passes with 399 tests, 2 skipped. In it a reader asks, only the two see it, the author answers, and then everyone reads both. The author and an admin hide one, and someone takes their own back. Of 12 faults planted in it, one at a time, the quick tests found all 12. `bun run test:migrations` keeps every row of 0.2.0 with sample data. The pages were looked at in light at 1280 pixels and in dark at 390.
+- [x] **E12** Group sessions: a mentor plans one, and members take a seat (issue 42)
+  - Proof: `bun run test:site` passes with 399 tests, 2 skipped. In it a mentor plans one, someone takes a seat, and it is called off. Two people press for the last seat at the same moment, on Postgres: one has it, and the other reads why not. Of 22 faults planted in the group sessions and their mail, one at a time, the quick tests found all 22. `bun run test:migrations` keeps every row of 0.2.0 with sample data. The pages were looked at in light at 1280 pixels and in dark at 390.
+- [x] **E13** Settings: time zone, topics, what a mentor should know about a student, and no mail for who wants none (part of issue 43)
+  - Proof: `bun run test:site` passes with 399 tests, 2 skipped. In it a member sets it all from the menu and finds it again, and a mentor reads what is meant for them next to the session. Of 7 faults planted in the settings and in deleting an account, one at a time, the quick tests found all 7, one of them after a test was added. `bun run test:migrations` keeps every row of 0.2.0 with sample data. The pages were looked at in light at 1280 pixels and in dark at 390.
+- [x] **E14** Deleting one's own account in the settings (issue 43)
+  - Proof: `bun run test:site` passes with 399 tests, 2 skipped. In it someone deletes their account by typing a word, and is a stranger after that, also on another device. Of 7 faults planted in the settings and in deleting an account, one at a time, the quick tests found all 7, one of them after a test was added. The pages were looked at in light at 1280 pixels and in dark at 390.
+- [x] **E15** Mail about a group session, to who has a seat, when the server has a mail server (issue 42)
+  - Proof: `bun run test:site` passes with 399 tests, 2 skipped. The site in Docker sent its mails to a small mail server while the page tests of group sessions ran: one for each seat that was taken, and one when a session was called off. Of 22 faults planted in the group sessions and their mail, one at a time, the quick tests found all 22. `bun run test:migrations` keeps every row of 0.2.0 with sample data.
+- [x] **E16** Saving a mentor, and a mail once they have free times (issue 45)
+  - Proof: `bun run test:site` passes with 399 tests, 2 skipped. In it a member saves a mentor, finds them with the free times one press away, and removes them. With a small mail server beside the site in Docker the button was pressed on the page of a mentor who was closed. Once they had free times, two runs of the command at the same moment sent one mail, and a third none. Of 11 faults planted in it, one at a time, the quick tests found all 11, two of them after a test was added. `bun run test:migrations` keeps every row of 0.2.0 with sample data. The pages were looked at in light at 1280 pixels and in dark at 390.
+- [x] **E17** My learning as one page: what to go on with, the next sessions, and what fits the topics a member picked (issue 44)
+  - Proof: `bun run test:site` passes with 399 tests, 2 skipped. In it someone new is led to the catalog and the mentors, and sees what fits as soon as they pick topics. Every part is there without scripts. Of 6 faults planted in it, one at a time, the quick tests found all 6. The pages were looked at in light at 1280 pixels and in dark at 390.
+- [x] **E18** Assignments: something to build, after a chapter or at the end of a course (part of issue 47)
+  - Proof: `bun run test:site` passes with 399 tests, 2 skipped. In it a mentor adds an assignment, changes it and deletes it, and readers see each at once. Someone else's can't be changed, also not by its address. Of 6 faults planted in it, one at a time, the quick tests found all 6. `bun run test:migrations` keeps every row of 0.2.0 with sample data. The pages were looked at in light at 1280 pixels and in dark at 390.
+- [x] **E19** Handing in work for an assignment, with feedback from the author of the course (issue 47)
+  - Proof: `bun run test:site` passes with 399 tests, 2 skipped. In it a student hands in, the mentor asks for a change, and the student hands in again and asks for a session about it. A mentor who deletes an assignment is told what goes with it. Of 12 faults planted in it, one at a time, the quick tests found all 12. `bun run test:migrations` keeps every row of 0.2.0 with sample data. The pages were looked at in light at 1280 pixels and in dark at 390.
