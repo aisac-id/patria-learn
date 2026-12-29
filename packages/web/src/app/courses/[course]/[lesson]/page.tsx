@@ -10,9 +10,12 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { catalogPath, coursePath, idFrom, lessonPath } from "@/address";
 import { LessonBlocks, lessonParts } from "@/lesson-blocks";
+import { assignmentsOf } from "@/server/assignments";
 import { moreCourses, publishedLesson } from "@/server/courses";
 import { pageTags } from "@/server/link-tags";
 import { siteName } from "@/site";
+import { Practice } from "../../../assignments/practice";
+import { dueAfter } from "../../../assignments/words";
 import { coverKind } from "../../../cover";
 import { More } from "../../more";
 import { LessonQuestions } from "../../lesson-questions";
@@ -49,7 +52,7 @@ const outline = "lesson-outline";
 
 export default async function LessonPage(props: Props) {
   const { course, lesson, previous, next } = await lessonAt(props);
-  const [further, reader] = await Promise.all([next ? undefined : moreCourses(course.id), readerOf(course.id, lesson.id)]);
+  const [further, reader, assignments] = await Promise.all([next ? undefined : moreCourses(course.id), readerOf(course.id, lesson.id), assignmentsOf(course.id)]);
   const link = (to: typeof previous) => to && { title: to.title, href: lessonPath(course, to) };
   return (
     <SidebarLayout
@@ -78,6 +81,7 @@ export default async function LessonPage(props: Props) {
         <LessonBlocks body={lesson.body} />
         {/* A new one for each lesson: it keeps what was pressed and typed. */}
         {reader?.note && <MemberTools key={lesson.id} memberId={reader.id} lesson={lesson.id} note={reader.note} finished={reader.finished.includes(lesson.id)} />}
+        <Practice course={course} assignments={dueAfter(assignments, course.chapters, lesson.id)} />
         <LessonQuestions key={`questions-${lesson.id}`} course={course} lesson={lesson} reader={reader} steps={Number([(await props.searchParams).questions].flat()[0])} />
         {next ? (
           <LessonNav previous={link(previous)} next={link(next)} />

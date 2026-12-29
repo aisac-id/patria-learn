@@ -534,6 +534,25 @@ export const lessonQuestions = pgTable(
   ],
 );
 
+/** Something small to build, for readers of a course. Everyone reads it while the course is published. */
+export const courseAssignments = pgTable(
+  "course_assignments",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    courseId: integer("course_id").notNull().references(() => courses.id, { onDelete: "cascade" }),
+    /** It comes after this chapter. Without one, or once that is deleted, at the end of the course. */
+    chapterId: integer("chapter_id").references(() => chapters.id, { onDelete: "set null" }),
+    title: text().notNull(),
+    instructions: text().notNull(),
+    /** Among those of one place, in the order they were added. */
+    position: integer().notNull(),
+    ...saved,
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("course_assignments_course").on(table.courseId, table.position), index("course_assignments_chapter").on(table.chapterId)],
+);
+
 export const groupSessionStates = ["scheduled", "cancelled", "completed"] as const;
 /** One mentor and many who take a seat, at a set time: `server/group-sessions.ts`. Everyone reads about it, and only who has a seat gets the link. docs/decisions/021-group-sessions.md */
 export const groupSessions = pgTable(

@@ -39,6 +39,10 @@ export const groupSessionPath = (session: Named) => `/sessions/${segment(session
 /** Where its mentor changes it, and where a member takes a seat or gives it up. */
 export const groupSessionApi = (session: number) => `/api/group-sessions/${session}`;
 export const seatPath = (session: number) => `${groupSessionApi(session)}/seat`;
+/** An assignment of a course, for everyone. Its words are only there to read. */
+export const assignmentPath = (course: Named, assignment: Named) => `${coursePath(course)}/assignments/${segment(assignment)}`;
+/** Where its author changes or deletes one. */
+export const assignmentApi = (assignment: number) => `/api/assignments/${assignment}`;
 /** Where a member saves a mentor, and forgets them again. */
 export const savedMentorApi = (mentor: string) => `/api/my-learning/mentors/${encodeURIComponent(mentor)}`;
 

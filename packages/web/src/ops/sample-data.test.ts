@@ -12,6 +12,7 @@ import { recommendedFor, upcomingOf } from "../server/learning-hub";
 import { askingFor, sessionForCalendar } from "../server/bookings";
 import { publicMentor } from "../server/mentors";
 import { myGroupSessions, seatsOf, upcomingGroupSessions } from "../server/group-sessions";
+import { assignmentsOf } from "../server/assignments";
 import { questionsFor } from "../server/questions";
 import { savedMentorsOf } from "../server/saved-mentors";
 import { reviewsOf } from "../server/reviews";
@@ -144,4 +145,9 @@ test("Rina has a course in every state, and one with an empty lesson", async () 
 test("the admin sees what was taken off", async () => {
   expect((await adminCourses(sari, "published")).courses[0]!.title).toBe("Responsive layouts with CSS Grid");
   expect((await adminCourses(sari, "taken-off")).courses.map((course) => course.title)).toEqual(["Learn all of CSS in one hour", "Win every argument online", "Get rich with spreadsheets"]);
+});
+
+test("Rina's course has something to build after its first chapter and at its end", async () => {
+  const grid = (await myCourses(rina)).find(({ title }) => title === "Responsive layouts with CSS Grid")!;
+  expect((await assignmentsOf(grid.id)).map(({ title, chapter }) => [title, chapter?.title])).toEqual([["A page of cards", "The grid"], ["A layout without media queries", undefined]]);
 });

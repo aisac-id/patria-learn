@@ -75,6 +75,10 @@ export const limits = {
   /** The questions of one member: in a day, and those that wait for an answer in one course. */
   questionsPerDay: 10,
   questionsWaiting: 3,
+  /** Something small to build, for readers of a course. */
+  assignmentsPerCourse: 20,
+  assignmentTitle: 100,
+  assignmentText: 5000,
   /** What a student writes about a session, for everyone. */
   review: 1000,
   /** Topics a member wants to learn about. */

@@ -115,7 +115,7 @@ export default async function PrivacyPage() {
         <BulletList
           items={[
             "While you sign in, a cookie lives for a few minutes. After that, one keeps you signed in for 30 days, or until you sign out.",
-            "While you write a course, a note, your page as a mentor, a request for a session, what you talked about in one, a group session you plan, or a question or an answer under a lesson, text that isn't saved yet is also kept in that browser tab. Signing out or closing the tab clears it.",
+            "While you write a course or an assignment, a note, your page as a mentor, a request for a session, what you talked about in one, a group session you plan, or a question or an answer under a lesson, text that isn't saved yet is also kept in that browser tab. Signing out or closing the tab clears it.",
             "When you switch between light and dark, your browser remembers which one you chose. It isn't sent to us.",
             "The catalog remembers whether you chose covers or a list. Your browser also remembers the last lesson you opened, so the catalog can offer to go on there. Neither is sent to us.",
           ]}

@@ -225,6 +225,13 @@
       "when": 1798531017916,
       "tag": "0031_saved_mentors",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798531642440,
+      "tag": "0032_course_assignments",
+      "breakpoints": true
     }
   ]
 }

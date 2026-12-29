@@ -134,6 +134,7 @@ Then:
 | `finished_lessons` | Which lessons a member marked as finished, and when. Only they see it. Goes with the lesson or the member | Built |
 | `lesson_notes` | What a member wrote for themselves under a lesson, and whether they bookmarked it. Only they see it. An emptied one keeps its row, without the words, so a second tab notices. Goes with the lesson or the member | Built |
 | `lesson_questions` | What readers asked under a lesson (`author_id` is who asked), the author's answer, and whether it was hidden, and by an admin. Goes with the lesson, or with who asked | Built |
+| `course_assignments` | Something small to build, for readers of a course: its title, its text and its place among the others. Goes with the course. When the chapter it comes after is deleted, it comes at the end. [Decision 22](decisions/022-assignments.md) | Built |
 | `mentor_profiles`, `mentor_topics` | A mentor's page: headline, about, languages, time zone, topics, how long a session is, the pause, the shortest notice and how far ahead, whether they are open, their usual link to the call and note for students, and whether an admin suspended it. There is a row from the first time they save it. Goes with the member | Built |
 | `mentor_availability`, `mentor_availability_overrides` | The hours a mentor gives each week in their own time zone, and the days that differ: a row for each range, or one that says it is a day off. Only the mentor sees them. Every save replaces them. Goes with their page | Built |
 | `mentor_session_types` | What a mentor offers: name, length, what they do in it, what a student should write or bring, the order, and whether students can pick it. Everyone sees the ones that can be picked. Goes with their page. Deleting one leaves the sessions that were booked for it | Built |
@@ -170,6 +171,8 @@ State: courses are built. A public page reads only published courses, a mentor o
 | Edit, publish, unpublish or delete | No | No | Yes | No | Unpublish only |
 | Let the author publish again after an admin took it off | No | No | No | No | Yes |
 | Edit the topic list | No | No | No | No | Yes |
+| Read an assignment of a published course | Yes | Yes | Yes | Yes | Yes |
+| Write, change or delete one | No | No | Yes | No | No |
 
 | Roles | Visitor | Student | Mentor | Admin |
 |---|---|---|---|---|
@@ -220,6 +223,7 @@ Three rules the tables can't show:
 | `/api/health` | The running version, and whether it reaches its database and image storage. Answers 503 when it doesn't | Built |
 | `/courses/12-intro-to-git` | Course | Built |
 | `/courses/12-intro-to-git/34-your-first-commit` | Lesson | Built |
+| `/courses/12-intro-to-git/assignments/5-a-first-repository` | An assignment of a published course, for everyone. Its author gets a link to change it. It works without JavaScript | Built |
 | `/my-courses` | A mentor's courses, the last changed first. `?show=` keeps one state: `draft`, `published`, `unpublished` or `taken-off`. Nobody signed in goes to `/sign-in` first. A member who isn't a mentor gets status 403, or, when they once wrote something, that list with only the buttons to unpublish and delete | Built |
 | `/admin` | Newest courses, the ones an admin took off, and the topic list. `?q=` searches the newest courses by title or author. A member who isn't an admin gets status 403 | Built |
 | `/api/admin/…` | What the admin page sends: `courses/<id>/taken-off` (PUT takes off, DELETE lets its author publish it again), `topics` (POST adds), `topics/<id>` (PUT renames), `topics/<id>/hidden` (PUT hides, DELETE shows). Admins only, and only from this site | Built |
@@ -227,12 +231,14 @@ Three rules the tables can't show:
 | `/my-courses/12` | A course, for its author: details, chapters and lessons, publish, delete | Built |
 | `/my-courses/12/34` | A lesson, for its author | Built |
 | `/my-courses/12/cover` | A course's cover, for its author: a default one, or an own picture and the part of it that shows | Built |
+| `/my-courses/12/assignments/new`, `…/5` | Adding an assignment to a course, and changing one, for its author. They are listed on `/my-courses/12` | Built |
 | `/api/images` | Takes a mentor's picture and makes a new one of it (POST). Only from the site's own pages | Built |
 | `/images/<id>` | A picture, of a lesson or a cover: for everyone when a published course shows it, otherwise only for the member who uploaded it | Built |
 | `/api/files?name=` | Takes a file for readers to download, checks that it is what its name says and stores it as it is (POST). Mentors only, and only from the site's own pages | Built |
 | `/files/<id>?name=` | A file of a lesson, always as a download, called what `name` says: for everyone when a published course shows it, otherwise only for the member who uploaded it | Built |
 | `/api/auth/callback/google` | Where Google sends people back to after signing in. Nothing else under `/api/auth` is open | Built |
 | `/api/my-courses`, `…/12`, `…/12/34`, `…/12/cover`, `…/12/published` | Make, save, save the cover, delete, publish and unpublish. Only for the site's own pages | Built |
+| `/api/my-courses/12/assignments`, `/api/assignments/5` | The author of the course adds an assignment (POST), changes it (PUT) or deletes it (DELETE). Anyone else gets 403, or 404 when they are a mentor | Built |
 | `/onboarding?next=` | What a new member is asked: time zone, learning or teaching, topics. Every sign-in comes here first, and whoever answered or skipped it goes on to `next` at once. Members only. Hidden from search engines | Built |
 | `/api/onboarding` | Keeps those answers (POST), or that they were skipped. Members only, and only from this site | Built |
 | `/settings` | What a member sets for themselves: time zone, topics, who they are for a mentor, and whether they want mail. Their account is deleted here too. Members only. Hidden from search engines | Built |

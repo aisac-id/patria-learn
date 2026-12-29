@@ -36,6 +36,7 @@ import { Dialog } from "#parts/dialog";
 import { ApplicationRows } from "#parts/application-rows";
 import { AskMentor } from "#parts/ask-mentor";
 import { QuestionRows } from "#parts/question-rows";
+import { AssignmentHeader } from "#parts/assignment-header";
 import { GroupSessionHeader } from "#parts/group-session-header";
 import { GroupSessionRows } from "#parts/group-session-rows";
 import { ReviewRows } from "#parts/review-rows";
@@ -1148,6 +1149,20 @@ export const previews: Record<string, ComponentType> = {
       </Stack>
     );
   },
+
+  "assignment-header": () => (
+    <Stack gap="xl">
+      <AssignmentHeader
+        title="A card for a recipe"
+        course={{ name: "Responsive layouts with CSS Grid", href: HERE }}
+        author={{ name: "Rina Putri", href: HERE }}
+        place="After the chapter “Areas”"
+        instructions={"Build a card with a picture, a title and three facts.\n\nIt is done when the facts stand beside the picture on a wide screen, and under it on a phone."}
+        action={<Button>Change this assignment</Button>}
+      />
+      <AssignmentHeader title={LONG} course={{ name: LONG }} author={{ name: "محمد الأمين" }} place="At the end of the course" instructions={LONG} />
+    </Stack>
+  ),
 
   "group-session-header": () => (
     <Stack gap="xl">

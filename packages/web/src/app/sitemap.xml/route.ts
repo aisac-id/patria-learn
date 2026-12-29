@@ -1,4 +1,5 @@
-import { coursePath, groupSessionPath, groupSessionsPath, lessonPath, mentorPath, mentorsPath } from "../../address";
+import { assignmentPath, coursePath, groupSessionPath, groupSessionsPath, lessonPath, mentorPath, mentorsPath } from "../../address";
+import { assignmentAddresses } from "../../server/assignments";
 import { publishedAddresses } from "../../server/courses";
 import { groupSessionAddresses } from "../../server/group-sessions";
 import { shownMentors } from "../../server/mentors";
@@ -19,5 +20,6 @@ export async function GET() {
     last = course.id;
     if (lesson) pages.push(lessonPath(course, lesson));
   }
+  for (const { course, ...assignment } of await assignmentAddresses(mostAddresses)) pages.push(assignmentPath(course, assignment));
   return answer(sitemapXml(SITE_ADDRESS, pages.slice(0, mostAddresses)), "application/xml");
 }

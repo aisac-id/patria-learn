@@ -204,7 +204,7 @@ A course says what it teaches, and a student keeps their place in it. C1 needs n
 
 ## M11. More of roles, mentorship and learning
 
-What came up after M8 to M10 were planned. Issue 47 asks for more. It gets a line here when [product.md](product.md) describes it.
+What came up after M8 to M10 were planned. Issue 47 asks for more than E18. It gets a line here when [product.md](product.md) describes it.
 
 - [ ] **E1** The first visit of a member: their time zone, learning or teaching, and topics (issue 35)
   - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
@@ -240,3 +240,5 @@ What came up after M8 to M10 were planned. Issue 47 asks for more. It gets a lin
   - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
 - [ ] **E17** My learning as one page: what to go on with, the next sessions, and what fits the topics a member picked (issue 44)
   - Next: it is built. Run `bun run test:site` on it.
+- [ ] **E18** Assignments: something to build, after a chapter or at the end of a course (part of issue 47)
+  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.

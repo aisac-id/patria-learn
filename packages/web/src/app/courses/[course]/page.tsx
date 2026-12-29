@@ -9,11 +9,13 @@ import { StartReading } from "@patria/platform-kit/parts/start-reading";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { catalogPath, coursePath, groupSessionsPath, idFrom, lessonPath, mentorPath } from "@/address";
+import { assignmentsOf } from "@/server/assignments";
 import { moreCourses, publishedCourse } from "@/server/courses";
 import { upcomingGroupSessions } from "@/server/group-sessions";
 import { pageTags } from "@/server/link-tags";
 import { hasMentorPage } from "@/server/mentors";
 import { siteName } from "@/site";
+import { Practice } from "../../assignments/practice";
 import { coverKind } from "../../cover";
 import { GroupSessions } from "../../group-sessions/group-sessions";
 import { More } from "../more";
@@ -44,7 +46,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function CoursePage(props: Props) {
   const course = await courseAt(props);
   const { author, authorId } = course;
-  const [further, reader, aboutAuthor, group] = await Promise.all([moreCourses(course.id), readerOf(course.id), authorId !== null && hasMentorPage(authorId), upcomingGroupSessions({ courseId: course.id })]);
+  const [further, reader, aboutAuthor, group, assignments] = await Promise.all([moreCourses(course.id), readerOf(course.id), authorId !== null && hasMentorPage(authorId), upcomingGroupSessions({ courseId: course.id }), assignmentsOf(course.id)]);
   // A hidden topic has no filter to link to.
   const shown = further !== undefined && !further.topic.hidden;
   const lessons = course.chapters.flatMap((chapter) => chapter.lessons.map((lesson) => ({ id: lesson.id, title: lesson.title, href: lessonPath(course, lesson) })));
@@ -93,6 +95,7 @@ export default async function CoursePage(props: Props) {
               </>
             }
           />
+          <Practice course={course} assignments={assignments} />
           <GroupSessions title="Group sessions about this course" found={group} all={groupSessionsPath({ course: course.id })} zone="UTC" mentors />
         </Stack>
         <More found={further} />

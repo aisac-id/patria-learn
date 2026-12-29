@@ -569,6 +569,15 @@ INSERT INTO lesson_questions (lesson_id, author_id, body, answer_body, created_a
     (SELECT lessons.id FROM lessons JOIN chapters ON chapters.id = lessons.chapter_id JOIN courses ON courses.id = chapters.course_id
       WHERE courses.title = 'Responsive layouts with CSS Grid' AND NOT lessons.empty ORDER BY chapters.position, lessons.position LIMIT 1) AS first;
 
+-- What Rina's readers build. The second one comes at the end of the course.
+INSERT INTO course_assignments (course_id, chapter_id, title, instructions, position)
+  SELECT courses.id, (SELECT id FROM chapters WHERE course_id = courses.id AND title = made.chapter), made.title, made.instructions, made.position
+  FROM (VALUES
+    ('The grid', 'A page of cards', E'Build a page with six cards. Each has a title and two lines of text.\n\nIt is done when:\n- three cards stand beside each other on a wide screen,\n- the space between them is the same everywhere,\n- one card is twice as wide as the others.', 0),
+    (NULL, 'A layout without media queries', E'Take a page you like and draw its parts on paper. Then build it with named areas.\n\nIt is done when it works on a phone and on a wide screen, and your CSS has no media query.', 1)
+  ) AS made (chapter, title, instructions, position)
+  JOIN courses ON courses.title = 'Responsive layouts with CSS Grid';
+
 -- When its author last changed it, which orders "My courses".
 UPDATE courses SET created_at = now() - interval '5 days', updated_at = now() - interval '2 hours' WHERE title = 'Animation with CSS';
 UPDATE courses SET created_at = now() - interval '9 days', updated_at = now() - interval '3 days' WHERE title = 'Draft about Git';

@@ -32,6 +32,7 @@ import { SearchBox } from "../src/parts/search-box";
 import { QuickFilter } from "../src/parts/quick-filter";
 import { SessionRows, type SessionRow } from "../src/parts/session-rows";
 import { QuestionRows } from "../src/parts/question-rows";
+import { AssignmentHeader } from "../src/parts/assignment-header";
 import { GroupSessionHeader } from "../src/parts/group-session-header";
 import { GroupSessionRows } from "../src/parts/group-session-rows";
 import { ReviewRows } from "../src/parts/review-rows";
@@ -355,6 +356,13 @@ test("the page of a session with many names the mentor, and links to the call on
   const full = html(h(GroupSessionHeader, { ...facts, topic: { name: "Backend" }, course: { name: "Git", href: "/courses/1" }, seats: "Full", state: "completed", callHref: "https://meet.example/rina", calendarHref: "/1.ics", description: "Bring one.", action: h("button", null, "Take a seat") }));
   expect(text(full)).toContain("TopicBackendCourseGitSeatsFullOpen the call with Read a planAdd to calendar: Read a planTake a seatBring one.");
   expect(full).toMatch(/href="https:\/\/meet\.example\/rina" target="_blank" rel="noopener noreferrer"/);
+});
+
+test("an assignment says where it belongs, and what somebody typed stays text", () => {
+  const plain = html(h(AssignmentHeader, { title: "A card", course: { name: "CSS Grid", href: "/courses/1" }, author: { name: "Rina" }, place: "At the end of the course", instructions: "Build one.\n<b>Small</b>" }));
+  expect(text(plain)).toBe("A cardCourseCSS GridAuthorRinaPlaceAt the end of the courseBuild one.\n&lt;b&gt;Small&lt;/b&gt;");
+  expect(plain).toContain("whitespace-pre-line");
+  expect(plain).toContain('href="/courses/1"');
 });
 
 test("every state of a session has a word of its own", () => {
