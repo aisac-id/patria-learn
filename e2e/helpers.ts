@@ -9,7 +9,13 @@ export const version = process.env.SITE_VERSION ?? "dev";
 
 /** What every page must be: readable by everyone, no wider than the screen, and without errors. */
 export async function isSound(page: Page, errors: string[]) {
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  const look = async () => (await new AxeBuilder({ page }).analyze()).violations;
+  let violations = await look();
+  // While a page refreshes, its title can be gone for a moment. One that stays without fails here.
+  if (violations.some(({ id }) => id === "document-title")) {
+    await expect(page).toHaveTitle(/./);
+    violations = await look();
+  }
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(", ")}`)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   expect(await cutLetters(page)).toEqual([]);
