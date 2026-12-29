@@ -34,7 +34,7 @@ export function Header({ siteName, member, signInReady, mails }: HeaderProps) {
 
   const links = [
     { label: "Catalog", href: "/", current: catalog },
-    { label: "Mentors", href: mentorsPath(), current: path.startsWith("/mentors") },
+    { label: "Mentors", href: mentorsPath(), current: path.startsWith("/mentors") || path.startsWith("/sessions") },
     ...(member ? [{ label: "My learning", href: "/my-learning", current: path.startsWith("/my-learning") }] : []),
     ...(member?.hasList ? [{ label: "My courses", href: "/my-courses", current: path.startsWith("/my-courses") }] : []),
     ...(member?.isAdmin ? [{ label: "Admin", href: "/admin", current: path.startsWith("/admin") }] : []),

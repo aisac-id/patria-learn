@@ -10,6 +10,7 @@ import { mentorSlots, myHours } from "../server/availability";
 import { studentSessions } from "../server/booking-states";
 import { askingFor, sessionForCalendar } from "../server/bookings";
 import { publicMentor } from "../server/mentors";
+import { myGroupSessions, seatsOf, upcomingGroupSessions } from "../server/group-sessions";
 import { questionsFor } from "../server/questions";
 import { reviewsOf } from "../server/reviews";
 import { myCourses } from "../server/writing";
@@ -81,6 +82,15 @@ test("Wulan wrote a review of the one that took place, and everyone reads it", a
 test("Rina answered one question under a lesson, and one still waits", async () => {
   const { questions } = await questionsFor(rina);
   expect(questions.map(({ asker, course, answeredAt }) => [asker.name, course.title, answeredAt !== null])).toEqual([["Wulan", "Responsive layouts with CSS Grid", false], ["Nanda", "Responsive layouts with CSS Grid", true]]);
+});
+
+test("Rina and Sekar have a session for many ahead, and Wulan has a seat in one", async () => {
+  expect((await upcomingGroupSessions()).sessions.map(({ title, mentor, topic, course, going, capacity }) => [title, mentor.name, topic?.name, course?.title, going, capacity])).toEqual([
+    ["Turn a drawing into a grid", "Rina", "Frontend", "Responsive layouts with CSS Grid", 2, 20],
+    ["Look at one portfolio together", "Sekar", "Design", undefined, 1, 1],
+  ]);
+  expect((await seatsOf({ id: "sample-wulan", name: "Wulan", image: null, role: "student", isAdmin: false })).map(({ title }) => title)).toEqual(["Turn a drawing into a grid"]);
+  expect((await myGroupSessions(rina)).sessions.map(({ title, status, names }) => [title, status, names])).toEqual([["Turn a drawing into a grid", "scheduled", ["Nanda", "Wulan"]], ["Questions about CSS", "cancelled", []]]);
 });
 
 test("Nanda missed two sessions, so they can't ask for one now, and an admin sees that", async () => {

@@ -5,7 +5,7 @@ import { authorFrom } from "../address";
 import { limits, sessionLengths } from "../limits";
 import { dateAt, knownZone } from "../time-zone";
 import { db } from "./db";
-import { members, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorshipBookings } from "./db/schema";
+import { groupSessions, members, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorshipBookings } from "./db/schema";
 import { isShown } from "./mentors";
 import { mentorOnly, type Member } from "./permissions";
 import { lengthOf } from "./session-types";
@@ -122,7 +122,9 @@ async function freeTimesOf(from: From, mentor: Rules, now: Date, moving?: number
     .from(mentorshipBookings)
     .where(and(eq(mentorshipBookings.mentorId, mentor.id), or(holdsTime(now), eq(mentorshipBookings.status, "completed")), gt(mentorshipBookings.endsAt, new Date(+now - 8 * 86_400_000)), moving === undefined ? undefined : ne(mentorshipBookings.id, moving)));
   // The shortest notice is as long as the longest pause, so one that is over is never too close to a free time.
-  const busy = booked.filter(({ status }) => status !== "completed");
+  // A session for many takes the mentor's time too, but isn't one of those they set a most for.
+  const planned = await from.select({ startsAt: groupSessions.startsAt, endsAt: groupSessions.endsAt }).from(groupSessions).where(and(eq(groupSessions.mentorId, mentor.id), eq(groupSessions.status, "scheduled"), gt(groupSessions.endsAt, new Date(+now - 86_400_000))));
+  const busy = [...booked.filter(({ status }) => status !== "completed"), ...planned];
   const counted = booked.map(({ startsAt }) => startsAt);
   return (sessionMinutes: number, asked: Window = {}): Slot[] => freeSlots({ ...mentor, ...hours, sessionMinutes }, { ...asked, now, busy, counted });
 }

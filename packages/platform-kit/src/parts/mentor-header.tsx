@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Facts, type Fact } from "#lib/facts";
 import Link from "#lib/link";
 import { cn } from "#lib/utils";
 import { Avatar } from "#parts/avatar";
@@ -27,7 +28,7 @@ export type MentorHeaderProps = {
 /** Who a mentor is and what to do next, above or beside their courses. It draws the page's h1, and goes into a CourseLayout. */
 export function MentorHeader({ name, headline, about, topics = [], languages = [], timeZone, sessionCount = 0, open, action }: MentorHeaderProps) {
   const said = (parts: ReactNode[]) => parts.flatMap((part, at) => (at ? [", ", part] : [part]));
-  const facts: [string, ReactNode][] = [];
+  const facts: Fact[] = [];
   if (topics.length) {
     const named = topics.map((topic) =>
       topic.href ? (
@@ -53,16 +54,7 @@ export function MentorHeader({ name, headline, about, topics = [], languages = [
       <MentorState open={open} />
       {action && <div className="mt-2 flex w-full min-w-0 flex-col items-start">{action}</div>}
       {about && <p className="mt-2 self-stretch whitespace-pre-line wrap-anywhere">{about}</p>}
-      {facts.length > 0 && (
-        <dl className="mt-2 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 self-stretch">
-          {facts.map(([what, value]) => (
-            <div key={what} className="contents">
-              <dt className="font-semibold">{what}</dt>
-              <dd className="min-w-0 text-muted-foreground wrap-anywhere">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      <Facts facts={facts} />
     </div>
   );
 }

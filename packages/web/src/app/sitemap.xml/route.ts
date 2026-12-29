@@ -1,5 +1,6 @@
-import { coursePath, lessonPath, mentorPath, mentorsPath } from "../../address";
+import { coursePath, groupSessionPath, groupSessionsPath, lessonPath, mentorPath, mentorsPath } from "../../address";
 import { publishedAddresses } from "../../server/courses";
+import { groupSessionAddresses } from "../../server/group-sessions";
 import { shownMentors } from "../../server/mentors";
 import { answer, mostAddresses, sitemapXml } from "../../server/search-files";
 import { settings } from "../../server/settings";
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const { SITE_ADDRESS, OPEN_TO_SEARCH } = settings();
   if (OPEN_TO_SEARCH !== "yes") return answer("There is no sitemap while search engines are asked to stay out.\n", "text/plain", 404);
-  const pages = ["/", mentorsPath(), "/privacy", ...(await shownMentors(mostAddresses)).map(({ id }) => mentorPath(id))];
+  const pages = ["/", mentorsPath(), groupSessionsPath(), "/privacy", ...(await shownMentors(mostAddresses)).map(({ id }) => mentorPath(id)), ...(await groupSessionAddresses(mostAddresses)).map(groupSessionPath)];
   // A row for each lesson, a course's rows together. The course's own page goes in before its first lesson.
   let last: number | undefined;
   for (const { course, lesson } of await publishedAddresses(mostAddresses)) {

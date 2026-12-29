@@ -10,13 +10,16 @@ import { cn } from "#lib/utils";
 export type InputProps = {
   /** Only for an input without a Field around it. */
   label?: string;
-  type?: "text" | "email" | "url" | "password" | "search" | "number";
+  type?: "text" | "email" | "url" | "password" | "search" | "number" | "date" | "time";
   name?: string;
   placeholder?: string;
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
   maxLength?: number;
+  /** Of a number, or of a date such as "2027-01-14". */
+  min?: string | number;
+  max?: string | number;
   autoComplete?: string;
   autoFocus?: boolean;
   required?: boolean;
@@ -26,7 +29,7 @@ export type InputProps = {
   large?: boolean;
 };
 
-export function Input({ label, type = "text", name, placeholder, value, defaultValue, onValueChange, maxLength, autoComplete, autoFocus, required, disabled, readOnly, large }: InputProps) {
+export function Input({ label, type = "text", name, placeholder, value, defaultValue, onValueChange, maxLength, min, max, autoComplete, autoFocus, required, disabled, readOnly, large }: InputProps) {
   const field = useField();
   const own = useId();
   const id = field?.controlId ?? own;
@@ -44,6 +47,8 @@ export function Input({ label, type = "text", name, placeholder, value, defaultV
       defaultValue={defaultValue}
       onValueChange={onValueChange && ((next) => onValueChange(next))}
       maxLength={maxLength}
+      min={min}
+      max={max}
       autoComplete={autoComplete}
       autoFocus={autoFocus}
       required={required}

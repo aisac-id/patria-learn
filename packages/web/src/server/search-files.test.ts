@@ -60,6 +60,7 @@ test("open: robots names the sitemap, which lists published courses and lessons,
   expect(listed).toEqual([
     "/",
     "/mentors",
+    "/sessions",
     "/privacy",
     // Not one that is suspended, or of someone who is a student again.
     "/mentors/ana",

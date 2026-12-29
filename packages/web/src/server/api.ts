@@ -12,7 +12,7 @@ import type { Refusal } from "./writing";
 /** Larger than any form can send: a lesson is at most `limits.lessonBytes`. */
 const largest = 600_000;
 
-export type Reason = Refusal | ApplicationRefusal | BookingRefusal | Exclude<TopicAnswer, "done"> | "signed-out" | "not-allowed" | "other-site" | "failed";
+export type Reason = Refusal | ApplicationRefusal | BookingRefusal | Exclude<TopicAnswer, "done"> | "full" | "signed-out" | "not-allowed" | "other-site" | "failed";
 const statuses: Record<Reason, number> = {
   "signed-out": 401,
   "not-allowed": 403,
@@ -29,6 +29,7 @@ const statuses: Record<Reason, number> = {
   "slot-taken": 409,
   "type-gone": 409,
   "own-session": 409,
+  full: 409,
   "self-booking": 422,
   invalid: 422,
   "too-long": 422,

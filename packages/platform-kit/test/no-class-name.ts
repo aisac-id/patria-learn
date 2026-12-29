@@ -39,6 +39,8 @@ type Parts =
   & typeof import("../src/parts/ask-mentor")
   & typeof import("../src/parts/question-rows")
   & typeof import("../src/parts/review-rows")
+  & typeof import("../src/parts/group-session-header")
+  & typeof import("../src/parts/group-session-rows")
   & typeof import("../src/parts/application-text")
   & typeof import("../src/parts/application-rows")
   & typeof import("../src/parts/course-sketch")

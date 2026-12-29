@@ -1,7 +1,7 @@
 import { eq, ne, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { useTestDatabase } from "../server/db/for-tests";
-import { accounts, chapters, courses, images, lessonQuestions, lessons, members, finishedLessons, lessonNotes, memberInterests, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, savedCourses, sessions, topics, verifications } from "../server/db/schema";
+import { accounts, chapters, courses, groupSessionRsvps, groupSessions, images, lessonQuestions, lessons, members, finishedLessons, lessonNotes, memberInterests, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, savedCourses, sessions, topics, verifications } from "../server/db/schema";
 import { startTestStorage } from "../server/storage-for-tests";
 import { forgetMember } from "./forget-member";
 
@@ -214,4 +214,15 @@ test("what they asked under lessons goes with them, and what others asked under 
   expect(await forgetMember("ana@example.com")).toContain("Questions under lessons: 1");
   await forgetMember("ana@example.com", "--yes");
   expect((await db.select().from(lessonQuestions)).map(({ askerId }) => askerId)).toEqual(["cita"]);
+});
+
+test("their group sessions and seats go with them, and those of others stay", async () => {
+  await db.insert(members).values({ id: "cita", name: "Cita", email: "cita@example.com" });
+  const session = { title: "x", description: "x", startsAt: new Date("2027-01-14T12:00Z"), endsAt: new Date("2027-01-14T13:00Z"), capacity: 5, meetingUrl: "https://meet.example.org" };
+  await db.insert(groupSessions).values(["ana", "budi"].map((mentorId) => ({ ...session, mentorId })));
+  await db.insert(groupSessionRsvps).values([[1, "budi"], [1, "cita"], [2, "ana"], [2, "cita"]].map(([sessionId, memberId]) => ({ sessionId: sessionId as number, memberId: memberId as string })));
+  expect(await forgetMember("ana@example.com")).toContain("Group sessions: 1 as their mentor, 1 seat in those of others");
+  await forgetMember("ana@example.com", "--yes");
+  expect((await db.select().from(groupSessions)).map(({ mentorId }) => mentorId)).toEqual(["budi"]);
+  expect((await db.select().from(groupSessionRsvps)).map(({ sessionId, memberId }) => [sessionId, memberId])).toEqual([[2, "cita"]]);
 });

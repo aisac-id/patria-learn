@@ -138,6 +138,8 @@ Then:
 | `mentor_session_types` | What a mentor offers: name, length, what they do in it, what a student should write or bring, the order, and whether students can pick it. Everyone sees the ones that can be picked. Goes with their page. Deleting one leaves the sessions that were booked for it | Built |
 | `mentorship_bookings` | Who booked whom, when, what for, its state, the link to the call, what the two wrote, the mentor's notes of the call, who moved it from when, when its two people were reminded, and whether the student missed it. No two that hold a time of the same mentor can overlap. A request that nobody answered before it started stays `pending`, and holds nothing any more. Goes with either of the two. [Decision 19](decisions/019-mentorship-booking.md) | Built. Only its two people see it: `server/bookings.ts` |
 | `mentorship_reviews` | What students said about completed sessions, at most one each, and whether an admin hid it. Goes with the session | Built |
+| `group_sessions` | A session of one mentor with many: what it is about, when, how many seats, the link to the call, its state, and why it was called off. Goes with the mentor. The course and the topic it names can go without it. [Decision 21](decisions/021-group-sessions.md) | Built |
+| `group_session_rsvps` | Who has a seat in one, since when, and who gave theirs up. Goes with the session or the member | Built |
 
 Rules:
 
@@ -190,6 +192,11 @@ State: courses are built. A public page reads only published courses, a mentor o
 | Ask one, and read it before it is answered | No | Yes, their own | Reads, doesn't ask | Yes, their own | Reads, asks their own |
 | Answer a question | No | No | Yes, unless their page is suspended | No | No |
 | Hide a question | No | No | Yes | No | Yes |
+| Read about a group session | Yes | Yes | Yes | Yes | Yes |
+| Take a seat in one, and get its link and calendar file | No | Yes | Has the link, needs no seat | Yes | Yes |
+| See who has a seat | No | No | Yes | No | No |
+| Plan one, or change it | No | No | Yes, unless their page is suspended | Their own | No |
+| Call one off or complete it | No | No | Yes | No | No |
 | See who can't book for now, after missing sessions, and end that | No | Only for themselves | No | No | Yes |
 
 Three rules the tables can't show:
@@ -245,9 +252,16 @@ Three rules the tables can't show:
 | `/api/my-learning/lessons/34/bookmarked` | Bookmarks a lesson of a published course (PUT) or takes that back (DELETE). Members only, and only from this site. Any other lesson answers 404 | Built |
 | `/mentors` | The mentors who saved their page: who is open first, and of those the newest page. `?topic=`, `?q=`, `?only=open` and `?page=`, and it works without JavaScript | Built |
 | `/mentors/<id>` | A mentor's page: about them, their courses, what students said about their sessions, and booking a session, with `?course=&lesson=` about one lesson of theirs. The id is the member's, as in `?author=`. 404 until they saved it, while it is suspended, and without the role | Built |
+| `/sessions` | The group sessions that are ahead, the next first, 20 more with each `?more=`. `?topic=`, `?mentor=` and `?course=` keep some. Linked from `/mentors`, and it works without JavaScript | Built |
+| `/sessions/7-reading-a-plan` | A group session: what it is about, when, its mentor, topic and course, and how many seats are left. A member takes a seat here or gives it up, and with one the link to the call is here. 404 for everyone else while the mentor's page isn't shown | Built |
 | `/my-mentorship/profile` | A mentor edits their page. Only the button saves it, because everyone reads it. Nobody signed in goes to `/sign-in` first, and a member who isn't a mentor gets status 403 | Built |
 | `/api/my-mentorship/profile` | Saves that page (PUT), with the `revision` it started from. Mentors only, and only from this site | Built |
 | `/api/my-mentorship/checklist/dismiss` | Hides that list for good (POST). Mentors only, and only from this site | Built |
+| `/my-mentorship/group-sessions`, `…/new`, `…/7` | A mentor's group sessions with the names of who has a seat, planning one, and changing one that hasn't started. Someone who lost the role still gets the list, to call theirs off | Built |
+| `/api/group-sessions` | Plans one (POST). Mentors only, and only from this site. 409 when they have another session then | Built |
+| `/api/group-sessions/7`, `…/7/end` | Its mentor changes it (PUT), or calls it off or completes it (PUT). Anyone else gets 403 | Built |
+| `/api/group-sessions/7/seat` | Takes a seat (PUT) or gives it up (DELETE). Members only, and only from this site. 409 when all are taken, or when it is over | Built |
+| `/api/group-sessions/7/calendar.ics` | The file for a calendar, for its mentor and for who has a seat, while it is ahead. 404 for anyone else | Built |
 | `/my-mentorship/availability` | A mentor says when they have time: the hours of each weekday, the days that differ, the pause, the shortest notice, how far ahead, and the most sessions in a day and in a week. Before they made their page it leads there. Only the button saves. Mentors only, as for their page | Built |
 | `/api/my-mentorship/availability` | Saves all of that at once (PUT), with the `revision` of their page. Mentors only, and only from this site | Built |
 | `/api/mentors/<id>/slots?from=&to=` | A mentor's free slots, as moments in UTC. For everyone. None while they are closed, and 404 when their page is | Built |

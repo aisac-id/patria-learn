@@ -2,6 +2,7 @@ import { idFrom } from "../../../../../../address";
 import { calendarFile } from "../../../../../../calendar-file";
 import { refuse } from "../../../../../../server/api";
 import { sessionForCalendar } from "../../../../../../server/bookings";
+import { calendarAnswer } from "../../../../../../server/calendar-answer";
 import { currentMember } from "../../../../../../server/member";
 import { settings } from "../../../../../../server/settings";
 import { whatWentWrong } from "../../../../../../server/what-went-wrong";
@@ -15,14 +16,7 @@ export async function GET(_: Request, { params }: Props) {
     const member = await currentMember();
     const session = member && id && (await sessionForCalendar(member, id));
     if (!session) return refuse("gone");
-    return new Response(calendarFile(session, new URL(settings().SITE_ADDRESS).hostname), {
-      headers: {
-        "Content-Type": "text/calendar; charset=utf-8",
-        "Content-Disposition": `attachment; filename="session-${session.id}.ics"`,
-        "X-Content-Type-Options": "nosniff",
-        "Cache-Control": "no-store",
-      },
-    });
+    return calendarAnswer(calendarFile(session, new URL(settings().SITE_ADDRESS).hostname), `session-${session.id}`);
   } catch (error) {
     console.error("The calendar file of a session failed:", whatWentWrong(error));
     return refuse("failed");

@@ -495,3 +495,51 @@ export const lessonQuestions = pgTable(
     check("lesson_questions_answered", sql`(${table.answer} is null) = (${table.answeredAt} is null)`),
   ],
 );
+
+export const groupSessionStates = ["scheduled", "cancelled", "completed"] as const;
+/** One mentor and many who take a seat, at a set time: `server/group-sessions.ts`. Everyone reads about it, and only who has a seat gets the link. docs/decisions/021-group-sessions.md */
+export const groupSessions = pgTable(
+  "group_sessions",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    mentorId: text("mentor_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    /** The course and the topic it is about, if they said so. */
+    courseId: integer("course_id").references(() => courses.id, { onDelete: "set null" }),
+    topicId: integer("topic_id").references(() => topics.id, { onDelete: "set null" }),
+    title: text().notNull(),
+    description: text().notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    /** How many seats there are. */
+    capacity: integer().notNull(),
+    /** The link to the call: an http or https address. Never in what everyone reads. */
+    meetingUrl: text("meeting_url").notNull(),
+    status: text({ enum: groupSessionStates }).notNull().default("scheduled"),
+    cancelReason: text("cancel_reason").notNull().default(""),
+    ...saved,
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("group_sessions_start").on(table.status, table.startsAt),
+    index("group_sessions_mentor").on(table.mentorId, table.startsAt),
+    index("group_sessions_course").on(table.courseId),
+    index("group_sessions_topic").on(table.topicId),
+    check("group_sessions_range", sql`${table.endsAt} > ${table.startsAt}`),
+    check("group_sessions_seats", sql`${table.capacity} > 0`),
+    check("group_sessions_status", sql`${table.status} in ('scheduled', 'cancelled', 'completed')`),
+  ],
+);
+
+/** Who has a seat in a group session, and who gave theirs up. */
+export const groupSessionRsvps = pgTable(
+  "group_session_rsvps",
+  {
+    sessionId: integer("session_id").notNull().references(() => groupSessions.id, { onDelete: "cascade" }),
+    memberId: text("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    status: text({ enum: ["going", "cancelled"] }).notNull().default("going"),
+    /** When they took the seat they have. */
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.sessionId, table.memberId] }), index("group_session_rsvps_member").on(table.memberId), check("group_session_rsvps_status", sql`${table.status} in ('going', 'cancelled')`)],
+);

@@ -36,6 +36,8 @@ import { Dialog } from "#parts/dialog";
 import { ApplicationRows } from "#parts/application-rows";
 import { AskMentor } from "#parts/ask-mentor";
 import { QuestionRows } from "#parts/question-rows";
+import { GroupSessionHeader } from "#parts/group-session-header";
+import { GroupSessionRows } from "#parts/group-session-rows";
 import { ReviewRows } from "#parts/review-rows";
 import { ApplicationText } from "#parts/application-text";
 import { MyCourseRows } from "#parts/my-course-rows";
@@ -1145,6 +1147,41 @@ export const previews: Record<string, ComponentType> = {
     );
   },
 
+  "group-session-header": () => (
+    <Stack gap="xl">
+      <GroupSessionHeader
+        title="Reading a query plan together"
+        description={"Bring a query that is slow.\nWe read its plan and find out why."}
+        day="Thursday, 14 January 2027"
+        time="19:00 to 20:30"
+        zone="Jakarta (UTC+7)"
+        mentor={{ name: "Rina Putri", href: HERE }}
+        topic={{ name: "Backend", href: HERE }}
+        course={{ name: "Intro to Git", href: HERE }}
+        seats="3 of 20 seats left"
+        callHref="https://meet.example/rina"
+        calendarHref="/session.ics"
+        action={<Button variant="primary">Take a seat</Button>}
+      />
+      <GroupSessionHeader title={LONG} day="Monday, 4 January 2027" time="23:45 to 00:15" zone="Jakarta (UTC+7)" mentor={{ name: "محمد الأمين" }} state="cancelled" />
+    </Stack>
+  ),
+
+  "group-session-rows": () => {
+    const named = useNamed();
+    return (
+      <GroupSessionRows
+        label={named("Group sessions")}
+        zone="Jakarta (UTC+7)"
+        rows={[
+          { id: 1, title: "Reading a query plan together", href: HERE, mentor: "Rina Putri", topic: "Backend", day: "Thursday, 14 January 2027", time: "19:00 to 20:30", seats: "3 of 20 seats left", callHref: "https://meet.example/rina", calendarHref: "/session.ics", actions: <ButtonLink size="sm" href={HERE}>Change</ButtonLink> },
+          { id: 2, title: LONG, href: HERE, mentor: LONG, topic: LONG, day: "Wednesday, 29 September 2027", time: "08:00 to 11:00", seats: "All 500 seats are taken" },
+          { id: 3, title: "أول خطوة في Git", href: HERE, day: "Monday, 4 January 2027", time: "23:45 to 00:15", state: "cancelled", notes: [{ label: "Why it was called off", text: "أنا مريض اليوم." }] },
+        ]}
+      />
+    );
+  },
+
   "session-type-editor": () => <EditSessionTypes />,
 
   "setup-checklist": () => (
@@ -1319,6 +1356,8 @@ export const previews: Record<string, ComponentType> = {
       <Input label="Filled in" defaultValue={LONG} />
       <Input label="Turned off" defaultValue="You can't change this" disabled />
       <Input label="Read only" defaultValue="https://learn.patria.dev/intro-to-git" readOnly />
+      <Input label="A day" type="date" defaultValue="2027-01-14" min="2027-01-01" max="2027-12-31" />
+      <Input label="A time" type="time" defaultValue="19:00" />
     </Stack>
   ),
 

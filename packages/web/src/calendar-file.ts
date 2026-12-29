@@ -45,21 +45,27 @@ function folded(line: string) {
   return parts.join("\r\n ");
 }
 
+type Entry = Pick<CalendarSession, "startsAt" | "endsAt" | "link" | "revision" | "changedAt"> & {
+  /** What tells it from every other entry of this site. */
+  name: string;
+  title: string;
+  about: string;
+};
 /** `host`: the site's own, so that no other calendar entry in the world has the same name. */
-export function calendarFile({ id, mentor, student, startsAt, endsAt, purpose, kind, link, revision, changedAt }: CalendarSession, host: string) {
+function entryFile({ name, title, about, startsAt, endsAt, link, revision, changedAt }: Entry, host: string) {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     `PRODID:-//${siteName}//Sessions//EN`,
     "BEGIN:VEVENT",
     // The same each time, so a file that is opened again changes the entry and adds none.
-    `UID:session-${id}@${host}`,
+    `UID:${name}@${host}`,
     `SEQUENCE:${revision}`,
     `DTSTAMP:${utc(changedAt)}`,
     `DTSTART:${utc(startsAt)}`,
     `DTEND:${utc(endsAt)}`,
-    `SUMMARY:${text(`${kind ?? "Session"}: ${student} and ${mentor}`)}`,
-    `DESCRIPTION:${text(link ? `${purpose}\n\n${link}` : purpose)}`,
+    `SUMMARY:${text(title)}`,
+    `DESCRIPTION:${text(link ? `${about}\n\n${link}` : about)}`,
     ...(link ? [`LOCATION:${text(link)}`, `URL:${link}`] : []),
     "STATUS:CONFIRMED",
     "END:VEVENT",
@@ -67,3 +73,10 @@ export function calendarFile({ id, mentor, student, startsAt, endsAt, purpose, k
   ];
   return lines.map((line) => `${folded(line)}\r\n`).join("");
 }
+
+export const calendarFile = ({ id, mentor, student, purpose, kind, ...session }: CalendarSession, host: string) =>
+  entryFile({ ...session, name: `session-${id}`, title: `${kind ?? "Session"}: ${student} and ${mentor}`, about: purpose }, host);
+
+/** The same for a session of one mentor with many. It doesn't say who else has a seat. */
+export const groupCalendarFile = ({ id, mentor, title, description, ...session }: Omit<Entry, "name" | "about"> & { id: number; mentor: string; description: string }, host: string) =>
+  entryFile({ ...session, name: `group-session-${id}`, title: `${title}, with ${mentor}`, about: description }, host);

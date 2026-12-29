@@ -25,6 +25,21 @@ export const mentorPath = (memberId: string) => `/mentors/${memberId}`;
 /** Where a session with them about one lesson of theirs is asked for. */
 export const askAboutPath = (memberId: string, { course, lesson }: { course: number; lesson: number }) => `${mentorPath(memberId)}?course=${course}&lesson=${lesson}`;
 
+/** The sessions for many that are ahead, with only what isn't the default in its address. */
+export function groupSessionsPath({ topic, mentor, course, more = 1 }: { topic?: number; mentor?: string; course?: number; more?: number } = {}) {
+  const query = new URLSearchParams();
+  if (topic) query.set("topic", String(topic));
+  if (mentor) query.set("mentor", mentor);
+  if (course) query.set("course", String(course));
+  if (more > 1) query.set("more", String(more));
+  return query.size ? `/sessions?${query}` : "/sessions";
+}
+/** One of them. Its words are only there to read, as a course's are. */
+export const groupSessionPath = (session: Named) => `/sessions/${segment(session)}`;
+/** Where its mentor changes it, and where a member takes a seat or gives it up. */
+export const groupSessionApi = (session: number) => `/api/group-sessions/${session}`;
+export const seatPath = (session: number) => `${groupSessionApi(session)}/seat`;
+
 /** Where a question under a lesson is asked, and where one is taken back, answered or hidden. */
 export const askPath = (lesson: number) => `/api/lessons/${lesson}/questions`;
 export const questionPath = (question: number) => `/api/questions/${question}`;

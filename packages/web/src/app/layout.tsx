@@ -9,6 +9,7 @@ import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { signInIsSetUp } from "@/server/auth";
 import { waitingMoves, wasAsked } from "@/server/booking-states";
+import { plannedAny } from "@/server/group-sessions";
 import { sendsMail } from "@/server/mail";
 import { currentMember } from "@/server/member";
 import { isMentor, mayApply } from "@/server/permissions";
@@ -41,7 +42,7 @@ async function SignedHeader() {
     if (found) {
       const { name, image, isAdmin } = found;
       const writes = isMentor(found);
-      const [hasList, asked] = writes ? [true, true] : await Promise.all([hasCourses(found), wasAsked(found)]);
+      const [hasList, asked] = writes ? [true, true] : await Promise.all([hasCourses(found), wasAsked(found).then((was) => was || plannedAny(found))]);
       const [waiting, moved] = await Promise.all([asked ? waitingFor(found) : undefined, waitingMoves(found)]);
       member = { name, image, isAdmin, writes, hasList, waiting: waiting && waiting.sessions + waiting.questions, moved, applies: mayApply(found) };
     }

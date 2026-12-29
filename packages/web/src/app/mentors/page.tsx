@@ -14,7 +14,7 @@ import { StateMessage } from "@patria/platform-kit/parts/state-message";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { mentorPath, mentorsPath } from "@/address";
+import { groupSessionsPath, mentorPath, mentorsPath } from "@/address";
 import { cleanSearch } from "@/server/courses";
 import { pageTags } from "@/server/link-tags";
 import { countMentors, listMentors } from "@/server/mentors";
@@ -57,7 +57,7 @@ const askToBecomeOne = <ButtonLink href="/become-a-mentor">Become a mentor</Butt
 export default async function MentorsPage(props: Props) {
   const { topics, topic, q, open, page } = await asked(props);
   const [list, counts] = await Promise.all([listOnce(topic?.id, open, q, page), countMentors(q)]);
-  const header = <PageHeader title="Mentors" description="People from Patria Developer who help you with what you are learning." />;
+  const header = <PageHeader title="Mentors" description="People from Patria Developer who help you with what you are learning." action={<ButtonLink href={groupSessionsPath()}>Group sessions</ButtonLink>} />;
   // Nothing found may also mean there is nothing to find.
   if (!counts.all.total && !(q && (await countMentors()).all.total)) {
     return (

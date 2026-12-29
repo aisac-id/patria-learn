@@ -10,6 +10,7 @@ const good = (): Record<string, { status: number; body: string; location?: strin
   "/api/health": { status: 200, body: JSON.stringify({ ok: true, version, database: true, images: true }) },
   "/": { status: 200, body: '<main data-page="catalog"><a href="/courses/2-git">Git</a><a href="/courses/1-css">CSS</a>' },
   "/mentors": { status: 200, body: '<main data-page="mentors">' },
+  "/sessions": { status: 200, body: '<main data-page="group-sessions">' },
   "/kit": { status: 200, body: '<main data-page="kit">' },
   "/privacy": { status: 200, body: '<main data-page="privacy">' },
   "/sign-in": {
@@ -22,6 +23,7 @@ const good = (): Record<string, { status: number; body: string; location?: strin
   "/my-sessions": { status: 307, body: "", location: "/sign-in?next=%2Fmy-sessions" },
   "/move-session/1": { status: 307, body: "", location: "/sign-in?next=%2Fmove-session%2F1" },
   "/onboarding": { status: 307, body: "", location: "/sign-in?next=%2Fonboarding" },
+  "/my-mentorship/group-sessions/1": { status: 307, body: "", location: "/sign-in?next=%2Fmy-mentorship%2Fgroup-sessions%2F1" },
 });
 let site = good();
 let server: Server;
@@ -60,12 +62,12 @@ beforeEach(() => {
 const health = (change: object) => ({ status: 200, body: JSON.stringify({ ok: true, version, database: true, images: true, ...change }) });
 
 test("a site that works passes, and the answer names what was opened", async () => {
-  await expect(smoke(`${address}/`, 0)).resolves.toBe(`Version ${version} answers, and /, /mentors, /kit, /sign-in, /privacy, /courses/2-git and /courses/2-git/5-start work. The sign-in button leads to the sign-in server.`);
+  await expect(smoke(`${address}/`, 0)).resolves.toBe(`Version ${version} answers, and /, /mentors, /sessions, /kit, /sign-in, /privacy, /courses/2-git and /courses/2-git/5-start work. The sign-in button leads to the sign-in server.`);
 });
 
 test.each([
-  ["there is no course", "/", '<main data-page="catalog">', "and /, /mentors, /kit, /sign-in and /privacy work. There was no course to open. The sign-in button leads to the sign-in server."],
-  ["the course has no lesson", "/courses/2-git", '<main data-page="course">', "and /, /mentors, /kit, /sign-in, /privacy and /courses/2-git work. /courses/2-git had no lesson to open. The sign-in button leads to the sign-in server."],
+  ["there is no course", "/", '<main data-page="catalog">', "and /, /mentors, /sessions, /kit, /sign-in and /privacy work. There was no course to open. The sign-in button leads to the sign-in server."],
+  ["the course has no lesson", "/courses/2-git", '<main data-page="course">', "and /, /mentors, /sessions, /kit, /sign-in, /privacy and /courses/2-git work. /courses/2-git had no lesson to open. The sign-in button leads to the sign-in server."],
 ])("it passes and says so when %s", async (_, path, body, words) => {
   site[path] = { status: 200, body };
   await expect(smoke(address, 0)).resolves.toBe(`Version ${version} answers, ${words}`);

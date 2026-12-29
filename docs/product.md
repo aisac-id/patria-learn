@@ -36,12 +36,13 @@ The features and their order are in [progress.md](progress.md).
 - Roles: student, mentor and admin, and a way to ask to become a mentor.
 - A page for each mentor, and a list of mentors to filter by topic. A new mentor sees what is left to do before a student can book them.
 - Sessions of one mentor and one student: the mentor's availability and the most sessions they take in a day and in a week, what they offer, such as a code review of 30 minutes, booking a slot, confirming, moving it to another time, cancelling, a file for the calendar, and mail when the server has a mail server, with a reminder a day and an hour before. After the call the mentor can write down what they talked about, for both, and the student can write a review that stands on the mentor's page. A mentor can say that a student didn't come, and who misses sessions again and again has to wait a few days before asking for another. Under a lesson, a reader can go straight to a session about it with its author, when they are a mentor who is open.
+- Group sessions: a mentor explains something live, and whoever takes a seat first can come.
 - On a course's page: what a reader will learn.
 - For students: saved courses, the lessons they finished, and notes only they can read.
 - Under a lesson: questions to its author, each with one answer, for everyone to read.
 - For a new member: a few questions at the first sign-in, which they can skip: their time zone, whether they want to learn or to teach, and topics to learn about.
 
-The features and their order are M8 to M11 in [progress.md](progress.md). [Decision 19](decisions/019-mentorship-booking.md) says how booking works.
+The features and their order are M8 to M11 in [progress.md](progress.md). [Decision 19](decisions/019-mentorship-booking.md) says how booking works, and [decision 21](decisions/021-group-sessions.md) how group sessions do.
 
 ## What we won't build
 
@@ -54,10 +55,10 @@ We add one of these when two people ask for it.
 1. Only a mentor can write and publish. An admin says who is a mentor, and no course waits for an approval.
 2. Only the author can edit a course. An admin can only take it off the catalog. Then its author can publish it again only after an admin allows it.
 3. Drafts save by themselves. Changes to a published course go live only when the author presses "Save changes".
-4. Of an author, only the name is public, and of a mentor also what they write on their page. Of a student, the name is public with a review they wrote, and with a question that was answered. The email address is stored for sign-in, and for mail about sessions when the server has a mail server. It is never shown, also not to the other person in a session.
+4. Of an author, only the name is public, and of a mentor also what they write on their page. Of a student, the name is public with a review they wrote, and with a question that was answered. Who has a seat in a group session is known by name to its mentor only. The email address is stored for sign-in, and for mail about sessions when the server has a mail server. It is never shown, also not to the other person in a session.
 5. The interface is in English. Authors can write in any language.
 6. There are limits, so one member can't fill the server. All numbers are in `packages/web/src/limits.ts`, and the forms and the server both read them: 50 courses per member, 30 chapters and 100 lessons per course, 10 MB per picture, 20 MB per file, and 100 MB of pictures and files per member.
-7. A session is between two people. Only they see what it is about, its link and its notes. What a student says in a review is for everyone.
+7. A session is between two people. Only they see what it is about, its link and its notes. What a student says in a review is for everyone. A group session is for everyone to read about, and its link is only for who has a seat.
 
 ## One name for each thing
 
@@ -83,6 +84,8 @@ Use these words on screen, in code and in docs. Don't use the ones on the right.
 | Admin | A member who looks after the site | Moderator, owner |
 | Mentorship | Everything around sessions: mentors' pages, availability and booking | Coaching, consulting |
 | Session | One talk between a mentor and a student, at a set time. In the code `sessions` are sign-ins, so there a session is a booking | Meeting, call, appointment |
+| Group session | One talk of a mentor with many, at a set time | Webinar, event, workshop, office hours |
+| Seat | What a member takes in a group session, without asking. In the code: an RSVP | Ticket, registration |
 | Booking | A student's request for a session, and what becomes of it: pending, confirmed, declined, cancelled or completed. "Not answered" when its time came before an answer, and "missed" when the student didn't come | Reservation, order |
 | Purpose | What a student wants to talk about in a session | Agenda, topic |
 | Review | What a student says about a completed session, for everyone | Rating, testimonial, feedback |

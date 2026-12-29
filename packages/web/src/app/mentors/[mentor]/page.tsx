@@ -11,24 +11,24 @@ import { Stack } from "@patria/platform-kit/parts/stack";
 import { StateMessage } from "@patria/platform-kit/parts/state-message";
 import { TextLink } from "@patria/platform-kit/parts/text-link";
 import type { Metadata } from "next";
-import { unstable_rethrow } from "next/navigation";
-import { catalogPath, coursePath, idFrom, mentorPath, mentorsPath } from "@/address";
+import { catalogPath, coursePath, groupSessionsPath, idFrom, mentorPath, mentorsPath } from "@/address";
 import { ago } from "@/ago";
 import { mentorStarts } from "@/server/availability";
 import { askingFor } from "@/server/bookings";
 import { lessonBy, listPublished } from "@/server/courses";
+import { upcomingGroupSessions } from "@/server/group-sessions";
 import { pageTags } from "@/server/link-tags";
-import { currentMember } from "@/server/member";
 import { publicMentor } from "@/server/mentors";
 import { reviewsOf, reviewsPerStep } from "@/server/reviews";
 import { offeredBy } from "@/server/session-types";
 import { listTopics } from "@/server/topics";
-import { whatWentWrong } from "@/server/what-went-wrong";
 import { siteName } from "@/site";
 import { zoneName } from "@/time-zone";
 import { found } from "../../courses/shared";
 import { coverKind } from "../../cover";
+import { GroupSessions } from "../../group-sessions/group-sessions";
 import { More } from "../../more";
+import { readerOrVisitor } from "../../reader";
 import { BookSession } from "./book-session";
 
 export const dynamic = "force-dynamic";
@@ -38,17 +38,6 @@ type Props = { params: Promise<{ mentor: string }>; searchParams: Promise<Partia
 /** The mentor at this address. Suspended, without the role, without a page or nobody at all: each is the same 404. */
 const mentorAt = async ({ params }: Pick<Props, "params">) => found(await publicMentor((await params).mentor));
 
-/** Who looks at the page. When that can't be told it is shown as to a visitor. */
-async function reader() {
-  try {
-    return await currentMember();
-  } catch (error) {
-    unstable_rethrow(error);
-    console.error("A mentor's page couldn't tell who reads it:", whatWentWrong(error));
-    return undefined;
-  }
-}
-
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { id, name, headline } = await mentorAt(props);
   return pageTags({ path: mentorPath(id), title: name, description: `A mentor on ${siteName}. ${headline}` });
@@ -56,13 +45,13 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function MentorPage(props: Props) {
   const mentor = await mentorAt(props);
-  const member = await reader();
+  const member = await readerOrVisitor("A mentor's page");
   const own = member?.id === mentor.id;
   const asked = await props.searchParams;
   const first = (value: string | string[] | undefined) => [value].flat()[0];
   const types = own || !mentor.open ? [] : await offeredBy(mentor.id);
   const lengths = types.length ? types.map(({ minutes }) => minutes) : [mentor.sessionMinutes];
-  const [{ courses, total }, listed, starts, asking, said, about] = await Promise.all([
+  const [{ courses, total }, listed, starts, asking, said, about, group] = await Promise.all([
     listPublished({ author: mentor.id }),
     listTopics(),
     own ? {} : mentorStarts(mentor.id, lengths),
@@ -70,6 +59,7 @@ export default async function MentorPage(props: Props) {
     reviewsOf(mentor.id, Number(first(asked.reviews))),
     // Whoever comes from a lesson wants to talk about that.
     lessonBy(mentor.id, idFrom(first(asked.course)), idFrom(first(asked.lesson))),
+    upcomingGroupSessions({ mentorId: mentor.id }),
   ]);
   return (
     <Page name="mentor" width="full" gap="sm">
@@ -103,6 +93,7 @@ export default async function MentorPage(props: Props) {
         <Stack gap="xl">
           {/* What to write or bring is for members, as what to know before they ask is. */}
           {!own && <BookSession mentor={{ ...mentor, types: member ? types : types.map((type) => ({ ...type, intake: "" })) }} starts={starts} about={about} member={member && asking && { id: member.id, ...asking }} />}
+          <GroupSessions title="Group sessions" found={group} all={groupSessionsPath({ mentor: mentor.id })} zone={mentor.timeZone} />
           {said.total > 0 && (
             <Section id="reviews" title="What students say">
               <ReviewRows label="What students say" rows={said.reviews.map(({ id, name, tags, comment, at }) => ({ id, name, tags, text: comment, when: ago(at) }))} />

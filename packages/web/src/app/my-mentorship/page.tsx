@@ -14,6 +14,7 @@ import type { Metadata } from "next";
 import { forbidden } from "next/navigation";
 import { mentorPath } from "@/address";
 import { answering, mentorSessions, sessionsPerStep, wasAsked } from "@/server/booking-states";
+import { plannedAny } from "@/server/group-sessions";
 import { memberOrSignIn } from "@/server/member";
 import { isSetUp, mentorSetup } from "@/server/mentor-setup";
 import { isMentor } from "@/server/permissions";
@@ -35,7 +36,8 @@ const number = (value: Asked) => Number([value].flat()[0]);
 export default async function MyMentorshipPage({ searchParams }: { searchParams: Promise<{ ahead?: Asked; past?: Asked }> }) {
   const member = await memberOrSignIn("/my-mentorship");
   const mentors = isMentor(member);
-  if (!mentors && !(await wasAsked(member))) forbidden();
+  const planned = !mentors && (await plannedAny(member));
+  if (!mentors && !planned && !(await wasAsked(member))) forbidden();
   const asked = await searchParams;
   const now = new Date();
   const [page, setup, waiting, { ahead, past }] = await Promise.all([answering(member), mentors ? mentorSetup(member) : undefined, waitingFor(member, now), mentorSessions(member, { ahead: number(asked.ahead), past: number(asked.past) }, now)]);
@@ -49,7 +51,14 @@ export default async function MyMentorshipPage({ searchParams }: { searchParams:
     <Page name="my-mentorship" width="medium" gap="md">
       {mentors && <QuickFilter label="Mentor pages" choices={mentorPages("sessions", waiting)} />}
       <Answers>
-        <PageHeader title="My mentorship" description="The sessions students asked you for. Only you and that student see them." meta={mentors && page && !page.suspended && <TextLink alone href={mentorPath(member.id)}>See your page as everyone sees it</TextLink>} />
+        <PageHeader title="My mentorship" description="The sessions students asked you for. Only you and that student see them." meta={
+            mentors ? (
+              page && !page.suspended && <TextLink alone href={mentorPath(member.id)}>See your page as everyone sees it</TextLink>
+            ) : (
+              planned && <TextLink alone href="/my-mentorship/group-sessions">My group sessions</TextLink>
+            )
+          }
+        />
         {!mentors && <Alert title="You aren't a mentor any more, so you can't confirm sessions. You can still decline, cancel and complete the ones you have." />}
         {mentors && page?.suspended && <Alert tone="danger" title="An admin suspended your page, so you can't confirm sessions. You can still decline, cancel and complete the ones you have." />}
         <AnswerLine />

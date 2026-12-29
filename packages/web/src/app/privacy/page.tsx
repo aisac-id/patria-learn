@@ -75,6 +75,10 @@ export default async function PrivacyPage() {
           You can ask the author about a lesson. Until they answer, only you, they and the admins see your question, and you can take it back. From then on everyone can read
           both under the lesson, also without an account, with your name. The author or an admin can hide it.
         </Text>
+        <Text>
+          If you take a seat in a group session, we keep that, and when you took it. Its mentor sees your name, nobody else does, and other people only see how many seats
+          are left. If you give it up, the mentor doesn't see your name any more. A group session that you plan can be read by everyone, but its link only by who has a seat.
+        </Text>
         {mailServer && (
           <Text>
             We send you a mail when someone asks you for a session, or when the other person confirms, declines, moves or cancels one, and we remind you a day and an hour before one starts. A mail says who, when, and the link to the
@@ -107,7 +111,7 @@ export default async function PrivacyPage() {
         <BulletList
           items={[
             "While you sign in, a cookie lives for a few minutes. After that, one keeps you signed in for 30 days, or until you sign out.",
-            "While you write a course, a note, your page as a mentor, a request for a session, what you talked about in one, or a question or an answer under a lesson, text that isn't saved yet is also kept in that browser tab. Signing out or closing the tab clears it.",
+            "While you write a course, a note, your page as a mentor, a request for a session, what you talked about in one, a group session you plan, or a question or an answer under a lesson, text that isn't saved yet is also kept in that browser tab. Signing out or closing the tab clears it.",
             "When you switch between light and dark, your browser remembers which one you chose. It isn't sent to us.",
             "The catalog remembers whether you chose covers or a list. Your browser also remembers the last lesson you opened, so the catalog can offer to go on there. Neither is sent to us.",
           ]}

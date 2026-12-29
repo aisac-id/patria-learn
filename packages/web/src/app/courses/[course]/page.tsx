@@ -8,12 +8,14 @@ import { Stack } from "@patria/platform-kit/parts/stack";
 import { StartReading } from "@patria/platform-kit/parts/start-reading";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { catalogPath, coursePath, idFrom, lessonPath, mentorPath } from "@/address";
+import { catalogPath, coursePath, groupSessionsPath, idFrom, lessonPath, mentorPath } from "@/address";
 import { moreCourses, publishedCourse } from "@/server/courses";
+import { upcomingGroupSessions } from "@/server/group-sessions";
 import { pageTags } from "@/server/link-tags";
 import { hasMentorPage } from "@/server/mentors";
 import { siteName } from "@/site";
 import { coverKind } from "../../cover";
+import { GroupSessions } from "../../group-sessions/group-sessions";
 import { More } from "../more";
 import { SaveCourse } from "../save-course";
 import { found, readerOf } from "../shared";
@@ -42,7 +44,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function CoursePage(props: Props) {
   const course = await courseAt(props);
   const { author, authorId } = course;
-  const [further, reader, aboutAuthor] = await Promise.all([moreCourses(course.id), readerOf(course.id), authorId !== null && hasMentorPage(authorId)]);
+  const [further, reader, aboutAuthor, group] = await Promise.all([moreCourses(course.id), readerOf(course.id), authorId !== null && hasMentorPage(authorId), upcomingGroupSessions({ courseId: course.id })]);
   // A hidden topic has no filter to link to.
   const shown = further !== undefined && !further.topic.hidden;
   const lessons = course.chapters.flatMap((chapter) => chapter.lessons.map((lesson) => ({ id: lesson.id, title: lesson.title, href: lessonPath(course, lesson) })));
@@ -74,22 +76,25 @@ export default async function CoursePage(props: Props) {
           />
         }
       >
-        <CourseOutline
-          course={course.id}
-          chapters={course.chapters.map((chapter) => ({
-            id: String(chapter.id),
-            title: chapter.title,
-            lessons: chapter.lessons.map((lesson) => ({ id: lesson.id, title: lesson.title, href: lessonPath(course, lesson), finished: reader?.finished.includes(lesson.id) })),
-          }))}
-          none={
-            <>
-              <ButtonLink variant="primary" href={catalogPath()}>
-                Browse the catalog
-              </ButtonLink>
-              {authorId && <ButtonLink href={catalogPath({ author: authorId })}>{`More by ${author}`}</ButtonLink>}
-            </>
-          }
-        />
+        <Stack gap="xl">
+          <CourseOutline
+            course={course.id}
+            chapters={course.chapters.map((chapter) => ({
+              id: String(chapter.id),
+              title: chapter.title,
+              lessons: chapter.lessons.map((lesson) => ({ id: lesson.id, title: lesson.title, href: lessonPath(course, lesson), finished: reader?.finished.includes(lesson.id) })),
+            }))}
+            none={
+              <>
+                <ButtonLink variant="primary" href={catalogPath()}>
+                  Browse the catalog
+                </ButtonLink>
+                {authorId && <ButtonLink href={catalogPath({ author: authorId })}>{`More by ${author}`}</ButtonLink>}
+              </>
+            }
+          />
+          <GroupSessions title="Group sessions about this course" found={group} all={groupSessionsPath({ course: course.id })} zone="UTC" mentors />
+        </Stack>
         <More found={further} />
       </CourseLayout>
     </Page>

@@ -58,6 +58,12 @@ export const limits = {
   sessionNote: 500,
   /** What a mentor writes down after the call, for both. */
   sessionNotes: 5000,
+  /** A session for many: its texts, its seats, how far ahead it can be, and how many one mentor can have ahead. */
+  groupTitle: 100,
+  groupText: 2000,
+  groupSeats: 500,
+  groupDaysAhead: 180,
+  groupSessionsAhead: 20,
   /** What a reader asks under a lesson, and what its author answers. Plain text, for everyone. */
   question: 1000,
   questionAnswer: 3000,
@@ -83,3 +89,6 @@ export const typeLengths = [15, ...sessionLengths] as const;
 
 /** Under a field, once it's nearly full. */
 export const lettersLeft = (most: number, text: string) => (most - text.length <= most / 10 ? `${most - text.length} ${most - text.length === 1 ? "letter" : "letters"} left` : undefined);
+
+/** How long a session for many can be, in minutes. */
+export const groupLengths = [30, 45, 60, 90, 120, 180] as const;

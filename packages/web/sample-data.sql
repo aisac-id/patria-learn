@@ -510,6 +510,20 @@ INSERT INTO mentorship_bookings (mentor_id, student_id, starts_at, ends_at, purp
   ) AS asked (starts_at, purpose, ago)
   JOIN members AS mentor ON mentor.name = 'Rina' AND mentor.id IN (SELECT member_id FROM mentor_profiles);
 
+-- Sessions for many. Rina has one next week, about a course of hers, and Sekar one with a single seat that is taken. The third was called off.
+INSERT INTO group_sessions (mentor_id, course_id, topic_id, title, description, starts_at, ends_at, capacity, meeting_url, status, cancel_reason, revision)
+  SELECT mentor.id, (SELECT min(courses.id) FROM courses WHERE courses.title = planned.course AND courses.author_id = mentor.id), (SELECT id FROM topics WHERE name = planned.topic), planned.title, planned.description, planned.starts_at, planned.starts_at + planned.length, planned.capacity, 'https://meet.example.org/group', planned.status, planned.reason, planned.revision
+  FROM (VALUES
+    ('Rina', 'Responsive layouts with CSS Grid', 'Frontend', 'Turn a drawing into a grid', E'We take a page on paper and turn it into a grid, step by step.\n\nBring a drawing of your own. A photo of it is enough.', (date_trunc('week', now() AT TIME ZONE 'Asia/Jakarta') + interval '10 days 19 hours') AT TIME ZONE 'Asia/Jakarta', interval '90 minutes', 20, 'scheduled', '', 0),
+    ('Sekar', NULL, 'Design', 'Look at one portfolio together', 'One person shows their portfolio, and we say what works.', (date_trunc('week', now() AT TIME ZONE 'Asia/Makassar') + interval '12 days 9 hours') AT TIME ZONE 'Asia/Makassar', interval '60 minutes', 1, 'scheduled', '', 0),
+    ('Rina', NULL, NULL, 'Questions about CSS', 'Bring any question.', (date_trunc('week', now() AT TIME ZONE 'Asia/Jakarta') + interval '15 days 19 hours') AT TIME ZONE 'Asia/Jakarta', interval '60 minutes', 10, 'cancelled', 'I will be on a train then.', 1)
+  ) AS planned (name, course, topic, title, description, starts_at, length, capacity, status, reason, revision)
+  JOIN members AS mentor ON mentor.name = planned.name AND mentor.id IN (SELECT member_id FROM mentor_profiles);
+INSERT INTO group_session_rsvps (session_id, member_id, created_at)
+  SELECT group_sessions.id, members.id, now() - seats.ago
+  FROM (VALUES ('Turn a drawing into a grid', 'Nanda', interval '2 days'), ('Turn a drawing into a grid', 'Wulan', interval '1 day'), ('Look at one portfolio together', 'Nanda', interval '3 days')) AS seats (title, name, ago)
+  JOIN group_sessions ON group_sessions.title = seats.title JOIN members ON members.name = seats.name AND members.id LIKE 'sample-%';
+
 -- Wulan saved three courses. One of them was unpublished since, so her list shows two.
 INSERT INTO saved_courses (member_id, course_id, created_at)
   SELECT members.id, courses.id, now() - saved.ago

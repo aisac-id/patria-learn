@@ -32,6 +32,8 @@ import { SearchBox } from "../src/parts/search-box";
 import { QuickFilter } from "../src/parts/quick-filter";
 import { SessionRows, type SessionRow } from "../src/parts/session-rows";
 import { QuestionRows } from "../src/parts/question-rows";
+import { GroupSessionHeader } from "../src/parts/group-session-header";
+import { GroupSessionRows } from "../src/parts/group-session-rows";
 import { ReviewRows } from "../src/parts/review-rows";
 import { SessionState } from "../src/parts/session-state";
 import { hasNameless, SessionTypeEditor } from "../src/parts/session-type-editor";
@@ -323,6 +325,27 @@ test("a review says who wrote it, and leaves out what it wasn't given", () => {
   expect(text(draw({ about: { name: "Rina" }, tags: ["Encouraging"], text: "<b>Good</b>", hidden: true }))).toBe("WulanAbout Rina · 3 days agoHidden&lt;b&gt;Good&lt;/b&gt;Encouraging");
   expect(draw({ actions: h("button", null, "Hide") })).toContain('role="group" aria-label="Wulan, 3 days ago"');
   expect(html(h(ReviewRows, { label: "What students say", rows: [] }))).toBe("");
+});
+
+test("a session with many says when it is, with whom and how many seats are left, and nothing that isn't known", () => {
+  const row = { id: 1, title: "Read a plan", href: "/sessions/1", day: "Thursday, 14 January 2027", time: "19:00 to 20:30" };
+  const draw = (more: object) => html(h(GroupSessionRows, { label: "Group sessions", zone: "Jakarta (UTC+7)", rows: [{ ...row, ...more }] }));
+  expect(text(draw({}))).toBe("All times are in Jakarta (UTC+7).Thursday, 14 January 202719:00 to 20:30Read a plan");
+  expect(text(draw({ mentor: "Rina", topic: "Backend", seats: "3 of 20 seats left" }))).toContain("Read a planWith RinaBackend3 of 20 seats left");
+  const called = draw({ state: "cancelled", notes: [{ label: "Why", text: "<b>Ill</b>" }], actions: h("button", null, "Change") });
+  expect(text(called)).toContain("CancelledWhy&lt;b&gt;Ill&lt;/b&gt;Change");
+  expect(called).toContain('role="group" aria-label="Read a plan"');
+  expect(html(h(GroupSessionRows, { label: "Group sessions", zone: "UTC", rows: [] }))).toBe("");
+});
+
+test("the page of a session with many names the mentor, and links to the call only when it is given", () => {
+  const facts = { title: "Read a plan", day: "Thursday, 14 January 2027", time: "19:00 to 20:30", zone: "Jakarta (UTC+7)", mentor: { name: "Rina", href: "/mentors/rina" } };
+  const plain = html(h(GroupSessionHeader, facts));
+  expect(text(plain)).toBe("Read a planDayThursday, 14 January 2027Time19:00 to 20:30, Jakarta (UTC+7)MentorRina");
+  expect(plain).toContain('href="/mentors/rina"');
+  const full = html(h(GroupSessionHeader, { ...facts, topic: { name: "Backend" }, course: { name: "Git", href: "/courses/1" }, seats: "Full", state: "completed", callHref: "https://meet.example/rina", calendarHref: "/1.ics", description: "Bring one.", action: h("button", null, "Take a seat") }));
+  expect(text(full)).toContain("TopicBackendCourseGitSeatsFullOpen the call with Read a planAdd to calendar: Read a planTake a seatBring one.");
+  expect(full).toMatch(/href="https:\/\/meet\.example\/rina" target="_blank" rel="noopener noreferrer"/);
 });
 
 test("every state of a session has a word of its own", () => {
