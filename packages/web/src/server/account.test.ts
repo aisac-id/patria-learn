@@ -1,14 +1,21 @@
 import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { DELETE } from "../app/api/account/route";
 import { PUT } from "../app/api/account/settings/route";
 import { limits } from "../limits";
-import { mySettings, saveSettings } from "./account";
+import { countedOn, deleteAccount, mySettings, saveSettings } from "./account";
 import { askedInside, useTestDatabase } from "./db/for-tests";
-import { memberInterests, members, studentProfiles, topics } from "./db/schema";
+import { courses, groupSessions, images, memberInterests, members, mentorshipBookings, sessions, studentProfiles, topics, verifications } from "./db/schema";
+import { finishFiles } from "./forget";
+import { deleteFiles } from "./image-cleanup";
 import { currentMember } from "./member";
 import type { Member } from "./permissions";
 
 vi.mock("./settings", () => ({ settings: () => ({ SITE_ADDRESS: "http://site.test" }) }));
+vi.mock("./image-cleanup", () => ({ deleteFiles: vi.fn() }));
+/** What was left for after the answer. */
+let later: (() => Promise<unknown>)[] = [];
+vi.mock("next/server", () => ({ after: (work: () => Promise<unknown>) => void later.push(work) }));
 vi.mock("./member", () => ({ currentMember: vi.fn() }));
 
 const member = (id: string): Member => ({ id, name: id, image: null, role: "student", isAdmin: false });
@@ -18,8 +25,10 @@ beforeAll(async () => {
   db = await useTestDatabase();
 }, 30_000);
 beforeEach(async () => {
+  later = [];
+  vi.mocked(deleteFiles).mockReset().mockResolvedValue(0);
   vi.mocked(currentMember).mockResolvedValue(ana);
-  await db.execute(sql`truncate members, topics restart identity cascade`);
+  await db.execute(sql`truncate members, topics, verifications restart identity cascade`);
   await db.insert(members).values([ana, budi].map(({ id, name }) => ({ id, name, email: `${id}@example.com` })));
   await db.insert(topics).values(Array.from({ length: 7 }, (_, at) => ({ name: `Topic ${at + 1}`, position: at, hidden: at === 6 })));
 });
@@ -96,4 +105,63 @@ test("it goes with the member", async () => {
   await saveSettings(ana, input());
   await db.delete(members).where(eq(members.id, "ana"));
   expect(await db.$count(studentProfiles)).toBe(0);
+});
+
+const picture = (memberId: string, id = `${memberId}-picture`) => ({ id, memberId, bytes: 10, width: 1, height: 1 });
+test("a member deletes their account with everything of theirs, is signed out everywhere, and nobody else loses anything", async () => {
+  for (const { id } of [ana, budi]) {
+    await db.insert(sessions).values(["phone", "laptop"].map((device) => ({ id: `${id}-${device}`, token: `${id}-${device}`, memberId: id, expiresAt: new Date("2099-01-01") })));
+    await db.insert(images).values(picture(id));
+    await db.insert(courses).values({ title: `By ${id}`, level: "Beginner", topicId: 1, authorId: id, authorName: id });
+  }
+  await saveSettings(ana, input());
+  expect(await deleteAccount(ana, { typed: "delete" })).toEqual({ ok: true });
+  const who = async () => [await db.select({ id: members.id }).from(members), await db.select({ id: sessions.memberId }).from(sessions), await db.select({ id: images.memberId }).from(images), await db.select({ id: courses.authorId }).from(courses), await db.select({ id: studentProfiles.memberId }).from(studentProfiles)].map((rows) => rows.map(({ id }) => id));
+  expect(await who()).toEqual([["budi"], ["budi", "budi"], ["budi"], ["budi"], []]);
+  // The files go once the page has its answer, and then the note about them, which holds their address.
+  expect(vi.mocked(deleteFiles)).not.toHaveBeenCalled();
+  expect((await db.select().from(verifications)).map(({ identifier }) => identifier)).toEqual(["forget-member:ana@example.com"]);
+  for (const work of later) await work();
+  expect(vi.mocked(deleteFiles).mock.calls).toEqual([[["ana-picture"]]]);
+  expect(await db.select().from(verifications)).toEqual([]);
+  // A second press that came too late has nothing left to do.
+  later = [];
+  expect(await deleteAccount(ana, { typed: "delete" })).toEqual({ ok: true });
+  expect(later).toEqual([]);
+});
+
+test("files that couldn't be deleted are tried again by the nightly clean-up, of everyone", async () => {
+  await db.insert(images).values([picture("ana"), picture("budi")]);
+  vi.mocked(deleteFiles).mockResolvedValue(1);
+  for (const who of [ana, budi]) await deleteAccount(who, { typed: "delete" });
+  for (const work of later) await work();
+  expect(await db.$count(verifications)).toBe(2);
+  // Someone's sign-in that is under way isn't one of these.
+  await db.insert(verifications).values({ id: "other", identifier: "state", value: "[]", expiresAt: new Date("2099-01-01") });
+  vi.mocked(deleteFiles).mockReset().mockImplementation(async ([id]) => (id === "ana-picture" ? 1 : 0));
+  expect(await finishFiles()).toBe(1);
+  expect((await db.select().from(verifications)).map(({ identifier }) => identifier).sort()).toEqual(["forget-member:ana@example.com", "state"]);
+});
+
+test("without the word nothing is deleted, and the address takes it from this site and who is signed in only", async () => {
+  for (const wrong of [undefined, {}, { typed: "" }, { typed: "yes" }, "delete"]) expect(await deleteAccount(ana, wrong)).toEqual({ ok: false, why: "invalid" });
+  const send = (origin = "http://site.test") => DELETE(new Request("http://site.test/api/account", { method: "DELETE", headers: { "Content-Type": "application/json", Origin: origin }, body: JSON.stringify({ typed: "delete", id: "budi" }) }));
+  expect((await send("http://other.test")).status).toBe(403);
+  vi.mocked(currentMember).mockResolvedValue(undefined);
+  expect((await send()).status).toBe(401);
+  expect(await db.$count(members)).toBe(2);
+  vi.mocked(currentMember).mockResolvedValue(ana);
+  expect((await send()).status).toBe(200);
+  expect((await db.select().from(members)).map(({ id }) => id)).toEqual(["budi"]);
+});
+
+test("what others count on is what is ahead, on either side, and wasn't called off", async () => {
+  const now = new Date("2027-01-10T00:00Z");
+  const at = (hours: number) => ({ startsAt: new Date(+now + hours * 3_600_000), endsAt: new Date(+now + (hours + 1) * 3_600_000) });
+  const one = (hours: number, more: Partial<typeof mentorshipBookings.$inferInsert> = {}) => ({ mentorId: "ana", studentId: "budi", purpose: "Mine", ...at(hours), ...more });
+  await db.insert(mentorshipBookings).values([one(1), one(3, { status: "confirmed" }), one(5, { mentorId: "budi", studentId: "ana" }), one(7, { status: "cancelled" }), one(9, { status: "declined" }), one(-5, { status: "confirmed" })]);
+  const many = (hours: number, more: Partial<typeof groupSessions.$inferInsert> = {}) => ({ mentorId: "ana", title: "Plans", description: "", capacity: 5, meetingUrl: "https://meet.example.org/a", ...at(hours), ...more });
+  await db.insert(groupSessions).values([many(1), many(-5), many(3, { status: "cancelled" })]);
+  expect(await countedOn(ana, now)).toEqual({ sessions: 3, group: 1 });
+  expect(await countedOn(budi, now)).toEqual({ sessions: 3, group: 0 });
 });

@@ -232,3 +232,5 @@ What came up after M8 to M10 were planned. Issues 42 to 45 and 47 ask for more. 
   - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
 - [ ] **E13** Settings: time zone, topics, what a mentor should know about a student, and no mail for who wants none (part of issue 43)
   - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
+- [ ] **E14** Deleting one's own account in the settings (issue 43)
+  - Next: it is built. Run `bun run test:site` on it.

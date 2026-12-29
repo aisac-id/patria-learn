@@ -95,3 +95,6 @@ export const lettersLeft = (most: number, text: string) => (most - text.length <
 
 /** How long a session for many can be, in minutes. */
 export const groupLengths = [30, 45, 60, 90, 120, 180] as const;
+
+/** What someone types before their account is deleted. */
+export const deleteWord = "delete";

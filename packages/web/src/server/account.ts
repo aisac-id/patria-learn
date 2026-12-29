@@ -2,14 +2,17 @@
  * What a member sets for themselves: their time zone, topics to learn about, who they are as a student, and whether they
  * want mail. Nobody else sees it, except who they are as a student: a mentor reads that with a session they asked them for.
  */
-import { and, eq, inArray, notInArray } from "drizzle-orm";
+import { and, eq, gt, inArray, notInArray, or } from "drizzle-orm";
+import { after } from "next/server";
 import { z } from "zod";
-import { limits } from "../limits";
+import { deleteWord, limits } from "../limits";
 import { cleanLine, cleanText } from "../text";
 import { knownZone } from "../time-zone";
 import { webAddress } from "../web-address";
+import { holdsTime } from "./availability";
 import { db } from "./db";
-import { memberInterests, members, studentProfiles, topics } from "./db/schema";
+import { groupSessions, memberInterests, members, mentorshipBookings, studentProfiles, topics } from "./db/schema";
+import { finishFiles, forget } from "./forget";
 import type { Member } from "./permissions";
 import { saving, type Refusal } from "./writing";
 
@@ -80,4 +83,24 @@ export async function saveSettings(member: Member, input: unknown): Promise<{ ok
     if (added.length) await tx.insert(memberInterests).values(added.map((topicId) => ({ memberId: member.id, topicId })));
     return { ok: true, revision: revision + 1 };
   });
+}
+
+/** The sessions that are ahead and that someone else counts on: with one person, and those they give for many. */
+export async function countedOn(member: Member, now = new Date()) {
+  const [sessions, group] = await Promise.all([
+    db().$count(mentorshipBookings, and(or(eq(mentorshipBookings.mentorId, member.id), eq(mentorshipBookings.studentId, member.id)), holdsTime(now), gt(mentorshipBookings.endsAt, now))),
+    db().$count(groupSessions, and(eq(groupSessions.mentorId, member.id), eq(groupSessions.status, "scheduled"), gt(groupSessions.endsAt, now))),
+  ]);
+  return { sessions, group };
+}
+
+/** What they type to delete their account. */
+const sure = z.object({ typed: z.literal(deleteWord) });
+/** Deletes the member who asks, with everything of theirs. They are signed out everywhere at once: their sign-ins go too. */
+export async function deleteAccount(member: Member, input: unknown): Promise<{ ok: true } | { ok: false; why: "invalid" }> {
+  if (!sure.safeParse(input).success) return { ok: false, why: "invalid" };
+  const email = await forget(member.id);
+  // Their files may be many. What can't be deleted now, the nightly clean-up tries again.
+  if (email) after(() => finishFiles(email));
+  return { ok: true };
 }

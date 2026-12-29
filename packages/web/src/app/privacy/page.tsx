@@ -160,7 +160,7 @@ export default async function PrivacyPage() {
       <Section title="How long we keep it">
         <BulletList
           items={[
-            "Your account and your courses: until you delete a course, or ask us to delete everything.",
+            "Your account and your courses: until you delete a course, or your account.",
             "What you answered when you first signed in: as long as your account.",
             "What you sent to become a mentor, with its answer: as long as your account.",
             "Your page and your hours as a mentor: as long as your account. While you aren't a mentor, nobody sees them.",
@@ -177,9 +177,13 @@ export default async function PrivacyPage() {
 
       <Section title="Having everything deleted">
         <Text>
-          You can delete a course yourself, in My courses. To have everything deleted, ask us. We then remove your account, your sign-ins, your courses,
-          your pictures and files, what you sent to become a mentor, your page and your hours as a mentor, your sessions and what was said about them, what you asked under lessons, which courses you saved, which lessons you finished or bookmarked, and your notes. Copies stay in the backups for about 30 days. If we have to bring back a backup from before you asked, we delete your things
-          again.
+          You can delete a course yourself, in My courses, and your whole account in your <TextLink href="/settings">settings</TextLink>. That takes away at once, and for good: your account, your sign-ins on every
+          device, your courses, your pictures and files, what you sent to become a mentor, your page and your hours as a mentor, your sessions and what was said about them, your group sessions and seats, what you
+          asked under lessons, what you wrote about yourself, which courses you saved, which lessons you finished or bookmarked, and your notes. You can also ask us to do it.
+        </Text>
+        <Text>
+          Copies stay in the backups for about 30 days. If we have to bring back a backup from before you asked us, we delete your things again. When you deleted your account yourself, we can&rsquo;t know that any more: sign
+          in and delete it again, or tell us.
         </Text>
       </Section>
 

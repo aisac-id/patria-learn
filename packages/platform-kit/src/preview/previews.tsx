@@ -1052,6 +1052,7 @@ export const previews: Record<string, ComponentType> = {
     <Row>
       <ConfirmDialog trigger={{ label: "Unpublish" }} title="Unpublish this course?" description="It disappears from the catalog. You can publish it again any time." confirmLabel="Unpublish" onConfirm={wait} />
       <ConfirmDialog trigger={{ label: "Delete course", variant: "destructive" }} title="Delete this course?" description="All its lessons are deleted too. This can't be undone." confirmLabel="Delete" busyLabel="Deleting" tone="danger" onConfirm={wait} />
+      <ConfirmDialog trigger={{ label: "Delete your account", variant: "destructive" }} title="Delete your account?" description="Everything you wrote goes with it, and it can't be undone." confirmLabel="Delete for good" busyLabel="Deleting" typeFirst="delete" tone="danger" onConfirm={wait} />
       <ConfirmDialog trigger={{ label: "One that fails" }} title="Publish Intro to Git?" description="Confirm to see the error message." confirmLabel="Publish" onConfirm={fail} />
       <DeleteFromMenu />
     </Row>

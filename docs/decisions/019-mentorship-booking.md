@@ -137,6 +137,7 @@ When it is lifted again, the page is back as it was.
 - An address where a free time isn't shown says that the mentor can't then, not why.
 - `/privacy` says all this from the version on that has it, and names the mail server as someone else who handles it.
 - `ops forget-member` deletes a member's page, availability and bookings, from both sides. So a session is also gone for the other person. A mail that was sent can't be taken back, and copies stay in the backups for about 30 days.
+- A member can do that themselves in `/settings`. The page says first how many sessions are ahead, and where to cancel them: nobody hears about the ones that go with an account. Someone who starts again with a new account also starts without the sessions they missed.
 
 ## Limits
 

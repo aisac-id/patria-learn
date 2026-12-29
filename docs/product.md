@@ -41,7 +41,7 @@ The features and their order are in [progress.md](progress.md).
 - For students: saved courses, the lessons they finished, and notes only they can read.
 - Under a lesson: questions to its author, each with one answer, for everyone to read.
 - For a new member: a few questions at the first sign-in, which they can skip: their time zone, whether they want to learn or to teach, and topics to learn about.
-- For every member: a page to change that, to say what a mentor should know about them, and to get no mail.
+- For every member: a page to change that, to say what a mentor should know about them, to get no mail, and to delete their account.
 
 The features and their order are M8 to M11 in [progress.md](progress.md). [Decision 19](decisions/019-mentorship-booking.md) says how booking works, and [decision 21](decisions/021-group-sessions.md) how group sessions do.
 

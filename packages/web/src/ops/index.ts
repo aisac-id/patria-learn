@@ -5,6 +5,7 @@
 import { resolve } from "node:path";
 import { cleanImages } from "../server/image-cleanup";
 import { removeEndedSignIns } from "../server/ended-sign-ins";
+import { finishFiles } from "../server/forget";
 import { sendReminders } from "../server/reminders";
 import { settingsProblems } from "../server/settings";
 import { ensureBucket } from "./bucket";
@@ -39,9 +40,11 @@ const commands: Record<string, (...args: string[]) => Promise<string>> = {
   sample: () => addIntroToGit(),
   async "clean-up"() {
     const ended = await removeEndedSignIns();
+    // Of members who are gone. Usually there are none: they go with the member.
+    const theirsLeft = await finishFiles();
     const { removed, bytes, filesLeft } = await cleanImages({ unusedSince: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) });
     const did = `Removed ${removed} unused ${removed === 1 ? "picture or file" : "pictures and files"}, ${(bytes / 1_000_000).toFixed(1)} MB, and ${ended} sign-in${ended === 1 ? "" : "s"} that ended.`;
-    return filesLeft ? `${did} ${filesLeft} of their files couldn't be deleted and are still in the image storage.` : did;
+    return filesLeft + theirsLeft ? `${did} ${filesLeft + theirsLeft} files couldn't be deleted and are still in the image storage.` : did;
   },
   "send-reminders": () => sendReminders(),
   "forget-member": (email, flag, ...rest) => forgetMember(email, rest.length ? "too many" : flag),

@@ -29,5 +29,5 @@ Any failure ends the night with exit code 1 and no sign of life. The service beh
 - A backup is up to a day old.
 - A dump is made and sent whole every night.
 - What a member had is gone from the backups after 30 days. When nights stop working, the newest 7 dumps stay longer.
-- Restoring brings back members who were deleted after the backup was made.
+- Restoring brings back members who were deleted after the backup was made. Who asked for it can be deleted again with `forget-member`. Who did it in `/settings` isn't written down anywhere, so they have to do it again: `/privacy` says so.
 - The keys for the storage outside are in `server.env`, on the server. `compose.yml` blanks them for the site's own containers, so whoever gets into the site doesn't get them; `rclone` and the `backup` helper do.

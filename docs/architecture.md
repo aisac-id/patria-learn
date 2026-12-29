@@ -115,7 +115,7 @@ Then:
 | `pictures/` | The pictures and files as the site has them now |
 | `deleted/<date>/` | Pictures and files that were removed that day, 30 days |
 
-`ops forget-member <email>` deletes a member with their courses, pictures, files, applications to become a mentor, page as a mentor, sessions with others, the reviews of them and sign-ins. Without `--yes` it only shows them.
+`ops forget-member <email>` deletes a member with their courses, pictures, files, applications to become a mentor, page as a mentor, sessions with others, the reviews of them and sign-ins. Without `--yes` it only shows them. A member does the same for themselves in `/settings`, by the same code (`server/forget.ts`). The rows go first, in one transaction. A file that couldn't be deleted after that is tried again by the nightly `ops clean-up`.
 
 ## Data
 
@@ -234,8 +234,9 @@ Three rules the tables can't show:
 | `/api/my-courses`, `…/12`, `…/12/34`, `…/12/cover`, `…/12/published` | Make, save, save the cover, delete, publish and unpublish. Only for the site's own pages | Built |
 | `/onboarding?next=` | What a new member is asked: time zone, learning or teaching, topics. Every sign-in comes here first, and whoever answered or skipped it goes on to `next` at once. Members only. Hidden from search engines | Built |
 | `/api/onboarding` | Keeps those answers (POST), or that they were skipped. Members only, and only from this site | Built |
-| `/settings` | What a member sets for themselves: time zone, topics, who they are for a mentor, and whether they want mail. Members only. Hidden from search engines | Built |
+| `/settings` | What a member sets for themselves: time zone, topics, who they are for a mentor, and whether they want mail. Their account is deleted here too. Members only. Hidden from search engines | Built |
 | `/api/account/settings` | Saves all of that (PUT), with the `revision` it started from. Members only, and only from this site | Built |
+| `/api/account` | Deletes the member who asks, with everything of theirs (DELETE), when the body holds the word they typed. Only from this site | Built |
 | `/become-a-mentor` | A student asks to become a mentor, and sees the answer. Members only: nobody signed in goes to `/sign-in` first. A mentor reads that they are one. Hidden from search engines | Built |
 | `/api/mentor-applications` | Sends an application (POST). Students only, and only from this site. The same one twice is stored once, and another one while the first waits gets 409 | Built |
 | `/admin/mentors` | Who waits for an answer, whoever asked first on top, and the members to give the role to or take it from. A mentor's page is suspended here, and shown again. It lists who can't ask for sessions for now, because they missed some. `?q=` searches members by name; without it only mentors are listed. A member who isn't an admin gets status 403 | Built |

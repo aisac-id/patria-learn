@@ -9,3 +9,10 @@
 export const signingOut = "patria:signing-out";
 export const signedOut = "patria:signed-out";
 export type SigningOut = CustomEvent<{ goOn: (asked?: boolean) => void }>;
+
+/** After someone was signed out: what the page and this tab still keep isn't for the next person. */
+export function clearTab() {
+  dispatchEvent(new CustomEvent(signedOut));
+  // Text that wasn't saved yet is kept in this tab.
+  for (const key of Object.keys(sessionStorage)) if (key.startsWith("patria:")) sessionStorage.removeItem(key);
+}

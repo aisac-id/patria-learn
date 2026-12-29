@@ -4,7 +4,7 @@ import { ConfirmDialog } from "@patria/platform-kit/parts/confirm-dialog";
 import { Menu } from "@patria/platform-kit/parts/menu";
 import { Toaster, useToast } from "@patria/platform-kit/parts/toast";
 import { useState } from "react";
-import { signedOut, signingOut } from "../sign-out";
+import { clearTab, signingOut } from "../sign-out";
 import type { HeaderProps } from "./header";
 import { signOut } from "./sign-in/actions";
 
@@ -29,11 +29,7 @@ function Account({ name, image, isAdmin, writes, hasList, waiting, moved, applie
       toast({ title: "You're still signed in", description: "Signing out didn't work. Try again.", tone: "error" });
       return;
     }
-    dispatchEvent(new CustomEvent(signedOut));
-    // Text that wasn't saved yet is kept in this tab. It isn't for the next person.
-    Object.keys(sessionStorage)
-      .filter((key) => key.startsWith("patria:"))
-      .forEach((key) => sessionStorage.removeItem(key));
+    clearTab();
     // A new page, so nothing of this member is left to go Back to.
     window.location.assign("/");
   }

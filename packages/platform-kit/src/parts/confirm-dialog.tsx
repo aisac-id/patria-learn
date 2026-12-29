@@ -8,6 +8,8 @@ import { Icon } from "#lib/icons";
 import { usePortalContainer } from "#lib/mode";
 import { Button } from "#parts/button";
 import type { DialogTrigger } from "#parts/dialog";
+import { Field } from "#parts/field";
+import { Input } from "#parts/input";
 
 export type ConfirmDialogProps = {
   /** The button that opens it. Leave out when `open` is controlled, such as from a menu item. */
@@ -27,9 +29,11 @@ export type ConfirmDialogProps = {
   /** The dialog stays open, its button sending, until this finishes, and says so if it throws. */
   onConfirm?: () => void | Promise<void>;
   errorMessage?: string;
+  /** For what can never be undone and is large: the button works once this word is typed. */
+  typeFirst?: string;
 };
 
-export function ConfirmDialog({ trigger, open, onOpenChange, title, description, confirmLabel, busyLabel, cancelLabel = "Cancel", tone = "default", onConfirm, errorMessage = "That didn't work. Check your connection and try again." }: ConfirmDialogProps) {
+export function ConfirmDialog({ trigger, open, onOpenChange, title, description, confirmLabel, busyLabel, cancelLabel = "Cancel", tone = "default", onConfirm, errorMessage = "That didn't work. Check your connection and try again.", typeFirst }: ConfirmDialogProps) {
   const container = usePortalContainer();
   const [ownOpen, setOwnOpen] = useState(false);
   const setOpen = (next: boolean) => {
@@ -38,8 +42,11 @@ export function ConfirmDialog({ trigger, open, onOpenChange, title, description,
   };
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [typed, setTyped] = useState("");
+  const ready = !typeFirst || typed.trim().toLowerCase() === typeFirst.toLowerCase();
 
   async function confirm() {
+    if (!ready || busy) return;
     setBusy(true);
     setFailed(false);
     try {
@@ -60,7 +67,9 @@ export function ConfirmDialog({ trigger, open, onOpenChange, title, description,
       }}
       // However it was closed, the next opening starts without the old error.
       onOpenChangeComplete={(next) => {
-        if (!next) setFailed(false);
+        if (next) return;
+        setFailed(false);
+        setTyped("");
       }}
     >
       {trigger && (
@@ -74,6 +83,21 @@ export function ConfirmDialog({ trigger, open, onOpenChange, title, description,
         <Base.Popup className={dialogClasses}>
           <Base.Title className="text-card-title font-extrabold">{title}</Base.Title>
           <Base.Description className="mt-2 text-ui text-muted-foreground">{description}</Base.Description>
+          {typeFirst && (
+            <form
+              className="mt-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                // A dialog is drawn elsewhere, but React still tells a form around its button.
+                event.stopPropagation();
+                void confirm();
+              }}
+            >
+              <Field label={`Type “${typeFirst}” to go on`}>
+                <Input value={typed} onValueChange={setTyped} autoComplete="off" />
+              </Field>
+            </form>
+          )}
           {failed && (
             <p role="alert" className="mt-3 text-meta font-semibold text-destructive">
               {errorMessage}
@@ -81,7 +105,7 @@ export function ConfirmDialog({ trigger, open, onOpenChange, title, description,
           )}
           <div className="mt-6 flex flex-wrap justify-end gap-2">
             <Base.Close className={buttonClasses({ variant: "outline" })}>{cancelLabel}</Base.Close>
-            <Button variant={tone === "danger" ? "destructive" : "primary"} filled={tone === "danger"} loading={busy} busyLabel={busyLabel} onClick={confirm}>
+            <Button variant={tone === "danger" ? "destructive" : "primary"} filled={tone === "danger"} disabled={!ready} loading={busy} busyLabel={busyLabel} onClick={confirm}>
               {confirmLabel}
             </Button>
           </div>

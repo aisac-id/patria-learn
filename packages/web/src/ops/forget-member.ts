@@ -4,33 +4,21 @@
  * others, questions under lessons, topics to learn about, what they say about themselves as a student, saved courses,
  * finished lessons, notes, bookmarks, and everything about signing in. Without `--yes` it only shows what would go.
  * On a server: `bun run server forget-member …`.
- *
- * The rows go first, in one transaction, and the files after them. Which files are still to go is written down in that
- * same transaction, so running it again after a crash finishes it, also when the member's row is already gone. The
- * note is a row of `verifications`: the one table for short-lived things, which backups leave empty.
+ * How it is deleted, and what finishes it after a crash: `server/forget.ts`.
  */
 import { and, countDistinct, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "../server/db";
-import { courses, finishedLessons, groupSessionRsvps, groupSessions, images, lessonNotes, lessonQuestions, memberInterests, members, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, savedCourses, studentProfiles, verifications } from "../server/db/schema";
-import { deleteFiles } from "../server/image-cleanup";
+import { courses, finishedLessons, groupSessionRsvps, groupSessions, images, lessonNotes, lessonQuestions, memberInterests, members, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, savedCourses, studentProfiles } from "../server/db/schema";
+import { filesToGo, finishFiles, forget } from "../server/forget";
 
 const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
 const many = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
-const noteOf = (email: string) => `forget-member:${email}`;
 const backups = "Backups keep what was deleted for up to 30 days, and restoring one of them brings it back.";
 
-/** Deletes the files of rows that are gone, and then the note about them. */
-async function finishFiles(email: string) {
-  const notes = await db().select().from(verifications).where(eq(verifications.identifier, noteOf(email)));
-  let gone = 0;
-  for (const note of notes) {
-    const ids = JSON.parse(note.value) as string[];
-    const left = await deleteFiles(ids);
-    if (left) throw new Error(`The member's data is deleted, but ${many(left, "stored file")} couldn't be deleted from the image storage. Run the same command again.`);
-    await db().delete(verifications).where(eq(verifications.id, note.id));
-    gone += ids.length;
-  }
-  return gone;
+/** Deletes the files of a member who is gone. */
+async function finish(email: string) {
+  const left = await finishFiles(email);
+  if (left) throw new Error(`The member's data is deleted, but ${many(left, "stored file")} couldn't be deleted from the image storage. Run the same command again.`);
 }
 
 export async function forgetMember(address = "", flag?: string): Promise<string> {
@@ -39,12 +27,11 @@ export async function forgetMember(address = "", flag?: string): Promise<string>
   const yes = flag === "--yes";
 
   const [member] = await db().select().from(members).where(sql`lower(${members.email}) = ${email}`);
-  const unfinished = await db().select({ value: verifications.value }).from(verifications).where(eq(verifications.identifier, noteOf(email)));
   if (!member) {
-    if (!unfinished.length) throw new Error(`No member has the address ${email}. Nothing was deleted.`);
-    const files = unfinished.reduce((sum, note) => sum + (JSON.parse(note.value) as string[]).length, 0);
+    const files = await filesToGo(email);
+    if (files === undefined) throw new Error(`No member has the address ${email}. Nothing was deleted.`);
     if (!yes) return `This member was deleted, but up to ${many(files, "stored file")} of theirs may still be there. Add --yes to delete them.`;
-    await finishFiles(email);
+    await finish(email);
     return `Finished: the stored files of ${email} are deleted.\n${backups}`;
   }
 
@@ -95,19 +82,8 @@ export async function forgetMember(address = "", flag?: string): Promise<string>
   ].join("\n");
   if (!yes) return `${list}\n\nNothing was deleted. Add --yes to delete all of this, with their sign-ins.\n${backups}`;
 
-  await finishFiles(email);
-  await db().transaction(async (tx) => {
-    // Holds off an upload or a new course of this member until the member is gone, and then it is refused.
-    await tx.select({ id: members.id }).from(members).where(eq(members.id, member.id)).for("update");
-    // Chapters and lessons go with their course. Sign-ins, accounts, applications, their page, their sessions with the reviews of them, their group sessions and seats, and what they asked, set, picked, saved, finished and noted go with the member,
-    // and an application that they answered as an admin stays, without their name.
-    await tx.delete(courses).where(eq(courses.authorId, member.id));
-    const gone = await tx.delete(images).where(eq(images.memberId, member.id)).returning({ id: images.id });
-    if (gone.length) {
-      await tx.insert(verifications).values({ id: `forget:${member.id}`, identifier: noteOf(email), value: JSON.stringify(gone.map((one) => one.id)), expiresAt: new Date("9999-01-01") });
-    }
-    await tx.delete(members).where(eq(members.id, member.id));
-  });
-  await finishFiles(email);
+  await finish(email);
+  await forget(member.id);
+  await finish(email);
   return `${list}\n\nDeleted.\n${backups}`;
 }
