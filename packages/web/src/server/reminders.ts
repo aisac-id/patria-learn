@@ -53,7 +53,7 @@ export async function sendReminders(now = new Date()) {
   return did;
 }
 
-/** Marks a session as reminded, and gives the mails for its two people. None when it isn't due any more, or was marked meanwhile. */
+/** Marks a session as reminded, and gives the mails for those of its two people who want them. None when it isn't due any more, or was marked meanwhile. */
 async function claim(id: number, now: Date) {
   for (const reminder of reminders) {
     const marked = await db().update(mentorshipBookings).set({ [reminder.sentAt]: now }).where(and(eq(mentorshipBookings.id, id), isDue(reminder, now))).returning({ id: mentorshipBookings.id });
@@ -63,7 +63,9 @@ async function claim(id: number, now: Date) {
     return [
       { to: mentor, from: student, toMentor: true },
       { to: student, from: mentor, toMentor: false },
-    ].map(({ to, from, toMentor }) => ({ to: to.email, ...wordsFor("soon", { by: from.name, to: to.name, toMentor, session: { ...session, timeZone: to.timeZone }, site: settings().SITE_ADDRESS }) }));
+    ]
+      .filter(({ to }) => to.wantsMail)
+      .map(({ to, from, toMentor }) => ({ to: to.email, ...wordsFor("soon", { by: from.name, to: to.name, toMentor, session: { ...session, timeZone: to.timeZone }, site: settings().SITE_ADDRESS }) }));
   }
   return [];
 }

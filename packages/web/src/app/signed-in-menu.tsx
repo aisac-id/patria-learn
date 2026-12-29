@@ -66,6 +66,7 @@ function Account({ name, image, isAdmin, writes, hasList, waiting, moved, applie
           ...(writes ? [{ label: "Write a course", href: "/my-courses/new", phoneOnly: true }] : []),
           ...(applies ? [{ label: "Become a mentor", href: "/become-a-mentor" }] : []),
           ...(isAdmin ? [{ label: "Admin", href: "/admin" }] : []),
+          { label: "Settings", href: "/settings" },
           { label: "Sign out", onSelect: ask },
         ]}
       />

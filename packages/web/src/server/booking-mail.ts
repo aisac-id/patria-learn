@@ -36,8 +36,9 @@ async function mailAbout(by: Member, booking: number, what: Told) {
   if (!found) return undefined;
   const { mentor: teaches, student: asked, ...session } = found;
   const toMentor = by.id === asked.id;
-  if (toMentor && (await askedToday(teaches.id, asked.id)) > limits.requestsMailedPerDay) return undefined;
   const [from, to] = toMentor ? [asked, teaches] : [teaches, asked];
+  if (!to.wantsMail) return undefined;
+  if (toMentor && (await askedToday(teaches.id, asked.id)) > limits.requestsMailedPerDay) return undefined;
   return { to: to.email, ...wordsFor(what, { by: from.name, to: to.name, toMentor, session: { ...session, timeZone: to.timeZone }, site: settings().SITE_ADDRESS }) };
 }
 

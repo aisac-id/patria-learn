@@ -15,6 +15,7 @@ const session: Booked = {
   reason: "",
   notes: "",
   review: null,
+  about: null,
   cancelledBy: null,
   movedBy: null,
   movedFrom: null,
@@ -136,4 +137,10 @@ test("each no has its own words", () => {
 
 test("the address has only what isn't the usual", () => {
   expect([stepsPath("/my-sessions", {}), stepsPath("/my-sessions", { ahead: 1, past: 2 }), stepsPath("/my-mentorship", { ahead: 3, past: 2 })]).toEqual(["/my-sessions", "/my-sessions?past=2", "/my-mentorship?ahead=3&past=2"]);
+});
+
+test("what a student says about themselves becomes a line, a text and named links, without the empty ones", () => {
+  const about = { roleNow: "CS student", goals: "A first job", github: "https://github.com/wulan", linkedin: "", portfolio: "https://wulan.example" };
+  expect(row({ about }, "mentor").about).toEqual({ role: "CS student", goals: "A first job", links: [{ label: "GitHub", href: about.github }, { label: "Portfolio", href: about.portfolio }] });
+  expect(row({}, "mentor").about).toBeUndefined();
 });

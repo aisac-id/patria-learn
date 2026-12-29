@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import Link from "#lib/link";
 import { CallLinks, SessionNotes, type SessionNote } from "#lib/session-bits";
@@ -6,11 +7,22 @@ import { SessionState, type SessionStateKind } from "#parts/session-state";
 
 export type { SessionStateKind };
 
+export type AboutPerson = {
+  /** What they do now, such as "CS student". */
+  role?: string;
+  /** What they want to reach. Its line breaks stay. */
+  goals?: string;
+  /** Pages of theirs on other sites. */
+  links?: { label: string; href: string }[];
+};
+
 export type SessionRow = {
   id: string | number;
   state: SessionStateKind;
   /** The other person: the mentor in a student's list, the student in a mentor's. */
   person: { name: string; href?: string };
+  /** What they say about themselves. It is folded, and only there when they said something. */
+  about?: AboutPerson;
   /** Such as "Thursday, 14 January 2027". */
   day: string;
   /** Such as "19:00 to 19:30". */
@@ -49,7 +61,7 @@ export function SessionRows({ label, zone, rows, headingLevel = 3 }: SessionRows
         All times are in <span className="font-semibold">{zone}</span>.
       </p>
       <ul aria-label={label} className="min-w-0 divide-y border-y">
-        {rows.map(({ id, state, person, day, time, kind, purpose, notes = [], callHref, calendarHref, actions }) => {
+        {rows.map(({ id, state, person, about, day, time, kind, purpose, notes = [], callHref, calendarHref, actions }) => {
           // Buttons of several rows have the same words. These tell them apart for a screen reader.
           const which = `${person.name}, ${day}, ${time}`;
           return (
@@ -76,6 +88,7 @@ export function SessionRows({ label, zone, rows, headingLevel = 3 }: SessionRows
                 </div>
                 {kind && <p className="font-semibold wrap-anywhere">{kind}</p>}
                 {purpose && <p className="whitespace-pre-line wrap-anywhere">{purpose}</p>}
+                {about && <About name={person.name} {...about} />}
                 <SessionNotes notes={notes} />
                 <CallLinks callHref={callHref} calendarHref={calendarHref} which={which} />
               </div>
@@ -89,5 +102,47 @@ export function SessionRows({ label, zone, rows, headingLevel = 3 }: SessionRows
         })}
       </ul>
     </div>
+  );
+}
+
+/** Works before the page's script does. */
+function About({ name, role, goals, links = [] }: AboutPerson & { name: string }) {
+  if (!role && !goals && !links.length) return null;
+  return (
+    <details className="group/about min-w-0">
+      <summary className="inline-flex max-w-full cursor-pointer list-none items-center gap-1 rounded-sm text-ui font-semibold underline decoration-outline underline-offset-4 hover:decoration-primary pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 wrap-anywhere">
+          About <bdi>{name}</bdi>
+        </span>
+        <ChevronDown aria-hidden="true" className="size-4 shrink-0 group-open/about:rotate-180" />
+      </summary>
+      <div className="mt-2 flex min-w-0 flex-col gap-2 border-l-2 pl-3">
+        {role && (
+          <p dir="auto" className="wrap-anywhere">
+            {role}
+          </p>
+        )}
+        {goals && (
+          <div className="min-w-0">
+            <p className="text-meta font-semibold text-muted-foreground">What they want to reach</p>
+            <p dir="auto" className="whitespace-pre-line wrap-anywhere">
+              {goals}
+            </p>
+          </div>
+        )}
+        {links.length > 0 && (
+          <ul aria-label={`Pages of ${name}`} className="flex min-w-0 flex-wrap gap-x-4 gap-y-1">
+            {links.map(({ label, href }) => (
+              <li key={label} className="min-w-0">
+                {/* Another site, which isn't told where its visitor came from. Who wrote the link isn't the site. */}
+                <a href={href} target="_blank" rel="noopener noreferrer nofollow ugc" className="rounded-sm wrap-anywhere underline underline-offset-[3px] pointer-coarse:inline-block pointer-coarse:py-2.5">
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </details>
   );
 }

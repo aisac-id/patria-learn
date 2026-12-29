@@ -140,6 +140,7 @@ Then:
 | `mentorship_reviews` | What students said about completed sessions, at most one each, and whether an admin hid it. Goes with the session | Built |
 | `group_sessions` | A session of one mentor with many: what it is about, when, how many seats, the link to the call, its state, and why it was called off. Goes with the mentor. The course and the topic it names can go without it. [Decision 21](decisions/021-group-sessions.md) | Built |
 | `group_session_rsvps` | Who has a seat in one, since when, and who gave theirs up. Goes with the session or the member | Built |
+| `member_interests`, `student_profiles` | What a member wants to learn about, what they say about themselves as a student (what they do, what they want to reach, their pages elsewhere), and whether they want mail. A mentor reads the middle one next to a session of that student that wasn't declined or cancelled. Nobody else sees any of it. Goes with the member | Built |
 
 Rules:
 
@@ -233,6 +234,8 @@ Three rules the tables can't show:
 | `/api/my-courses`, `…/12`, `…/12/34`, `…/12/cover`, `…/12/published` | Make, save, save the cover, delete, publish and unpublish. Only for the site's own pages | Built |
 | `/onboarding?next=` | What a new member is asked: time zone, learning or teaching, topics. Every sign-in comes here first, and whoever answered or skipped it goes on to `next` at once. Members only. Hidden from search engines | Built |
 | `/api/onboarding` | Keeps those answers (POST), or that they were skipped. Members only, and only from this site | Built |
+| `/settings` | What a member sets for themselves: time zone, topics, who they are for a mentor, and whether they want mail. Members only. Hidden from search engines | Built |
+| `/api/account/settings` | Saves all of that (PUT), with the `revision` it started from. Members only, and only from this site | Built |
 | `/become-a-mentor` | A student asks to become a mentor, and sees the answer. Members only: nobody signed in goes to `/sign-in` first. A mentor reads that they are one. Hidden from search engines | Built |
 | `/api/mentor-applications` | Sends an application (POST). Students only, and only from this site. The same one twice is stored once, and another one while the first waits gets 409 | Built |
 | `/admin/mentors` | Who waits for an answer, whoever asked first on top, and the members to give the role to or take it from. A mentor's page is suspended here, and shown again. It lists who can't ask for sessions for now, because they missed some. `?q=` searches members by name; without it only mentors are listed. A member who isn't an admin gets status 403 | Built |

@@ -5,12 +5,13 @@ import { isLate, type Side } from "../../booking-state";
 import type { Changed } from "../../change";
 import type { Booked } from "../../server/booking-states";
 import { sessionTime } from "../mentors/[mentor]/times";
+import { links } from "../settings/words";
 
 export const otherOf = ({ mentor, student }: Booked, side: Side) => (side === "student" ? mentor : student);
 
 /** What a row says. Its buttons come from the page. */
 export function rowOf(session: Booked, side: Side, zone: string, now: Date): SessionRow {
-  const { id, status, mentor, student, startsAt, endsAt, kind, purpose, link, note, notes, review, reason, cancelledBy, movedBy, movedFrom, pickedBy, missedAt, course, lesson, shown } = session;
+  const { id, status, mentor, student, startsAt, endsAt, kind, purpose, link, note, notes, review, reason, cancelledBy, movedBy, movedFrom, pickedBy, missedAt, course, lesson, shown, about } = session;
   const late = isLate(session, now);
   const willBe = status === "confirmed" && endsAt > now;
   const me = side === "student" ? student : mentor;
@@ -19,6 +20,7 @@ export function rowOf(session: Booked, side: Side, zone: string, now: Date): Ses
     state: late ? "not-answered" : status === "confirmed" && missedAt ? "missed" : status,
     // A student has no page.
     person: { name: otherOf(session, side).name, href: side === "student" && shown ? mentorPath(mentor.id) : undefined },
+    about: about ? { role: about.roleNow, goals: about.goals, links: links.flatMap(({ name, label }) => (about[name] ? [{ label, href: about[name] }] : [])) } : undefined,
     ...sessionTime(+startsAt, +endsAt, zone),
     kind: kind ?? undefined,
     purpose,

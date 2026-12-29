@@ -105,6 +105,7 @@ The constraint needs `btree_gist`. It comes with Postgres, and the owner of a da
 - **The calendar file** follows RFC 5545, so every calendar opens it. Only a confirmed booking has one, and any other answers 404: the file holds the link, which a student may not see before that. It holds the time, the names, the purpose and the link. It holds no email address, so it has no organiser or guest list: calendars know those by their address.
 - **Mail** goes through any SMTP server, by settings: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`. Without them the site works the same and sends nothing, so a page never says that a mail was sent. A mail goes out after the booking is stored. When it fails, the booking stands, and the server notes that it failed, without an address or a word of the booking.
 - **Reminders** go to both, a day and an hour before a confirmed session. A timer on the server asks for them every 10 minutes, with `ops send-reminders`. The booking is marked before its mails go out, so nobody is reminded twice, and a mail that the server refuses at that moment is lost. A mail server that is away altogether is noticed before anything is marked, and the next run does it. Who confirmed less than a day before gets only the later one, because they have just had a mail. A session that moves is reminded of again.
+- **A member can turn all of it off** in `/settings`. A session they aren't reminded of still counts as reminded, so turning it on again sends nothing old.
 
 ## When a mentor can be booked
 
@@ -128,6 +129,7 @@ When it is lifted again, the page is back as it was.
 | What a student said about a session | Everyone, on the mentor's page. While an admin hides it, only the two and the admins | One of the two accounts is deleted |
 | Availability | Everyone sees the free times. Only the mentor sees the hours behind them | The mentor changes it, or their account is deleted |
 | A booking: who, when, purpose, course, lesson, state, link, note, reason and notes of the call, who moved it from when, and whether the student missed it | Its student and its mentor. Not admins | One of the two accounts is deleted |
+| What a student says about themselves: what they do, what they want to reach, their pages elsewhere | They, and a mentor they asked for a session, next to it, unless it was declined or cancelled. Not admins | The student changes it, or their account is deleted |
 | That a member can't ask for sessions now, and how many they missed | That member and the admins | It ends after 7 days |
 | The email address | Nobody. The site itself writes to it when mail is set up | The account is deleted |
 

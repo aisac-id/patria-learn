@@ -74,6 +74,9 @@ export const limits = {
   review: 1000,
   /** Topics a member wants to learn about. */
   interests: 5,
+  /** What they say about themselves as a student. */
+  roleNow: 100,
+  goals: 1000,
   /** What a member writes for themselves under a lesson. */
   note: 5000,
   /** What an admin writes with the answer. */

@@ -57,6 +57,25 @@ export const memberInterests = pgTable(
 );
 
 /**
+ * What a member says about themselves as a student, and whether they want mail. There is a row from the first time they
+ * save their settings. Never for everyone: a mentor reads it with a session of that student. `server/account.ts`
+ */
+export const studentProfiles = pgTable("student_profiles", {
+  memberId: text("member_id").primaryKey().references(() => members.id, { onDelete: "cascade" }),
+  /** What they do now, such as "CS student". */
+  roleNow: text("current_role").notNull().default(""),
+  goals: text("learning_goals").notNull().default(""),
+  /** Http or https addresses, or empty. */
+  github: text("github_url").notNull().default(""),
+  linkedin: text("linkedin_url").notNull().default(""),
+  portfolio: text("portfolio_url").notNull().default(""),
+  /** Whether they get the mails about sessions, also those they give as a mentor. */
+  wantsMail: boolean("email_notifications").notNull().default(true),
+  ...saved,
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
  * Who asked to become a mentor. The member reads their own through `server/applications.ts`, and nobody else's. Deleting
  * the member deletes it. docs/decisions/018-roles-student-mentor-admin.md
  */

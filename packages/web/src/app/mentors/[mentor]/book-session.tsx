@@ -220,6 +220,10 @@ function Asks({ mentor, starts, about, member, zone }: BookSessionProps & { zone
       <Field label="What would you like to talk about?" id={purposeId} help={`Only ${mentor.name} reads this.`} error={tried ? errors.purpose : undefined} count={lettersLeft(limits.purpose, fields.purpose)}>
         <Textarea value={fields.purpose} maxLength={limits.purpose} rows={4} onValueChange={(purpose) => set({ purpose })} />
       </Field>
+      <Text tone="muted" size="sm">
+        {`${mentor.name} also sees what you say about yourself in your `}
+        <TextLink href="/settings">settings</TextLink>, if you wrote something there.
+      </Text>
       {courses.length > 0 && (
         <Field label="Is it about a course?">
           <Select

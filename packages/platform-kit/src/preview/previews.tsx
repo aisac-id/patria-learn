@@ -1134,6 +1134,7 @@ export const previews: Record<string, ComponentType> = {
               day: "Thursday, 14 January 2027",
               time: "19:00 to 19:30",
               purpose: LONG,
+              about: { role: "CS student", goals: `Find a first job.\n${LONG}`, links: [{ label: "GitHub", href: "https://github.example/wulan" }, { label: "Portfolio", href: "https://wulan.example" }] },
               actions: (
                 <>
                   <Button size="sm">Confirm</Button>

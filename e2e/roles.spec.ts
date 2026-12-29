@@ -17,7 +17,7 @@ test("a student reads, and is refused wherever something is written", async ({ p
   await expect(headerLinks(page)).toHaveText(["Catalog", "Mentors", "My learning"]);
   await expect(page.getByRole("link", { name: "Write a course" })).toHaveCount(0);
   await openAccountMenu(page);
-  await expect(page.getByRole("menuitem")).toHaveText(["My learning", "My sessions", "Become a mentor", "Sign out"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["My learning", "My sessions", "Become a mentor", "Settings", "Sign out"]);
 
   // The same for a course that is there and one that isn't, so the answer tells nothing.
   for (const path of ["/my-courses", "/my-courses?show=draft", "/my-courses/new", "/my-courses/1", "/my-courses/1/1", "/my-courses/1/cover", "/my-courses/999999999"]) {

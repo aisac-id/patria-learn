@@ -12,7 +12,7 @@ import { holdsTime } from "./availability";
 import { tellOther } from "./booking-mail";
 import { hasWords, isPublished } from "./courses";
 import { db } from "./db";
-import { courses, lessons, members, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, type bookingStates } from "./db/schema";
+import { courses, lessons, members, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, studentProfiles, type bookingStates } from "./db/schema";
 import { hasMentorPage, isShown } from "./mentors";
 import { isMentor, NotAllowed, type Member } from "./permissions";
 import { saving } from "./writing";
@@ -89,7 +89,7 @@ export const sessionsPerStep = 20;
 const [mentor, student] = [aliasedTable(members, "mentor"), aliasedTable(members, "student")];
 
 /** One of a member's lists: its first steps, and how many there are altogether. */
-async function listed(which: SQL | undefined, order: SQL[], steps: number) {
+async function listed(which: SQL | undefined, order: SQL[], steps: number, side: Side) {
   const total = await db().$count(mentorshipBookings, which);
   const shown = Math.min(Math.max(1, Number.isInteger(steps) ? steps : 1), Math.max(1, Math.ceil(total / sessionsPerStep)));
   const sessions = await db()
@@ -114,6 +114,7 @@ async function listed(which: SQL | undefined, order: SQL[], steps: number) {
       missedAt: mentorshipBookings.missedAt,
       mentor: { id: mentor.id, name: mentor.name },
       student: { id: student.id, name: student.name },
+      about: { roleNow: studentProfiles.roleNow, goals: studentProfiles.goals, github: studentProfiles.github, linkedin: studentProfiles.linkedin, portfolio: studentProfiles.portfolio },
       /** Only while everyone can read it: after that its name may say something new. */
       course: { id: courses.id, title: courses.title },
       lesson: { id: lessons.id, title: lessons.title },
@@ -123,6 +124,7 @@ async function listed(which: SQL | undefined, order: SQL[], steps: number) {
     .from(mentorshipBookings)
     .innerJoin(mentor, eq(mentor.id, mentorshipBookings.mentorId))
     .innerJoin(student, eq(student.id, mentorshipBookings.studentId))
+    .leftJoin(studentProfiles, eq(studentProfiles.memberId, mentorshipBookings.studentId))
     .leftJoin(mentorshipReviews, eq(mentorshipReviews.bookingId, mentorshipBookings.id))
     .leftJoin(mentorSessionTypes, eq(mentorSessionTypes.id, mentorshipBookings.typeId))
     .leftJoin(courses, and(eq(courses.id, mentorshipBookings.courseId), isPublished))
@@ -130,26 +132,27 @@ async function listed(which: SQL | undefined, order: SQL[], steps: number) {
     .where(which)
     .orderBy(...order, asc(mentorshipBookings.id))
     .limit(shown * sessionsPerStep);
-  // Only what can still take place has a link.
-  return { sessions: sessions.map((session) => ({ ...session, pickedBy: pickedBy({ mentorId: session.mentor.id, movedBy: session.movedBy }), link: session.status === "confirmed" ? session.link : "" })), total, steps: shown };
+  // Only what can still take place has a link. Who the student is, is for the mentor, and not after one that came to nothing.
+  const seesStudent = (status: (typeof bookingStates)[number]) => side === "mentor" && status !== "declined" && status !== "cancelled";
+  return { sessions: sessions.map(({ about, ...session }) => ({ ...session, about: seesStudent(session.status) ? about : null, pickedBy: pickedBy({ mentorId: session.mentor.id, movedBy: session.movedBy }), link: session.status === "confirmed" ? session.link : "" })), total, steps: shown };
 }
 
 type Steps = { ahead?: number; past?: number };
 /** Both lists: what is ahead, the next first, and what is over or was called off, the latest first. */
-async function both(mine: SQL, { ahead = 1, past = 1 }: Steps, now: Date) {
+async function both(mine: SQL, side: Side, { ahead = 1, past = 1 }: Steps, now: Date) {
   const isAhead = and(holdsTime(now), gt(mentorshipBookings.endsAt, now))!;
   const [first, second] = await Promise.all([
     // A request waits for an answer, so it comes before what is settled.
-    listed(and(mine, isAhead), [asc(sql`${mentorshipBookings.status} = 'confirmed'`), asc(mentorshipBookings.startsAt)], ahead),
-    listed(and(mine, not(isAhead)), [desc(mentorshipBookings.startsAt)], past),
+    listed(and(mine, isAhead), [asc(sql`${mentorshipBookings.status} = 'confirmed'`), asc(mentorshipBookings.startsAt)], ahead, side),
+    listed(and(mine, not(isAhead)), [desc(mentorshipBookings.startsAt)], past, side),
   ]);
   return { ahead: first, past: second };
 }
 
 /** The sessions a member asked for. */
-export const studentSessions = (member: Member, steps: Steps = {}, now = new Date()) => both(eq(mentorshipBookings.studentId, member.id), steps, now);
+export const studentSessions = (member: Member, steps: Steps = {}, now = new Date()) => both(eq(mentorshipBookings.studentId, member.id), "student", steps, now);
 /** The sessions others asked them for. Also for someone who isn't a mentor any more: they can still decline and cancel. */
-export const mentorSessions = (member: Member, steps: Steps = {}, now = new Date()) => both(eq(mentorshipBookings.mentorId, member.id), steps, now);
+export const mentorSessions = (member: Member, steps: Steps = {}, now = new Date()) => both(eq(mentorshipBookings.mentorId, member.id), "mentor", steps, now);
 export type Booked = Awaited<ReturnType<typeof listed>>["sessions"][number];
 
 /** Whether anyone ever asked them for a session. */

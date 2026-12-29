@@ -114,7 +114,7 @@ test("on a phone the header of a member is two rows, and \"Write a course\" is i
   expect((await place(page.getByRole("searchbox"))).y).toBeGreaterThanOrEqual(logo.y + logo.height);
   await expect(page.getByRole("banner").getByRole("link", { name: "Write a course" })).toBeHidden();
   await openAccountMenu(page);
-  await expect(page.getByRole("menuitem")).toHaveText(["My learning", "My sessions", "My courses", /^My mentorship/, "Write a course", "Sign out"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["My learning", "My sessions", "My courses", /^My mentorship/, "Write a course", "Settings", "Sign out"]);
   await page.close();
 });
 
@@ -144,12 +144,12 @@ test("the header of a member, and of an admin", async ({ page }) => {
   await page.goto("/");
   await openAccountMenu(page);
   await expect(page.getByRole("menu")).toContainText("Rina");
-  await expect(page.getByRole("menuitem")).toHaveText(["My learning", "My sessions", "My courses", /^My mentorship/, "Sign out"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["My learning", "My sessions", "My courses", /^My mentorship/, "Settings", "Sign out"]);
   await page.keyboard.press("Escape");
   await signOut(page);
   await signIn(page, "Admin Sari");
   await openAccountMenu(page);
-  await expect(page.getByRole("menuitem")).toHaveText(["My learning", "My sessions", "Admin", "Sign out"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["My learning", "My sessions", "Admin", "Settings", "Sign out"]);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toBeHidden();
   await isSound(page, errors);

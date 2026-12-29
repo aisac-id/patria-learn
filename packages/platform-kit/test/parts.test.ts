@@ -282,6 +282,15 @@ describe("SessionRows", () => {
     expect(text(draw({ ...row, kind: "Code review", purpose: "A slow query." }))).toMatch(/PendingCode reviewA slow query\.$/);
   });
 
+  test("what someone says about themselves is folded, and there only when they said something", () => {
+    for (const about of [undefined, {}, { role: "", goals: "", links: [] }]) expect(draw({ ...row, about })).toBe(draw(row));
+    const markup = draw({ ...row, about: { role: "CS student", goals: "A job", links: [{ label: "GitHub", href: "https://github.example/wulan" }] } });
+    expect(markup).toMatch(/<details (?!.*?open=)[^>]*><summary/);
+    expect(text(markup)).toMatch(/About RinaCS studentWhat they want to reachA jobGitHub$/);
+    expect(markup).toMatch(/<a href="https:\/\/github\.example\/wulan" target="_blank" rel="noopener noreferrer nofollow ugc"/);
+    expect(text(draw({ ...row, about: { goals: "A job" } }))).toMatch(/About RinaWhat they want to reachA job$/);
+  });
+
   test("a note can lead somewhere", () => {
     const markup = draw({ ...row, notes: [{ label: "About the lesson", text: "Named areas, in CSS Grid", href: "/courses/3/9" }, { label: "Your note", text: "Hi" }] });
     expect(markup).toMatch(/<a [^>]*href="\/courses\/3\/9"[^>]*><bdi>Named areas, in CSS Grid<\/bdi>/);

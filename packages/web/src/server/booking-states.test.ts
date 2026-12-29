@@ -6,7 +6,7 @@ import { mentorSlots } from "./availability";
 import { answering, changeBooking, mentorSessions, sessionsPerStep, studentSessions, waitingRequests, wasAsked, type BookingChange } from "./booking-states";
 import { createBooking } from "./bookings";
 import { useTestDatabase } from "./db/for-tests";
-import { chapters, courses, lessons, members, mentorAvailability, mentorProfiles, mentorshipBookings, topics } from "./db/schema";
+import { chapters, courses, lessons, members, mentorAvailability, mentorProfiles, mentorshipBookings, studentProfiles, topics } from "./db/schema";
 import { currentMember } from "./member";
 import { NotAllowed, type Member } from "./permissions";
 
@@ -298,4 +298,23 @@ test("the address: members only, from this site only, and each answer has its st
   expect(await send(ana, "confirmed", { booking: "abc" })).toBe(404);
   expect(await send(ana, "confirmed")).toBe(200);
   expect(await send(ana, "declined")).toBe(409);
+});
+
+test("who the student is, is told to their mentor only, and not after a session that came to nothing", async () => {
+  const about = { roleNow: "CS student", goals: "A first job", github: "https://github.com/wulan", linkedin: "", portfolio: "" };
+  await db.insert(studentProfiles).values([{ memberId: "wulan", ...about, wantsMail: false }, { memberId: "ana", roleNow: "Mentor's own" }]);
+  await put(at("12:00"));
+  await put(at("12:00", 5), { status: "confirmed" });
+  await put(at("12:00", 1), { status: "completed" });
+  await put(at("12:00", 6), { status: "declined" });
+  await put(at("12:00", 7), { status: "cancelled" });
+  await put(at("13:00"), { studentId: "tono" });
+  const seen = async (list: ReturnType<typeof mentorSessions>) => Object.values(await list).flatMap(({ sessions }) => sessions.map((session) => [session.student.id, session.status, session.about]));
+  const ofAna = await seen(mentorSessions(ana));
+  expect(ofAna).toHaveLength(6);
+  // Nothing more than this: not whether they want mail, and no address.
+  expect(ofAna).toEqual(expect.arrayContaining([["wulan", "pending", about], ["wulan", "confirmed", about], ["wulan", "completed", about], ["wulan", "declined", null], ["wulan", "cancelled", null], ["tono", "pending", null]]));
+  expect(JSON.stringify(await mentorSessions(ana))).not.toContain("example.com");
+  expect((await seen(studentSessions(wulan))).map(([, , own]) => own)).toEqual([null, null, null, null, null]);
+  expect(await seen(mentorSessions(budi))).toEqual([]);
 });

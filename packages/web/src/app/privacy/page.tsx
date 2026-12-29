@@ -48,7 +48,11 @@ export default async function PrivacyPage() {
         </Text>
         <Text>
           The first time, we ask for your time zone and for topics you would like to learn about. You can skip both. We keep what you answer, for the times of your
-          sessions and to show you what fits you. Only you see it.
+          sessions and to show you what fits you. Only you see it. You can change both in your <TextLink href="/settings">settings</TextLink>.
+        </Text>
+        <Text>
+          There you can also say what you do now, what you want to reach, and where your pages on GitHub, LinkedIn or elsewhere are. You can leave it all empty. Only you see it, and a
+          mentor you asked for a session, next to that session, until one of you calls it off. Other members and the admins never do.
         </Text>
         <Text>
           If you ask to become a mentor, we keep what you write there: who you are, what you can teach and a link to your work. Only you and the admins can read
@@ -82,7 +86,7 @@ export default async function PrivacyPage() {
         {mailServer && (
           <Text>
             We send you a mail when someone asks you for a session, or when the other person confirms, declines, moves or cancels one, and we remind you a day and an hour before one starts. A mail says who, when, and the link to the
-            call once it is confirmed, but nothing else that either of you wrote. We send no other mail.
+            call once it is confirmed, but nothing else that either of you wrote. We send no other mail, and in your settings you can say that you want none of it.
           </Text>
         )}
         <Text>

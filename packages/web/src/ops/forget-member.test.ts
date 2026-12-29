@@ -1,7 +1,7 @@
 import { eq, ne, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { useTestDatabase } from "../server/db/for-tests";
-import { accounts, chapters, courses, groupSessionRsvps, groupSessions, images, lessonQuestions, lessons, members, finishedLessons, lessonNotes, memberInterests, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, savedCourses, sessions, topics, verifications } from "../server/db/schema";
+import { accounts, chapters, courses, groupSessionRsvps, groupSessions, images, lessonQuestions, lessons, members, finishedLessons, lessonNotes, memberInterests, mentorApplications, mentorAvailability, mentorAvailabilityOverrides, mentorProfiles, mentorSessionTypes, mentorshipBookings, mentorshipReviews, savedCourses, sessions, studentProfiles, topics, verifications } from "../server/db/schema";
 import { startTestStorage } from "../server/storage-for-tests";
 import { forgetMember } from "./forget-member";
 
@@ -195,13 +195,16 @@ test("what they saved, finished and noted goes too, and what others did stays", 
   await db.update(members).set({ timeZone: "Asia/Jakarta" }).where(eq(members.id, "ana"));
   const [topic] = await db.select({ id: topics.id }).from(topics);
   await db.insert(memberInterests).values(["ana", "budi"].map((memberId) => ({ memberId, topicId: topic!.id })));
-  expect(await forgetMember("ana@example.com")).toContain(`Time zone: Asia/Jakarta\nTopics to learn about: 1\nSaved courses: ${before}\nFinished lessons: 1\nNotes under lessons: 1\nBookmarks: 1`);
+  await db.insert(studentProfiles).values([{ memberId: "ana", goals: "A first job", wantsMail: false }, { memberId: "budi" }]);
+  expect(await forgetMember("ana@example.com")).toContain(`Time zone: Asia/Jakarta\nTopics to learn about: 1\nAbout them as a student: yes\nMails about sessions: no\nSaved courses: ${before}\nFinished lessons: 1\nNotes under lessons: 1\nBookmarks: 1`);
   await forgetMember("ana@example.com", "--yes");
   const left = await db.select().from(savedCourses);
   expect(left.length).toBeGreaterThan(0);
   expect(left.every((one) => one.memberId === "budi")).toBe(true);
   expect((await db.select().from(finishedLessons)).map((one) => one.memberId)).toEqual(["budi"]);
   expect((await db.select().from(memberInterests)).map((one) => one.memberId)).toEqual(["budi"]);
+  expect((await db.select().from(studentProfiles)).map((one) => one.memberId)).toEqual(["budi"]);
+  expect(await forgetMember("budi@example.com")).toContain("About them as a student: no\nMails about sessions: yes");
   expect((await db.select().from(lessonNotes)).map((one) => one.text)).toEqual(["By budi"]);
 });
 

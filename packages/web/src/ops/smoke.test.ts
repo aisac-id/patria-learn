@@ -23,6 +23,7 @@ const good = (): Record<string, { status: number; body: string; location?: strin
   "/my-sessions": { status: 307, body: "", location: "/sign-in?next=%2Fmy-sessions" },
   "/move-session/1": { status: 307, body: "", location: "/sign-in?next=%2Fmove-session%2F1" },
   "/onboarding": { status: 307, body: "", location: "/sign-in?next=%2Fonboarding" },
+  "/settings": { status: 307, body: "", location: "/sign-in?next=%2Fsettings" },
   "/my-mentorship/group-sessions/1": { status: 307, body: "", location: "/sign-in?next=%2Fmy-mentorship%2Fgroup-sessions%2F1" },
 });
 let site = good();

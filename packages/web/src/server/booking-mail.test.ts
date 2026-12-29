@@ -6,7 +6,7 @@ import { changeBooking } from "./booking-states";
 import { wordsFor } from "./booking-words";
 import { createBooking } from "./bookings";
 import { useTestDatabase } from "./db/for-tests";
-import { members, mentorAvailability, mentorProfiles, mentorshipBookings } from "./db/schema";
+import { members, mentorAvailability, mentorProfiles, mentorshipBookings, studentProfiles } from "./db/schema";
 import { sendMail } from "./mail";
 import type { Member } from "./permissions";
 import { settings } from "./settings";
@@ -156,4 +156,16 @@ test("the day and the time are the mentor's, also when the clocks change before 
   const { subject, text } = wordsFor("confirmed", { by: "Rina", to: "Wulan", toMentor: false, session, site: "https://learn.example.org" });
   expect(subject).toBe("Rina confirmed your session on Friday, 2 April 2027");
   expect(text).toContain("Friday, 2 April 2027\n00:30 to 01:15, as the clocks in Berlin (UTC+2) show it");
+});
+
+test("who doesn't want mail gets none, and the other one still does", async () => {
+  await db.insert(studentProfiles).values([{ memberId: "rina", wantsMail: false }, { memberId: "wulan" }]);
+  await ask();
+  expect(await sent()).toEqual([]);
+  await change(rina, "confirmed", 0, { link, note: "" });
+  expect((await sent()).map(({ to }) => to)).toEqual(["wulan@example.com"]);
+  await db.update(studentProfiles).set({ wantsMail: sql`not ${studentProfiles.wantsMail}` });
+  await change(rina, "cancelled", 1, { reason: "Ill" });
+  expect(await sent()).toEqual([]);
+  expect((await db.select().from(mentorshipBookings))[0]).toMatchObject({ status: "cancelled" });
 });

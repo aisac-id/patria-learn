@@ -427,6 +427,11 @@ UPDATE members SET time_zone = 'Asia/Jakarta' WHERE name = 'Wulan' AND id LIKE '
 INSERT INTO member_interests (member_id, topic_id)
   SELECT members.id, topics.id FROM members, topics WHERE members.name = 'Wulan' AND members.id LIKE 'sample-%' AND topics.name IN ('Frontend', 'Backend');
 
+-- What she says about herself, for Rina and Sekar to read before they talk.
+INSERT INTO student_profiles (member_id, "current_role", learning_goals, github_url, portfolio_url, revision)
+  SELECT id, 'Frontend developer at a small web shop', E'Layouts that hold on every phone.\n\nThen a job in a bigger team.', 'https://github.example/wulan', 'https://wulan.example', 1
+  FROM members WHERE name = 'Wulan' AND id LIKE 'sample-%';
+
 -- Wulan asks to become a mentor, so an admin has something to answer.
 INSERT INTO mentor_applications (member_id, headline, bio, expertise, portfolio_url, created_at)
   SELECT id, 'Frontend developer, 4 years', E'I build web shops, and I explain CSS to my colleagues every week.\n\nI want to write it down once, for everyone.', 'CSS, HTML, accessible forms', 'https://example.org/wulan', now() - interval '3 days'

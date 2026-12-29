@@ -7,7 +7,7 @@ import { listPublished, notesOf, savedBy } from "../server/courses";
 import { useTestDatabase } from "../server/db/for-tests";
 import { accounts, lessons, memberInterests, members, savedCourses } from "../server/db/schema";
 import { mentorSlots, myHours } from "../server/availability";
-import { studentSessions } from "../server/booking-states";
+import { mentorSessions, studentSessions } from "../server/booking-states";
 import { askingFor, sessionForCalendar } from "../server/bookings";
 import { publicMentor } from "../server/mentors";
 import { myGroupSessions, seatsOf, upcomingGroupSessions } from "../server/group-sessions";
@@ -73,6 +73,12 @@ test("Wulan asked for a session with Rina, about a course of hers, has one with 
   // Each is on a day and at an hour that its mentor gives.
   const said = (zone: string, moment: Date) => `${new Date(dateAt(zone, +moment)).getUTCDay()} ${clockAt(zone, +moment)}`;
   expect([said("Asia/Jakarta", withRina!.sessions[0]!.startsAt), said("Asia/Makassar", withSekar!.sessions[0]!.startsAt)]).toEqual(["1 19:00", "2 08:00"]);
+});
+
+test("Wulan says who she is, and only her mentors read it", async () => {
+  const [ofRina, ofWulan] = await Promise.all([mentorSessions(rina), studentSessions({ id: "sample-wulan", name: "Wulan", image: null, role: "student", isAdmin: false })]);
+  expect(ofRina.ahead.sessions[0]!.about).toMatchObject({ roleNow: "Frontend developer at a small web shop", github: "https://github.example/wulan", linkedin: "" });
+  expect(ofWulan.ahead.sessions[0]!.about).toBeNull();
 });
 
 test("Wulan wrote a review of the one that took place, and everyone reads it", async () => {

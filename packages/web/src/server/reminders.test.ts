@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { moveBooking } from "./booking-moves";
 import { useTestDatabase } from "./db/for-tests";
-import { members, mentorAvailability, mentorProfiles, mentorshipBookings } from "./db/schema";
+import { members, mentorAvailability, mentorProfiles, mentorshipBookings, studentProfiles } from "./db/schema";
 import { openMail } from "./mail";
 import { sendReminders } from "./reminders";
 import { settings } from "./settings";
@@ -137,4 +137,13 @@ test("without a mail server nothing is sent or marked", async () => {
   expect(await sendReminders(now)).toBe("There is no mail server in the settings, so no reminders are sent.");
   expect(openMail).not.toHaveBeenCalled();
   expect(await stored(id)).toMatchObject({ remindedDayAt: null });
+});
+
+test("who doesn't want mail isn't reminded, and the session counts as reminded all the same", async () => {
+  await db.insert(studentProfiles).values({ memberId: "wulan", wantsMail: false });
+  const { id } = await put(24 * hour);
+  expect(await sendReminders(now)).toBe("Sent 1 reminder.");
+  expect(mails.map(({ to }) => to)).toEqual(["rina@example.com"]);
+  expect((await stored(id)).remindedDayAt).toEqual(now);
+  expect(await sendReminders(now)).toBe("No session needs a reminder now.");
 });

@@ -9,7 +9,7 @@ import type { Reason } from "@/server/api";
 
 /** Why the server said no, or that no answer came. Reasons these pages can't get fall to the general sentence. */
 type Why = Reason | "offline" | "blocked";
-export type What = "course" | "lesson" | "note" | "mentor-page" | "hours" | "session-types";
+export type What = "course" | "lesson" | "note" | "mentor-page" | "hours" | "session-types" | "settings";
 
 const signedOut = "You're signed out. Sign in again in a new tab, then come back here.";
 const notMentor = "You aren't a mentor any more, so nothing can be saved here.";
@@ -46,6 +46,7 @@ function refused(why: Why, what: What): string {
       return "This was changed somewhere else, maybe in another tab. Copy what you still need, then reload.";
     case "invalid":
       if (what === "note") break;
+      if (what === "settings") return "Not saved. Check the links, and pick topics from the list. Maybe an admin changed it: reload the page to see.";
       if (what === "session-types") return "Not saved. Check that each one has a name.";
       if (what === "hours") return "Not saved. Check that no hours overlap, and that each time is long enough for a session.";
       if (what === "mentor-page") return "Not saved. Check the fields, and pick topics from the list. Maybe an admin changed it: reload the page to see.";
