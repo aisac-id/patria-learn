@@ -1,10 +1,11 @@
 import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { DELETE, PUT } from "../app/api/my-learning/courses/[course]/route";
+import { DELETE as unmark, PUT as mark } from "../app/api/my-learning/lessons/[lesson]/finished/route";
 import { savedBy, savedPerStep } from "./courses";
 import { useTestDatabase } from "./db/for-tests";
-import { chapters, courses, lessons, members, savedCourses, topics } from "./db/schema";
-import { isSaved, saveCourse, unsaveCourse } from "./learning";
+import { chapters, courses, finishedLessons, lessons, members, savedCourses, topics } from "./db/schema";
+import { finishedIn, finishLesson, isSaved, saveCourse, unfinishLesson, unsaveCourse } from "./learning";
 import { currentMember } from "./member";
 import type { Member } from "./permissions";
 
@@ -22,7 +23,7 @@ beforeAll(async () => {
 }, 30_000);
 beforeEach(async () => {
   vi.mocked(currentMember).mockResolvedValue(ana);
-  await db.execute(sql`truncate members, topics, courses, saved_courses restart identity cascade`);
+  await db.execute(sql`truncate members, topics, courses, chapters, lessons, saved_courses, finished_lessons restart identity cascade`);
   await db.insert(topics).values({ name: "Backend", position: 1 });
   await db.insert(members).values([ana, budi].map(({ id, name }) => ({ id, name, email: `${id}@example.com` })));
   await db.insert(courses).values([
@@ -125,5 +126,98 @@ describe("/api/my-learning/courses/<course>", () => {
 
   test("a draft, a course that isn't there and what isn't a number get the same answer", async () => {
     for (const course of ["2", "3", "4", "99", "0", "-1", "abc", "99999999999", ""]) expect(await call(PUT, course), course).toEqual([404, "gone"]);
+  });
+});
+
+describe("finished lessons", () => {
+  /** Git has the lessons 1 to 4 in two chapters, and 3 is empty. The draft has 5, the unpublished course 6 and SQL 7. */
+  beforeEach(async () => {
+    await db.insert(chapters).values([
+      { courseId: git, title: "Second", position: 1 },
+      { courseId: git, title: "First", position: 0 },
+      { courseId: draft, title: "Start", position: 0 },
+      { courseId: unpublished, title: "Start", position: 0 },
+      { courseId: sqlCourse, title: "Start", position: 0 },
+    ]);
+    const lesson = (chapterId: number, title: string, position = 0, empty = false) => ({ chapterId, title, position, empty, body: {} });
+    await db.insert(lessons).values([lesson(1, "Last"), lesson(2, "Two", 1), lesson(2, "Empty", 2, true), lesson(2, "One", 0), lesson(3, "Draft"), lesson(4, "Unpublished"), lesson(5, "Select")]);
+  });
+  const marks = () => db.select({ member: finishedLessons.memberId, lesson: finishedLessons.lessonId }).from(finishedLessons).orderBy(finishedLessons.memberId, finishedLessons.lessonId);
+
+  test("a lesson is marked for whoever asks, and its course is saved with it", async () => {
+    expect(await finishLesson(ana, 4)).toEqual({ ok: true });
+    expect(await finishLesson(budi, 7)).toEqual({ ok: true });
+    expect([await finishedIn(ana, git), await finishedIn(ana, sqlCourse), await finishedIn(budi, git)]).toEqual([[4], [], []]);
+    expect(await all()).toEqual([{ member: "ana", course: git }, { member: "budi", course: sqlCourse }]);
+  });
+
+  test("twice is once, keeps the first day, and doesn't bring back a course that was removed since", async () => {
+    await db.insert(finishedLessons).values({ memberId: "ana", lessonId: 4, finishedAt: day(5) });
+    expect(await Promise.all([finishLesson(ana, 4), finishLesson(ana, 4)])).toEqual([{ ok: true }, { ok: true }]);
+    expect(await db.select().from(finishedLessons)).toEqual([{ memberId: "ana", lessonId: 4, finishedAt: day(5) }]);
+    expect(await all()).toEqual([]);
+    // Another lesson does: they are in it again.
+    await finishLesson(ana, 2);
+    expect(await all()).toEqual([{ member: "ana", course: git }]);
+  });
+
+  test("a lesson that readers don't see is gone, and nothing is stored", async () => {
+    for (const lesson of [3, 5, 6, 99]) expect(await finishLesson(ana, lesson), String(lesson)).toEqual({ ok: false, why: "gone" });
+    expect([await marks(), await all()]).toEqual([[], []]);
+  });
+
+  test("taking the mark away takes only one's own, and leaves the course saved", async () => {
+    for (const who of [ana, budi]) await finishLesson(who, 4);
+    for (const lesson of [4, 4, 99]) expect(await unfinishLesson(ana, lesson)).toEqual({ ok: true });
+    expect(await marks()).toEqual([{ member: "budi", lesson: 4 }]);
+    expect(await isSaved(ana, git)).toBe(true);
+  });
+
+  test("removing the course keeps the marks. They go with the lesson and with the member", async () => {
+    for (const lesson of [1, 4]) await finishLesson(ana, lesson);
+    await finishLesson(budi, 4);
+    await unsaveCourse(ana, git);
+    expect((await finishedIn(ana, git)).sort()).toEqual([1, 4]);
+    await db.delete(lessons).where(eq(lessons.id, 1));
+    await db.delete(members).where(eq(members.id, "budi"));
+    expect(await marks()).toEqual([{ member: "ana", lesson: 4 }]);
+  });
+
+  test("the list says how far they are, and which lesson is next in reading order", async () => {
+    const far = async () => (({ lessonCount, finished, next }) => [finished, lessonCount, next && [next.number, next.title, next.id]])((await savedBy("ana")).courses[0]!);
+    await saveCourse(ana, git);
+    await finishLesson(budi, 4);
+    expect(await far()).toEqual([0, 3, [1, "One", 4]]);
+    await finishLesson(ana, 4);
+    expect(await far()).toEqual([1, 3, [2, "Two", 2]]);
+    await finishLesson(ana, 1);
+    expect(await far()).toEqual([2, 3, [2, "Two", 2]]);
+    await finishLesson(ana, 2);
+    expect(await far()).toEqual([3, 3, null]);
+    // Its author takes the text out of a lesson: it isn't read any more, so it doesn't count either.
+    await db.update(lessons).set({ empty: true }).where(eq(lessons.id, 1));
+    expect(await far()).toEqual([2, 2, null]);
+  });
+
+  test("the course with the last finished lesson comes first", async () => {
+    await db.insert(savedCourses).values([{ memberId: "ana", courseId: git, createdAt: day(5) }, { memberId: "ana", courseId: sqlCourse, createdAt: day(6) }]);
+    await db.insert(finishedLessons).values({ memberId: "budi", lessonId: 4, finishedAt: day(9) });
+    expect(await titles()).toEqual(["SQL", "Git"]);
+    await db.insert(finishedLessons).values({ memberId: "ana", lessonId: 4, finishedAt: day(7) });
+    expect(await titles()).toEqual(["Git", "SQL"]);
+  });
+
+  test("the address marks and unmarks for the member who asks, and refuses everyone else", async () => {
+    const call = async (route: typeof mark, lesson: string, origin = "http://site.test") => (await route(new Request("http://site.test/", { method: "PUT", headers: { origin } }), { params: Promise.resolve({ lesson }) })).status;
+    expect(await call(mark, "4")).toBe(200);
+    expect(await marks()).toEqual([{ member: "ana", lesson: 4 }]);
+    for (const lesson of ["3", "5", "6", "99", "0", "abc", "99999999999"]) expect(await call(mark, lesson), lesson).toBe(404);
+    for (const route of [mark, unmark]) expect(await call(route, "4", "http://other.test")).toBe(403);
+    vi.mocked(currentMember).mockResolvedValue(undefined);
+    for (const route of [mark, unmark]) expect(await call(route, "4")).toBe(401);
+    expect(await marks()).toEqual([{ member: "ana", lesson: 4 }]);
+    vi.mocked(currentMember).mockResolvedValue(ana);
+    expect(await call(unmark, "4")).toBe(200);
+    expect(await marks()).toEqual([]);
   });
 });

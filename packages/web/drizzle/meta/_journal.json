@@ -78,6 +78,13 @@
       "when": 1798500957113,
       "tag": "0010_saved_courses",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798502442867,
+      "tag": "0011_finished_lessons",
+      "breakpoints": true
     }
   ]
 }

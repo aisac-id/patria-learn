@@ -433,6 +433,13 @@ INSERT INTO saved_courses (member_id, course_id, created_at)
   FROM (VALUES ('Responsive layouts with CSS Grid', interval '2 days'), ('Figma auto layout', interval '9 days'), ('Naming CSS classes', interval '20 days')) AS saved (title, ago)
   JOIN courses ON courses.title = saved.title JOIN members ON members.name = 'Wulan' AND members.id LIKE 'sample-%';
 
+-- She finished the first two lessons of one of them.
+INSERT INTO finished_lessons (member_id, lesson_id, finished_at)
+  SELECT members.id, first.id, now() - interval '1 day'
+  FROM members, (SELECT lessons.id FROM lessons JOIN chapters ON chapters.id = lessons.chapter_id JOIN courses ON courses.id = chapters.course_id
+    WHERE courses.title = 'Figma auto layout' ORDER BY chapters.position, lessons.position LIMIT 2) AS first
+  WHERE members.name = 'Wulan' AND members.id LIKE 'sample-%';
+
 -- When its author last changed it, which orders "My courses".
 UPDATE courses SET created_at = now() - interval '5 days', updated_at = now() - interval '2 hours' WHERE title = 'Animation with CSS';
 UPDATE courses SET created_at = now() - interval '9 days', updated_at = now() - interval '3 days' WHERE title = 'Draft about Git';

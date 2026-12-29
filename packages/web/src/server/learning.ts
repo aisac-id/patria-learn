@@ -1,7 +1,7 @@
 /** What a member keeps about their own learning. Everyone reads and changes only their own, and only about published courses. */
 import { and, eq } from "drizzle-orm";
 import { db } from "./db";
-import { courses, savedCourses } from "./db/schema";
+import { chapters, courses, finishedLessons, lessons, savedCourses } from "./db/schema";
 import type { Member } from "./permissions";
 
 const mine = (member: Member, courseId: number) => and(eq(savedCourses.memberId, member.id), eq(savedCourses.courseId, courseId));
@@ -24,3 +24,41 @@ export async function unsaveCourse(member: Member, courseId: number): Promise<{ 
 }
 
 export const isSaved = async (member: Member, courseId: number) => (await db().$count(savedCourses, mine(member, courseId))) > 0;
+
+/**
+ * Marks a lesson that readers see as finished. Its course is saved with it, so My learning has every course someone is in.
+ * Again is fine, and keeps the first day. Any other lesson is "gone".
+ */
+export async function finishLesson(member: Member, lessonId: number): Promise<{ ok: true } | { ok: false; why: "gone" }> {
+  return db().transaction(async (tx) => {
+    const [found] = await tx
+      .select({ courseId: courses.id })
+      .from(lessons)
+      .innerJoin(chapters, eq(chapters.id, lessons.chapterId))
+      .innerJoin(courses, eq(courses.id, chapters.courseId))
+      .where(and(eq(lessons.id, lessonId), eq(lessons.empty, false), eq(courses.status, "published")))
+      .for("share");
+    if (!found) return { ok: false, why: "gone" };
+    const marked = await tx.insert(finishedLessons).values({ memberId: member.id, lessonId }).onConflictDoNothing().returning({ lessonId: finishedLessons.lessonId });
+    // Only the first time: someone who removed the course since doesn't get it back from a second press.
+    if (marked.length) await tx.insert(savedCourses).values({ memberId: member.id, courseId: found.courseId }).onConflictDoNothing();
+    return { ok: true };
+  });
+}
+
+/** Takes the mark away. The course stays saved. Fine when it wasn't marked. */
+export async function unfinishLesson(member: Member, lessonId: number): Promise<{ ok: true }> {
+  await db().delete(finishedLessons).where(and(eq(finishedLessons.memberId, member.id), eq(finishedLessons.lessonId, lessonId)));
+  return { ok: true };
+}
+
+/** The numbers of the lessons of this course that they finished. */
+export async function finishedIn(member: Member, courseId: number) {
+  const rows = await db()
+    .select({ id: finishedLessons.lessonId })
+    .from(finishedLessons)
+    .innerJoin(lessons, eq(lessons.id, finishedLessons.lessonId))
+    .innerJoin(chapters, eq(chapters.id, lessons.chapterId))
+    .where(and(eq(finishedLessons.memberId, member.id), eq(chapters.courseId, courseId)));
+  return rows.map(({ id }) => id);
+}

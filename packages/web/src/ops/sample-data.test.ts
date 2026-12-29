@@ -39,7 +39,7 @@ test("Wulan waits for an answer", async () => {
 });
 
 test("Wulan saved two courses that can be read, and one that can't", async () => {
-  expect((await savedBy("sample-wulan")).courses.map((course) => course.title)).toEqual(["Responsive layouts with CSS Grid", "Figma auto layout"]);
+  expect((await savedBy("sample-wulan")).courses.map((course) => [course.title, course.finished, course.next?.number])).toEqual([["Figma auto layout", 2, 3], ["Responsive layouts with CSS Grid", 0, 1]]);
   expect(await database.$count(savedCourses)).toBe(3);
 });
 

@@ -23,11 +23,12 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | The newest courses of each topic | `Shelves` with a `Shelf` for each, its cards in a `CourseGrid` with `oneRow`, and an `Invite` on an empty one. Short shelves share a row; a shelf alone on its row takes all of it and shows up to six cards |
 | The newest course on top of the catalog | `FrontTable`. It says where the reader left off, which only their browser knows |
 | A course page | `CourseLayout` with a `CourseHeader` at the left (instead of a `PageHeader`) and a `CourseOutline` at the right |
-| A course's main button | `StartReading`. It offers to go on where the reader's browser says they stopped, and keeps the line for that from the start, so nothing moves |
+| A course's main button | `StartReading`. It offers to go on where the reader's browser says they stopped, or else with the first lesson that isn't in `finished`, and keeps the line for that from the start, so nothing moves |
 | Other courses under a course, or after its last lesson | `MoreCourses` with up to four `CourseCard`s |
 | A way to narrow that list | `FilterBar` above it: a `QuickFilter` for the topics, one row to swipe on a phone, a `PickMenu` for a choice that opens, and the `ViewSwitch`. Then `ResultsHeader`, `NothingFound`, `SearchBox` and `Pagination` |
 | A filter with a few choices, all in sight | `QuickFilter` |
 | A lesson with its list of lessons beside it | `SidebarLayout` (in the page, not in a `layout.tsx`) with `LessonList`, a `LessonAside` as `beside`, and a `Page` of width `column` with `LessonHeader`, `LessonBody` and `LessonNav`. Give the layout a `sheetId` and the header the same `outlineId`: on a phone the list is then in a sheet behind a button under the title |
+| A lesson the reader finished, in a list | `finished` on the lesson in a `LessonList` or a `CourseOutline`: a check, and the word for a screen reader |
 | The end of a course | `CourseEnd`, instead of the last `LessonNav` |
 | A box to find a lesson in a list of more than 20 | `LessonSearch`, with `NoLessonFound`. `LessonList` and `CourseOutline` bring their own |
 | Bold, italic or a new line in lesson text | `Strong`, `Emphasis`, `LineBreak` |
@@ -36,7 +37,7 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | A file to download inside a lesson | `LessonFile`: a card with the kind on a sheet, the name, the size and "Download". On a narrow card the button goes under the name. `FileCard` is the card alone: the editor builds the writer's card from it |
 | Writing the text of a lesson | `LessonEditor`. It's heavy, so only that page imports it. Its blocks look like the lesson page because both use `lib/lesson-classes.ts`: change a look there. Give it `namesAnotherSite` to tell the author which links readers won't get, and `above` for the lesson's title, which stands between the toolbar and the text. `autoFocus` puts the cursor in the text of a lesson that is still empty. It has no box: the text looks as it will be read |
 | The page where a lesson is written | `WritingLayout` with a `WritingOutline` beside a `TitleInput` and the `LessonEditor`, and a `TypingHelp`. Its `end` holds the `SaveState` and the buttons |
-| The admin page | `AdminDesk` with an `AdminFind` beside its title, a `DeskSection` for each list, `CourseRows` for courses and `TopicRows` for topics. Put it in `Answers`, with an `AnswerLine`: after a press, `useAnswer().say(…)` says what happened. `Moving` shows a row going to another list |
+| The admin page | `AdminDesk` with an `AdminFind` beside its title, a `DeskSection` for each list, `CourseRows` for courses (`wideActions` for rows with two buttons, as on `/my-learning`) and `TopicRows` for topics. Put it in `Answers`, with an `AnswerLine`: after a press, `useAnswer().say(…)` says what happened. `Moving` shows a row going to another list |
 | Something true about the whole page, such as "This course is a draft" | `Alert`, a banner: tint for news, `tone="danger"` for a block |
 | What happened after a press, and where to go next | `Answer`, a line of words and links. Keep it on the page while it has nothing to say |
 | Nothing here, an error, not allowed, or not found | `StateMessage`. With `headingLevel={1}` it is the whole page: the words at the left, the logo's shapes at the right. Below that it is the one look of an empty list, with no box |

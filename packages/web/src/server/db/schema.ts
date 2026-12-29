@@ -236,3 +236,14 @@ export const savedCourses = pgTable(
   },
   (table) => [primaryKey({ columns: [table.memberId, table.courseId] }), index("saved_courses_course").on(table.courseId)],
 );
+
+/** The lessons a member marked as finished. Only they see it, through `server/learning.ts`. It goes with the lesson or the member. */
+export const finishedLessons = pgTable(
+  "finished_lessons",
+  {
+    memberId: text("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    lessonId: integer("lesson_id").notNull().references(() => lessons.id, { onDelete: "cascade" }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.memberId, table.lessonId] }), index("finished_lessons_lesson").on(table.lessonId)],
+);

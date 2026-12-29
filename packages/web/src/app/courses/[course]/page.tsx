@@ -15,7 +15,7 @@ import { siteName } from "@/site";
 import { coverKind } from "../../cover";
 import { More } from "../more";
 import { SaveCourse } from "../save-course";
-import { found, savedByReader } from "../shared";
+import { found, readerOf } from "../shared";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +40,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function CoursePage(props: Props) {
   const course = await courseAt(props);
-  const [further, saved] = await Promise.all([moreCourses(course.id), savedByReader(course.id)]);
+  const [further, reader] = await Promise.all([moreCourses(course.id), readerOf(course.id)]);
   // A hidden topic has no filter to link to.
   const shown = further !== undefined && !further.topic.hidden;
   const lessons = course.chapters.flatMap((chapter) => chapter.lessons.map((lesson) => ({ id: lesson.id, title: lesson.title, href: lessonPath(course, lesson) })));
@@ -61,10 +61,10 @@ export default async function CoursePage(props: Props) {
             cover={coverKind(course.cover)}
             picture={course.picture}
             action={
-              (lessons.length > 0 || saved !== undefined) && (
-                <Stack gap="xs">
-                  {lessons.length > 0 && <StartReading course={course.id} lessons={lessons} />}
-                  {saved !== undefined && <SaveCourse id={course.id} saved={saved} />}
+              (lessons.length > 0 || reader) && (
+                <Stack gap="sm">
+                  {lessons.length > 0 && <StartReading course={course.id} lessons={lessons} finished={reader?.finished} />}
+                  {reader && <SaveCourse id={course.id} saved={reader.saved} />}
                 </Stack>
               )
             }
@@ -76,7 +76,7 @@ export default async function CoursePage(props: Props) {
           chapters={course.chapters.map((chapter) => ({
             id: String(chapter.id),
             title: chapter.title,
-            lessons: chapter.lessons.map((lesson) => ({ id: lesson.id, title: lesson.title, href: lessonPath(course, lesson) })),
+            lessons: chapter.lessons.map((lesson) => ({ id: lesson.id, title: lesson.title, href: lessonPath(course, lesson), finished: reader?.finished.includes(lesson.id) })),
           }))}
           none={
             <>

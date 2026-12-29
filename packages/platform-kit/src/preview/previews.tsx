@@ -139,7 +139,7 @@ const chapters = [
     id: "1",
     title: "Getting started",
     lessons: [
-      { id: "what", title: "What Git is", href: HERE },
+      { id: "what", title: "What Git is", href: HERE, finished: true },
       { id: "commit", title: "Your first commit", href: HERE, current: true },
     ],
   },
@@ -394,7 +394,13 @@ export const previews: Record<string, ComponentType> = {
 
   "course-rows": () => {
     const named = useNamed();
-    return <CourseRows label={named("Published courses")} rows={previewRows} more={{ shown: "Showing 2 of 57", next: { href: HERE, label: named("Show 20 more") } }} />;
+    const buttons = (goOn: string) => <><Button size="sm" variant="primary">{goOn}</Button><Button size="sm">Remove</Button></>;
+    return (
+      <Stack>
+        <CourseRows label={named("Published courses")} rows={previewRows} more={{ shown: "Showing 2 of 57", next: { href: HERE, label: named("Show 20 more") } }} />
+        <CourseRows label={named("Saved courses")} wideActions rows={previewRows.map((row, at) => ({ ...row, when: `${at} of 5 finished`, actions: buttons(at ? "Go on with lesson 2" : "Start reading") }))} />
+      </Stack>
+    );
   },
 
   moving: () => <MovingPreview />,
@@ -937,8 +943,8 @@ export const previews: Record<string, ComponentType> = {
           label={named("Lessons on a course page")}
           course={0}
           chapters={[
-            { id: "1", title: "Getting started", lessons: [{ id: 1, title: "What Git is", href: HERE }, { id: 2, title: LONG, href: HERE }] },
-            { id: "2", title: "صباح الخير", lessons: [{ id: 3, title: "الفروع", href: HERE }] },
+            { id: "1", title: "Getting started", lessons: [{ id: 1, title: "What Git is", href: HERE, finished: true }, { id: 2, title: LONG, href: HERE, finished: true }] },
+            { id: "2", title: "صباح الخير", lessons: [{ id: 3, title: "الفروع", href: HERE, finished: true }, { id: 4, title: "Git", href: HERE }] },
           ]}
         />
         <CourseOutline course={0} chapters={[]} none={<Button variant="primary">Browse the catalog</Button>} />

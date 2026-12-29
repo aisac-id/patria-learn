@@ -128,6 +128,7 @@ Then:
 | `members.role` | `student` or `mentor`. Starts as `student`. [Decision 18](decisions/018-roles-student-mentor-admin.md) | Built |
 | `mentor_applications` | Who asked to become a mentor, what they wrote, and what an admin answered. The database lets each member have one that waits. Goes with the member | Built |
 | `saved_courses` | Which courses a member saved, and when. Only they see it. A row stays while its course is unpublished, and goes with the course or the member | Built |
+| `finished_lessons` | Which lessons a member marked as finished, and when. Only they see it. Goes with the lesson or the member | Built |
 | `mentor_profiles`, `mentor_topics` | A mentor's page: headline, about, languages, time zone, topics, how long a session is, whether they are open, and whether an admin suspended it | Planned: B2 |
 | `mentor_availability`, `mentor_availability_overrides` | The hours a mentor gives each week in their own time zone, and the days that differ | Planned: B3 |
 | `mentorship_bookings` | Who booked whom, when, what for, its state, the link to the call and the notes. No two that hold a time of the same mentor can overlap. [Decision 19](decisions/019-mentorship-booking.md) | Planned: B4 |
@@ -149,7 +150,7 @@ Checked on the server, in one place. If it isn't sure, it refuses.
 
 "Own" is the mentor who wrote the course, or whose page or session it is. A mentor may also do what a student may, and an admin what their own role allows. The column "Admin" says what being an admin adds. Admins are named in the server settings, so nobody can become one from the site.
 
-State: courses are built. A public page reads only published courses, a mentor only their own (`server/writing.ts`), a member what they saved (`server/learning.ts`), and an admin what is published or was taken off (`server/admin.ts`). `server/permissions.ts` decides, by the role the database has at that moment, which an admin gives and takes on `/admin/mentors`. Mentorship is planned in B2 to B5.
+State: courses are built. A public page reads only published courses, a mentor only their own (`server/writing.ts`), a member what they saved and finished (`server/learning.ts`), and an admin what is published or was taken off (`server/admin.ts`). `server/permissions.ts` decides, by the role the database has at that moment, which an admin gives and takes on `/admin/mentors`. Mentorship is planned in B2 to B5.
 
 | Courses | Visitor | Student | Mentor, own | Mentor, other | Admin |
 |---|---|---|---|---|---|
@@ -213,8 +214,9 @@ Three rules the tables can't show:
 | `/api/mentor-applications` | Sends an application (POST). Students only, and only from this site. The same one twice is stored once, and another one while the first waits gets 409 | Built |
 | `/admin/mentors` | Who waits for an answer, whoever asked first on top, and the members to give the role to or take it from. `?q=` searches members by name; without it only mentors are listed. A member who isn't an admin gets status 403 | Built |
 | `/api/admin/mentors/…` | `applications/<id>` (PUT answers one, with a note), `<member>` (PUT makes them a mentor, DELETE a student again). Admins only, and only from this site | Built |
-| `/my-learning` | The courses a member saved, the last one first, 20 more with each `?more=`. A course that isn't published any more is left out. Members only: nobody signed in goes to `/sign-in` first. Hidden from search engines | Built |
+| `/my-learning` | The courses a member saved, with how many lessons they finished and the next one. The course they saved or read last comes first, 20 more with each `?more=`. A course that isn't published any more is left out. Members only: nobody signed in goes to `/sign-in` first. Hidden from search engines | Built |
 | `/api/my-learning/courses/12` | Saves a published course (PUT) or removes it (DELETE). Members only, and only from this site. Any other course answers 404 | Built |
+| `/api/my-learning/lessons/34/finished` | Marks a lesson of a published course as finished (PUT), which saves the course too, or takes that back (DELETE). Members only, and only from this site. Any other lesson answers 404 | Built |
 | `/mentors` | The mentors who saved their page, to filter by topic, search, and keep only those who are open | Planned: B2 |
 | `/mentors/<id>` | A mentor's page: about them, their courses, and booking a session. The id is the member's, as in `?author=`. 404 until they saved it, while it is suspended, and without the role | Planned: B2, booking in B4 |
 | `/my-mentorship/profile`, `/api/my-mentorship/profile` | A mentor edits their page. Mentors only | Planned: B2 |
