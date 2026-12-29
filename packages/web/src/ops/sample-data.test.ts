@@ -3,11 +3,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { adminCourses, allTopics, pausedMembers, waitingApplications } from "../server/admin";
-import { listPublished, notesOf, savedBy } from "../server/courses";
+import { listPublished, notesOf, savedBy, startedBy } from "../server/courses";
 import { useTestDatabase } from "../server/db/for-tests";
 import { accounts, lessons, memberInterests, members, savedCourses } from "../server/db/schema";
 import { mentorSlots, myHours } from "../server/availability";
 import { mentorSessions, studentSessions } from "../server/booking-states";
+import { recommendedFor, upcomingOf } from "../server/learning-hub";
 import { askingFor, sessionForCalendar } from "../server/bookings";
 import { publicMentor } from "../server/mentors";
 import { myGroupSessions, seatsOf, upcomingGroupSessions } from "../server/group-sessions";
@@ -115,6 +116,16 @@ test("Wulan saved two courses that can be read, and one that can't", async () =>
   expect(await database.$count(savedCourses)).toBe(3);
   expect(await database.$count(memberInterests)).toBe(2);
   expect(await database.$count(members, isNull(members.onboardedAt))).toBe(0);
+});
+
+test("Wulan's page of learning has something in every part", async () => {
+  const wulan = { id: "sample-wulan", name: "Wulan", image: null, role: "student", isAdmin: false } as const;
+  expect((await startedBy(wulan.id)).map(({ title }) => title)).toEqual(["Figma auto layout"]);
+  expect((await upcomingOf(wulan)).length).toBeGreaterThan(0);
+  const { courses: list, mentors, from } = await recommendedFor(wulan);
+  expect(from).toBe("topics");
+  expect(list.map(({ topic }) => topic.name).filter((name) => name !== "Frontend" && name !== "Backend")).toEqual([]);
+  expect([list.length, mentors.length > 0]).toEqual([4, true]);
 });
 
 test("the catalog's numbers are what the page tests count on, without Intro to Git", async () => {

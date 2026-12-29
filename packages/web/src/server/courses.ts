@@ -2,7 +2,7 @@
  * Everything a public page may read. Every function here starts from `isPublished`, so none of them can return a draft
  * or an unpublished course. Pages read courses from this file and nowhere else.
  */
-import { and, asc, count, desc, eq, inArray, isNotNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, ne, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { cache } from "react";
 import { authorFrom, lessonPath, type Sort } from "../address";
 import { cleanSearch } from "../text";
@@ -22,7 +22,8 @@ export type Level = (typeof levels)[number];
 /** An author's courses, or every course without one. What can't name a member names nobody, so it finds nothing. */
 const writtenBy = (author: string | undefined) => (author === undefined ? undefined : eq(courses.authorId, authorFrom(author) ?? ""));
 
-const summary = {
+/** What a card or a row says of a course. */
+export const summary = {
   id: courses.id,
   title: courses.title,
   description: courses.description,
@@ -36,7 +37,7 @@ const summary = {
 };
 
 /** Counted only for the courses on the page, except to sort by it. Joining every lesson of every course took 7 times as long. */
-const lessonCount = sql<number>`(select count(*)::int from ${chapters} join ${lessons} on ${lessons.chapterId} = ${chapters.id} where ${chapters.courseId} = ${courses.id} and not ${lessons.empty})`;
+export const lessonCount = sql<number>`(select count(*)::int from ${chapters} join ${lessons} on ${lessons.chapterId} = ${chapters.id} where ${chapters.courseId} = ${courses.id} and not ${lessons.empty})`;
 
 /** Curved quotes are straight ones here: a phone types them by itself, and so may the author have. */
 const curved = "‘’“”";
@@ -268,23 +269,30 @@ const nextLesson = sql<{ id: number; title: string; number: number } | null>`(
   where not exists (select 1 from ${finishedLessons} where ${finishedLessons.lessonId} = numbered.id and ${finishedLessons.memberId} = ${savedCourses.memberId})
   order by number limit 1)`;
 
-/**
- * What a member saved, with how far they are. The one they saved or finished a lesson of last comes first. A course that
- * isn't published any more is left out, and not counted.
- */
-export async function savedBy(memberId: string, steps = 1) {
-  const where = and(isPublished, eq(savedCourses.memberId, memberId));
-  const [{ found } = { found: 0 }] = await db().select({ found: count() }).from(savedCourses).innerJoin(courses, eq(courses.id, savedCourses.courseId)).where(where);
-  const shown = Math.min(Math.max(1, Number.isInteger(steps) ? steps : 1), Math.max(1, Math.ceil(found / savedPerStep)));
-  const list = await db()
+/** Saved courses with how far their member is. The one they saved or finished a lesson of last comes first. */
+const savedList = (where: SQL | undefined, most: number) =>
+  db()
     .select({ ...summary, lessonCount, savedAt: savedCourses.createdAt, finished: finishedCount, next: nextLesson })
     .from(savedCourses)
     .innerJoin(courses, eq(courses.id, savedCourses.courseId))
     .innerJoin(topics, eq(topics.id, courses.topicId))
     .where(where)
     .orderBy(desc(sql`greatest(${savedCourses.createdAt}, (select max(${finishedLessons.finishedAt}) ${finishedOf}))`), desc(savedCourses.courseId))
-    .limit(shown * savedPerStep);
-  return { courses: list, found, steps: shown };
+    .limit(most);
+
+export const startedShown = 3;
+/** The saved courses a member is in the middle of: at least one lesson is finished, and one isn't. */
+export const startedBy = (memberId: string) => savedList(and(isPublished, eq(savedCourses.memberId, memberId), sql`${finishedCount} > 0`, sql`${nextLesson} is not null`), startedShown);
+
+/**
+ * What a member saved, except the courses in `without`. A course that isn't published any more is left out, and not
+ * counted.
+ */
+export async function savedBy(memberId: string, steps = 1, without: number[] = []) {
+  const where = and(isPublished, eq(savedCourses.memberId, memberId), notInArray(savedCourses.courseId, without));
+  const [{ found } = { found: 0 }] = await db().select({ found: count() }).from(savedCourses).innerJoin(courses, eq(courses.id, savedCourses.courseId)).where(where);
+  const shown = Math.min(Math.max(1, Number.isInteger(steps) ? steps : 1), Math.max(1, Math.ceil(found / savedPerStep)));
+  return { courses: await savedList(where, shown * savedPerStep), found, steps: shown };
 }
 
 export const notesPerStep = 20;

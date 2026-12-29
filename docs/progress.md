@@ -204,10 +204,10 @@ A course says what it teaches, and a student keeps their place in it. C1 needs n
 
 ## M11. More of roles, mentorship and learning
 
-What came up after M8 to M10 were planned. Issues 42 to 45 and 47 ask for more. Each gets a line here when [product.md](product.md) describes it.
+What came up after M8 to M10 were planned. Issue 47 asks for more. It gets a line here when [product.md](product.md) describes it.
 
 - [ ] **E1** The first visit of a member: their time zone, learning or teaching, and topics (issue 35)
-  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it. The topics show nothing yet: `/my-learning` uses them with issue 44.
+  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
 - [ ] **E2** What a new mentor does first, on their own page (issue 36)
   - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
 - [ ] **E3** The most sessions a mentor takes in a day and in a week (issue 37)
@@ -238,3 +238,5 @@ What came up after M8 to M10 were planned. Issues 42 to 45 and 47 ask for more. 
   - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
 - [ ] **E16** Saving a mentor, and a mail once they have free times (issue 45)
   - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
+- [ ] **E17** My learning as one page: what to go on with, the next sessions, and what fits the topics a member picked (issue 44)
+  - Next: it is built. Run `bun run test:site` on it.

@@ -137,10 +137,11 @@ async function listed(which: SQL | undefined, order: SQL[], steps: number, side:
   return { sessions: sessions.map(({ about, ...session }) => ({ ...session, about: seesStudent(session.status) ? about : null, pickedBy: pickedBy({ mentorId: session.mentor.id, movedBy: session.movedBy }), link: session.status === "confirmed" ? session.link : "" })), total, steps: shown };
 }
 
+const aheadAt = (now: Date) => and(holdsTime(now), gt(mentorshipBookings.endsAt, now))!;
 type Steps = { ahead?: number; past?: number };
 /** Both lists: what is ahead, the next first, and what is over or was called off, the latest first. */
 async function both(mine: SQL, side: Side, { ahead = 1, past = 1 }: Steps, now: Date) {
-  const isAhead = and(holdsTime(now), gt(mentorshipBookings.endsAt, now))!;
+  const isAhead = aheadAt(now);
   const [first, second] = await Promise.all([
     // A request waits for an answer, so it comes before what is settled.
     listed(and(mine, isAhead), [asc(sql`${mentorshipBookings.status} = 'confirmed'`), asc(mentorshipBookings.startsAt)], ahead, side),
@@ -151,6 +152,8 @@ async function both(mine: SQL, side: Side, { ahead = 1, past = 1 }: Steps, now: 
 
 /** The sessions a member asked for. */
 export const studentSessions = (member: Member, steps: Steps = {}, now = new Date()) => both(eq(mentorshipBookings.studentId, member.id), "student", steps, now);
+/** Of those only what is ahead, by when it starts, also what still waits for an answer. */
+export const nextSessions = async (member: Member, now = new Date()) => (await listed(and(eq(mentorshipBookings.studentId, member.id), aheadAt(now)), [asc(mentorshipBookings.startsAt)], 1, "student")).sessions;
 /** The sessions others asked them for. Also for someone who isn't a mentor any more: they can still decline and cancel. */
 export const mentorSessions = (member: Member, steps: Steps = {}, now = new Date()) => both(eq(mentorshipBookings.mentorId, member.id), "mentor", steps, now);
 export type Booked = Awaited<ReturnType<typeof listed>>["sessions"][number];

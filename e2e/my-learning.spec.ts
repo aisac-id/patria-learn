@@ -11,6 +11,7 @@ const title = (page: Page, name: string) => page.getByRole("heading", { level: 1
 const save = (page: Page) => page.getByRole("button", { name: "Save course" });
 const remove = (page: Page) => page.getByRole("button", { name: "Remove from My learning" });
 const saved = (page: Page) => page.getByRole("list", { name: "Saved courses" }).getByRole("listitem");
+const started = (page: Page) => page.getByRole("list", { name: "Continue learning" }).getByRole("listitem");
 const mark = (page: Page) => page.getByRole("button", { name: "Mark as finished" });
 const unmark = (page: Page) => page.getByRole("button", { name: "Mark as not finished" });
 const names = (page: Page) => saved(page).getByRole("heading").allTextContents();
@@ -101,8 +102,10 @@ test("a member marks lessons as finished, and goes on with the next one on anoth
   const phone = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 } });
   await signInAsNew(phone, name);
   await phone.goto("/my-learning");
-  const row = saved(phone).filter({ hasText: figma });
+  const row = started(phone).filter({ hasText: figma });
   await expect(row).toContainText("1 of 5 finished");
+  // It is one of the two, not both.
+  await expect(saved(phone)).toHaveCount(0);
   await row.getByRole("link", { name: "Go on with lesson 2" }).click();
   await expect(title(phone, "Padding and spacing")).toBeVisible();
   // Each lesson has its own button, also when the next page comes without a reload.
@@ -123,6 +126,7 @@ test("a member marks lessons as finished, and goes on with the next one on anoth
   }
   await expect(page.getByRole("link", { name: "Read it again" })).toBeVisible();
   await page.goto("/my-learning");
+  await expect(started(page)).toHaveCount(0);
   await expect(saved(page)).toContainText(["5 of 5 finished"]);
   await expect(saved(page).getByRole("link", { name: /Go on|Start/ })).toHaveCount(0);
 
@@ -131,8 +135,8 @@ test("a member marks lessons as finished, and goes on with the next one on anoth
   await unmark(page).click();
   await expect(mark(page)).toBeFocused();
   await page.goto("/my-learning");
-  await expect(saved(page)).toContainText(["4 of 5 finished"]);
-  await expect(saved(page).getByRole("link", { name: "Go on with lesson 4" })).toBeVisible();
+  await expect(started(page)).toContainText(["4 of 5 finished"]);
+  await expect(started(page).getByRole("link", { name: "Go on with lesson 4" })).toBeVisible();
 });
 
 test("a course that is unpublished leaves the list without a trace, and can't be saved", async ({ page }) => {
@@ -187,7 +191,7 @@ test("the pages are sound in light, in dark and on a phone", async ({ page }) =>
   await expect(unmark(page)).toBeVisible();
   await sound();
   await page.goto("/my-learning");
-  await expect(saved(page)).toContainText(["finished"]);
+  await expect(started(page)).toContainText(["finished"]);
   await sound();
 });
 
